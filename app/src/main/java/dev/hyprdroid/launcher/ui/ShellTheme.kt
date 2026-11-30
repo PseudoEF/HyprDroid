@@ -2,15 +2,13 @@ package dev.hyprdroid.launcher.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.HyprTheme
 
 object Mocha {
     val Base = Color(0xFF1E1E2E)
@@ -25,21 +23,12 @@ object Mocha {
     val Red = Color(0xFFF38BA8)
 }
 
+/**
+ * Shell entry theme. Until the appearance setting is persisted (VF-5) every surface renders
+ * the legacy Mocha preset, which reproduces the previous hard-coded colour scheme exactly.
+ */
 @Composable
-fun ShellTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Mocha.Mauve, secondary = Mocha.Lavender, tertiary = Mocha.Green,
-        onPrimary = Mocha.Base, onSecondary = Mocha.Base, onTertiary = Mocha.Base,
-        primaryContainer = Mocha.Surface, onPrimaryContainer = Mocha.Text,
-        secondaryContainer = Mocha.Surface, onSecondaryContainer = Mocha.Text,
-        tertiaryContainer = Mocha.Surface, onTertiaryContainer = Mocha.Text,
-        background = Mocha.Base, surface = Mocha.Mantle, surfaceVariant = Mocha.Surface,
-        onBackground = Mocha.Text, onSurface = Mocha.Text, onSurfaceVariant = Mocha.Subtext,
-        outline = Mocha.Outline, error = Mocha.Red,
-    )) {
-        CompositionLocalProvider(LocalContentColor provides Mocha.Text, content = content)
-    }
-}
+fun ShellTheme(content: @Composable () -> Unit) = HyprTheme(HyprPresets.LEGACY_DEFAULT, content)
 
 @Composable
 fun ShellSurface(modifier: Modifier = Modifier, highlighted: Boolean = false, content: @Composable () -> Unit) {
