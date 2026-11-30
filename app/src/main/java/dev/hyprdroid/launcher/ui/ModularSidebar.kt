@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -11,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -127,10 +127,10 @@ internal fun ModularSidebar(
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("$tag-overlay")) {
         val heightLimit = maxHeight * .8f
         val panelWidth = ((maxWidth - 24.dp).coerceAtLeast(1.dp) * (if (moduleEditing) editorDraft.widthPercent else state.shell?.panels?.get(side)?.widthPercent ?: 80) / 100f).coerceAtMost(600.dp)
-        Box(Modifier.fillMaxSize().background(Mocha.Base.copy(alpha = .45f)).testTag("$tag-scrim")
+        Box(Modifier.fillMaxSize().background(Hypr.colors.background.copy(alpha = .45f)).testTag("$tag-scrim")
             .clickable(onClickLabel = closeLabel, onClick = dismiss))
-        Surface(color = Mocha.Mantle.copy(alpha = .97f), contentColor = Mocha.Text,
-            shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Mocha.Mauve.copy(alpha = .45f)),
+        Surface(color = Hypr.colors.surface.copy(alpha = .97f), contentColor = Hypr.colors.text,
+            shape = Hypr.shapes.sheet, border = BorderStroke(1.dp, Hypr.colors.accent.copy(alpha = .45f)),
             modifier = Modifier.align(if (side == PanelSide.RIGHT) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft).safeDrawingPadding().padding(12.dp)
                 .width(panelWidth).heightIn(max = heightLimit)
                 .animateContentSize(tween(180)).then(panelModifier).testTag(tag)
@@ -147,7 +147,7 @@ internal fun ModularSidebar(
                         PanelWidthControl(editorDraft, !savingModules) { editorDraft = it }
                         PanelModuleEditor(editorDraft, { editorDraft = it }, !savingModules, initialModule, inlinePreview = true)
                     }
-                    editorError?.let { Text(it, color = Mocha.Red) }
+                    editorError?.let { Text(it, color = Hypr.colors.error) }
                     FlowRow {
                         Button(onClick = ::saveModules, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-save")) { Text("Сохранить") }
                         TextButton(onClick = { moduleEditing = false }, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-cancel")) { Text("Отмена") }
@@ -155,12 +155,12 @@ internal fun ModularSidebar(
                 } else {
                 if (allowPanelEditing) TextButton(onClick = { editModules() }, enabled = enabled && !editing,
                     modifier = Modifier.testTag("edit-panel-modules")) { Text("Редактировать панель") }
-                if (LocalGlobalWidgetSurface.current && androidWidgets.isNotEmpty()) Text("Android может ограничивать действия виджетов в overlay. Привязка и настройка доступны в Home.", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                if (LocalGlobalWidgetSurface.current && androidWidgets.isNotEmpty()) Text("Android может ограничивать действия виджетов в overlay. Привязка и настройка доступны в Home.", style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 if ("QUICK_LAUNCH" in modules && side == PanelSide.RIGHT) FlowRow {
                     TextButton(onClick = { editing = !editing; adding = false }, enabled = enabled) { Text(if (editing) "Готово" else "Редактировать") }
                     if (editing) TextButton(onClick = { adding = !adding }, enabled = enabled) { Text(if (adding) "К панели" else "Добавить ярлык") }
                 }
-                if (editing && !adding) Text("Удерживайте для переноса · касание открывает действия", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                if (editing && !adding) Text("Удерживайте для переноса · касание открывает действия", style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 if (!enabled) Text("Хранилище панели недоступно. Повторите чтение через меню оболочки.")
                 LazyVerticalGrid(columns = GridCells.Adaptive(80.dp), state = grid,
                     userScrollEnabled = drag.draggedId == null,
@@ -170,7 +170,7 @@ internal fun ModularSidebar(
                     for (module in modules) {
                     if (module == "QUICK_LAUNCH" && side == PanelSide.RIGHT) {
                         item(key = SidebarChrome.TITLE, span = { GridItemSpan(maxLineSpan) }) {
-                            Text("Quick Launch", style = MaterialTheme.typography.labelLarge, color = Mocha.Subtext, modifier = Modifier.testTag("sidebar-quick-launch"))
+                            Text("Quick Launch", style = MaterialTheme.typography.labelLarge, color = Hypr.colors.textMuted, modifier = Modifier.testTag("sidebar-quick-launch"))
                         }
                         if (adding) {
                             item(key = SidebarChrome.SEARCH, span = { GridItemSpan(maxLineSpan) }) {

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -33,7 +34,6 @@ import dev.hyprdroid.launcher.external.ExperimentalExternalLua
 import dev.hyprdroid.launcher.external.ExternalLuaBusy
 import dev.hyprdroid.launcher.packages.AndroidPackages
 import dev.hyprdroid.launcher.plugins.*
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -180,7 +180,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         val current = frame
         if (current == null) {
             Column(modifier.padding(6.dp)) {
-                Text(if (failed) "Lua v2 недоступен" else "Загрузка…", color = Mocha.Text)
+                Text(if (failed) "Lua v2 недоступен" else "Загрузка…", color = Hypr.colors.text)
                 if (failed) TextButton(onClick = { scope.launch { if (!run()) failed = true } }) { Text("Повторить") }
             }
         } else {
@@ -194,7 +194,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
             Column(modifier.clipToBounds().then(observeHit).padding(6.dp)) {
                 inputProblem?.let {
                     Text(it, modifier = Modifier.testTag("tile-input-refusal-${window.value}"),
-                        color = Mocha.Text, maxLines = 2)
+                        color = Hypr.colors.text, maxLines = 2)
                 }
                 // Keep the callback available when a background tick wins the race with a tap.
                 // The guard below supplies feedback without accepting a second operation.

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +23,7 @@ fun PowerMenu(onClose: () -> Unit) {
     val available by PowerDialogService.available.collectAsStateWithLifecycle()
     var failed by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().testTag("power-menu")) {
-        Box(Modifier.fillMaxSize().background(Mocha.Base.copy(alpha = .6f)).clickable(onClick = onClose))
+        Box(Modifier.fillMaxSize().background(Hypr.colors.background.copy(alpha = .6f)).clickable(onClick = onClose))
         ShellSurface(Modifier.align(Alignment.Center).safeDrawingPadding().padding(20.dp).widthIn(max = 440.dp).fillMaxWidth()) {
             Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Питание", style = MaterialTheme.typography.headlineSmall)

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -7,13 +8,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import dev.hyprdroid.launcher.R
 
 /** Theme changes are rare, so a static local (full recomposition on change) is cheaper than tracked reads. */
@@ -65,11 +70,43 @@ fun HyprTokens.toTypography(): Typography {
     )
 }
 
+/** Palette roles as Compose colours. Components use roles, never literal colours. */
+@Immutable
+data class HyprColors(
+    val background: Color, val surface: Color, val surfaceAlt: Color, val outline: Color,
+    val text: Color, val textMuted: Color, val accent: Color, val accent2: Color, val onAccent: Color,
+    val success: Color, val warning: Color, val error: Color,
+)
+
+fun HyprPalette.toColors() = HyprColors(rgb(background), rgb(surface), rgb(surfaceAlt), rgb(outline), rgb(text), rgb(textMuted),
+    rgb(accent), rgb(accent2), rgb(onAccent), rgb(success), rgb(warning), rgb(error))
+
+/** Corner roles as ready shapes. */
+@Immutable
+data class HyprShapeSet(val tile: Shape, val panel: Shape, val sheet: Shape, val item: Shape, val control: Shape, val chip: Shape)
+
+fun HyprShapes.toShapeSet() = HyprShapeSet(RoundedCornerShape(tileDp.dp), RoundedCornerShape(panelDp.dp), RoundedCornerShape(sheetDp.dp),
+    RoundedCornerShape(itemDp.dp), RoundedCornerShape(controlDp.dp), RoundedCornerShape(chipDp.dp))
+
+private val LocalHyprColors = staticCompositionLocalOf { HyprPresets.LEGACY_DEFAULT.palette.toColors() }
+private val LocalHyprShapes = staticCompositionLocalOf { HyprPresets.LEGACY_DEFAULT.shape.toShapeSet() }
+
+/** Entry point for components: `Hypr.colors.accent`, `Hypr.shapes.tile`, `Hypr.tokens.space.gapInnerDp`. */
+object Hypr {
+    val tokens: HyprTokens @Composable @ReadOnlyComposable get() = LocalHyprTokens.current
+    val colors: HyprColors @Composable @ReadOnlyComposable get() = LocalHyprColors.current
+    val shapes: HyprShapeSet @Composable @ReadOnlyComposable get() = LocalHyprShapes.current
+    val monoFamily: FontFamily @Composable @ReadOnlyComposable get() = LocalHyprTokens.current.type.mono.family()
+}
+
 @Composable
 fun HyprTheme(tokens: HyprTokens, content: @Composable () -> Unit) {
-    val colors = remember(tokens.palette) { tokens.toColorScheme() }
+    val scheme = remember(tokens.palette) { tokens.toColorScheme() }
     val typography = remember(tokens.type) { tokens.toTypography() }
-    MaterialTheme(colorScheme = colors, typography = typography) {
-        CompositionLocalProvider(LocalHyprTokens provides tokens, LocalContentColor provides rgb(tokens.palette.text), content = content)
+    val colors = remember(tokens.palette) { tokens.palette.toColors() }
+    val shapes = remember(tokens.shape) { tokens.shape.toShapeSet() }
+    MaterialTheme(colorScheme = scheme, typography = typography) {
+        CompositionLocalProvider(LocalHyprTokens provides tokens, LocalHyprColors provides colors, LocalHyprShapes provides shapes,
+            LocalContentColor provides colors.text, content = content)
     }
 }

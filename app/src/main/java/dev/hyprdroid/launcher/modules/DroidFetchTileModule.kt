@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +43,6 @@ import dev.hyprdroid.launcher.plugins.TileElement
 import dev.hyprdroid.launcher.plugins.TileNode
 import dev.hyprdroid.launcher.plugins.TilePluginSession
 import dev.hyprdroid.launcher.plugins.TileScreen
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -86,9 +86,9 @@ internal object DroidFetchTileModule : TileModule {
                 modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
             ) {
                 when (screen) {
-                    TileScreen.Loading -> Text("Загрузка DroidFetch…", color = Mocha.Subtext)
-                    TileScreen.Empty -> Text("Модуль пока не вывел содержимое.", color = Mocha.Subtext)
-                    is TileScreen.Error -> Text(screen.reason, color = Mocha.Red)
+                    TileScreen.Loading -> Text("Загрузка DroidFetch…", color = Hypr.colors.textMuted)
+                    TileScreen.Empty -> Text("Модуль пока не вывел содержимое.", color = Hypr.colors.textMuted)
+                    is TileScreen.Error -> Text(screen.reason, color = Hypr.colors.error)
                     is TileScreen.Ready -> Unit
                 }
                 if (screen != TileScreen.Loading) {
@@ -110,7 +110,7 @@ internal fun RenderTile(node: TileNode, modifier: Modifier, enabled: Boolean, on
 internal fun RenderTileTree(node: TileNode, modifier: Modifier, enabled: Boolean, onEvent: (TileInteraction) -> Unit) {
     when (node) {
         is TileNode.Text -> Text(
-            node.text, modifier, color = Mocha.Text,
+            node.text, modifier, color = Hypr.colors.text,
             style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis,
         )
         is TileNode.Button -> Button(onClick = { onEvent(TileInteraction.Click(node.id)) }, enabled = enabled, modifier = modifier) {
@@ -134,7 +134,7 @@ internal fun RenderTileTree(node: TileNode, modifier: Modifier, enabled: Boolean
             "BATTERY" -> "▰"
             "REFRESH" -> "↻"
             else -> "ⓘ"
-        }, modifier, color = Mocha.Text)
+        }, modifier, color = Hypr.colors.text)
         is TileNode.Group -> {
             val children: @Composable () -> Unit = {
                 node.children.forEach { RenderTileTree(it, Modifier.fillMaxWidth(), enabled, onEvent) }

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -58,7 +59,7 @@ internal fun QuickSettingsEditor(onClose: () -> Unit) {
             val next = pendingPlacement; closing = false; pendingPlacement = null; dirty = false
             if (next != null) placement = next else onClose()
         }) { Text("Отменить изменения") } }, dismissButton = { TextButton(onClick = { closing = false; pendingPlacement = null }) { Text("Продолжить редактирование") } })
-    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("quick-settings-editor"), color = Mocha.Base, contentColor = Mocha.Text) {
+    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("quick-settings-editor"), color = Hypr.colors.background, contentColor = Hypr.colors.text) {
         Column(Modifier.safeDrawingPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth().sidebarClosingGesture(onClose = { requestClose() })) {
                 Text("Редактор Quick Settings", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -81,7 +82,7 @@ internal fun QuickSettingsEditor(onClose: () -> Unit) {
                             }, enabled = !saving, modifier = Modifier.testTag("quick-enable-${tile.moduleId}"))
                             Column(Modifier.weight(1f)) {
                                 Text(tile.title, style = MaterialTheme.typography.bodyMedium)
-                                if (tile == QuickTile.BRIGHTNESS || tile == QuickTile.VOLUME) Text("Отдельный ползунок", style = MaterialTheme.typography.labelSmall, color = Mocha.Subtext)
+                                if (tile == QuickTile.BRIGHTNESS || tile == QuickTile.VOLUME) Text("Отдельный ползунок", style = MaterialTheme.typography.labelSmall, color = Hypr.colors.textMuted)
                             }
                             fun move(delta: Int) {
                                 val order = selected.toMutableList().apply { add(index + delta, removeAt(index)) }

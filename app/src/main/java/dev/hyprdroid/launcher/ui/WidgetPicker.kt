@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Process
 import androidx.activity.compose.BackHandler
@@ -40,7 +41,7 @@ internal fun WidgetPicker(onChoose: (AppWidgetProviderInfo) -> Unit, onClose: ()
         }
     }
     BackHandler(onBack = onClose)
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().testTag("widget-picker")) {
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().testTag("widget-picker")) {
         Column(Modifier.safeDrawingPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Android-виджеты", style = MaterialTheme.typography.titleLarge)
@@ -79,5 +80,5 @@ internal fun WidgetSizeControls(widget: PanelWidget, enabled: Boolean, onChange:
     ShellSlider(widget.heightDp.toFloat(), { onChange(widget.copy(heightDp = it.toInt())) }, valueRange = 64f..600f,
         enabled = enabled && info != null && info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
         modifier = Modifier.testTag("widget-height-${widget.appWidgetId}"))
-    if (info == null) Text("Поставщик или привязка недоступны. Можно удалить эту запись и добавить виджет заново.", color = Mocha.Subtext)
+    if (info == null) Text("Поставщик или привязка недоступны. Можно удалить эту запись и добавить виджет заново.", color = Hypr.colors.textMuted)
 }

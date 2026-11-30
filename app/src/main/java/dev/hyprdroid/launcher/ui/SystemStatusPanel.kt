@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
@@ -50,7 +51,7 @@ internal fun SystemStatusModule() {
     val status by rememberSystemStatus()
     ShellSurface(Modifier.fillMaxWidth().testTag("sidebar-system-status")) {
         Column(Modifier.padding(12.dp)) {
-            Text("System Status", style = MaterialTheme.typography.labelMedium, color = Mocha.Subtext)
+            Text("System Status", style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
             Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineSmall)
             Text("Батарея · ${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}")
         }
@@ -72,7 +73,7 @@ internal fun PanelStatusModule(id: String) {
     val status by rememberSystemStatus()
     ShellSurface(Modifier.fillMaxWidth().testTag("panel-module-$id")) {
         Column(Modifier.padding(16.dp)) {
-            Text(known?.title ?: "Недоступный модуль", style = MaterialTheme.typography.labelMedium, color = Mocha.Subtext)
+            Text(known?.title ?: "Недоступный модуль", style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
             Text(when (id) {
                 "CLOCK" -> DateFormat.getTimeFormat(context).format(Date(status.now))
                 "DATE" -> DateFormat.getLongDateFormat(context).format(Date(status.now))

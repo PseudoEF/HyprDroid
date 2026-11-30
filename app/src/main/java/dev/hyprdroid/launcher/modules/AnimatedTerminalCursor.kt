@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.rgb
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +18,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
-import dev.hyprdroid.launcher.ui.Mocha
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -179,6 +180,7 @@ internal fun AnimatedTerminalCursor(
         }
     }
 
+    val cursorColor = rgb(Hypr.tokens.terminal.cursor)
     Canvas(modifier) {
         val current = motion ?: return@Canvas
         if (placement == null) return@Canvas
@@ -187,7 +189,7 @@ internal fun AnimatedTerminalCursor(
             val alpha = 1f - (frameTime - sample.time).toFloat() / TRAIL_DURATION_NS
             val point = sample.position
             drawRoundRect(
-                color = Mocha.Mauve.copy(alpha = 0.30f * alpha * alpha),
+                color = cursorColor.copy(alpha = 0.30f * alpha * alpha),
                 topLeft = Offset(point.x - width / 2, point.top),
                 size = Size(width, point.bottom - point.top),
             )
@@ -196,7 +198,7 @@ internal fun AnimatedTerminalCursor(
         val stretchX = (abs(current.velocity.x) * 0.008f).coerceAtMost(5.dp.toPx())
         val stretchY = (abs(current.velocity.y) * 0.008f).coerceAtMost(5.dp.toPx())
         drawRoundRect(
-            color = Mocha.Mauve,
+            color = cursorColor,
             topLeft = Offset(point.x - (width + stretchX) / 2, point.top - stretchY / 2),
             size = Size(width + stretchX, point.bottom - point.top + stretchY),
         )

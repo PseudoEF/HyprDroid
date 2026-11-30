@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -20,7 +21,7 @@ import dev.hyprdroid.launcher.data.readBuildIdentity
 fun AboutScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val info = remember(context) { readBuildIdentity(context) }
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("about-screen")) {
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("about-screen")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().sidebarClosingGesture(onClose = onClose), verticalAlignment = Alignment.CenterVertically) {
                 Text("О приложении", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -45,7 +46,7 @@ fun AboutScreen(onClose: () -> Unit) {
 private fun BuildValue(title: String, value: String, tag: String) {
     ShellSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = Mocha.Subtext)
+            Text(title, style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
             Text(value, modifier = Modifier.padding(top = 6.dp).testTag(tag), style = MaterialTheme.typography.bodyLarge)
         }
     }

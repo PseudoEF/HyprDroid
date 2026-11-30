@@ -1,7 +1,7 @@
 package dev.hyprdroid.launcher
 
 import dev.hyprdroid.launcher.data.ThemeCodec
-import dev.hyprdroid.launcher.ui.Mocha
+import androidx.compose.ui.graphics.Color
 import dev.hyprdroid.launcher.ui.theme.BorderStyle
 import dev.hyprdroid.launcher.ui.theme.FontChoice
 import dev.hyprdroid.launcher.ui.theme.HyprLimits
@@ -19,6 +19,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
+/** Colours hard-coded in the shell before design tokens (commit 7a98cc3). */
+private object Mocha {
+    val Base = Color(0xFF1E1E2E); val Mantle = Color(0xFF181825); val Surface = Color(0xFF313244); val Outline = Color(0xFF585B70)
+    val Text = Color(0xFFCDD6F4); val Subtext = Color(0xFFBAC2DE); val Lavender = Color(0xFFB4BEFE); val Mauve = Color(0xFFCBA6F7)
+    val Green = Color(0xFFA6E3A1); val Red = Color(0xFFF38BA8)
+}
+
 class ThemeTokensTest {
     @Test fun legacyPresetReproducesPreviousHardCodedScheme() {
         val p = HyprPresets.MOCHA.palette
@@ -35,6 +42,11 @@ class ThemeTokensTest {
         assertEquals(Typography(), HyprPresets.MOCHA.toTypography())
         assertEquals(.92f, HyprPresets.MOCHA.alpha.surface)
         assertEquals(12, HyprPresets.MOCHA.shape.tileDp)
+        assertEquals(22, HyprPresets.MOCHA.shape.panelDp); assertEquals(24, HyprPresets.MOCHA.shape.sheetDp)
+        assertEquals(18, HyprPresets.MOCHA.shape.itemDp); assertEquals(10, HyprPresets.MOCHA.shape.controlDp)
+        assertEquals(6, HyprPresets.MOCHA.shape.chipDp)
+        assertEquals(.7f, HyprPresets.MOCHA.alpha.panelOutline); assertEquals(.5f, HyprPresets.MOCHA.alpha.tileOutline)
+        assertEquals(1, HyprPresets.MOCHA.border.inactiveDp)
     }
 
     @Test fun freshInstallsUseMonolithWhileLegacyKeepsMocha() {

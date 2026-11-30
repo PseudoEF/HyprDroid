@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,13 +25,13 @@ internal fun DockEditor(state: WorkspaceUiState, pin: (String, Boolean) -> Unit,
     var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     val enabled = state.shell != null && !state.shellError
-    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("dock-editor"), color = Mocha.Base) {
+    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("dock-editor"), color = Hypr.colors.background) {
         Column(Modifier.safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dock · ${order.size}/$MAX_DOCK_APPS", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть настройки dock") }
             }
-            Text("Удерживайте и перетаскивайте иконки на Home. Здесь доступны кнопки порядка.", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+            Text("Удерживайте и перетаскивайте иконки на Home. Здесь доступны кнопки порядка.", style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
             LazyColumn(Modifier.weight(1f).testTag("dock-editor-content"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(order, key = { "pinned:$it" }) { component ->
                 val index = order.indexOf(component)
@@ -56,7 +57,7 @@ internal fun DockEditor(state: WorkspaceUiState, pin: (String, Boolean) -> Unit,
                                 modifier = Modifier.testTag("dock-pin-${app.componentId}"))
                         }
                     }
-            } else if (order.isEmpty()) item { Text("Dock пуст. Добавьте приложения; настройки его видимости остаются в «Рабочий стол и панели».", color = Mocha.Subtext) }
+            } else if (order.isEmpty()) item { Text("Dock пуст. Добавьте приложения; настройки его видимости остаются в «Рабочий стол и панели».", color = Hypr.colors.textMuted) }
             }
         }
     }

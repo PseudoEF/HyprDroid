@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +37,7 @@ fun ControlCenter(onClose: () -> Unit, onEdit: () -> Unit, onPower: (() -> Unit)
         catch (_: Exception) { error = "Не удалось прочитать плитки. Данные не изменены." }
     }
     Box(Modifier.fillMaxSize().testTag("control-center")) {
-        Box(Modifier.fillMaxSize().background(Mocha.Base.copy(alpha = .55f)).clickable(onClickLabel = "Закрыть Quick Settings", onClick = onClose).testTag("control-scrim"))
+        Box(Modifier.fillMaxSize().background(Hypr.colors.background.copy(alpha = .55f)).clickable(onClickLabel = "Закрыть Quick Settings", onClick = onClose).testTag("control-scrim"))
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
             ShellSurface(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxWidth().heightIn(max = maxHeight * .85f)
                 .panelDismissGestures(PanelDismissDirection.UP, { !scroll.canScrollForward }, onClose).testTag("quick-shade-surface")) {
@@ -44,11 +45,11 @@ fun ControlCenter(onClose: () -> Unit, onEdit: () -> Unit, onPower: (() -> Unit)
                     Row(Modifier.fillMaxWidth().heightIn(min = 96.dp)
                         .panelDismissGestures(PanelDismissDirection.UP, onDismiss = onClose, header = true).testTag("control-dismiss-header"), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineMedium, color = Mocha.Lavender, modifier = Modifier.testTag("quick-time"))
+                            Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineMedium, color = Hypr.colors.accent2, modifier = Modifier.testTag("quick-time"))
                             Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(status.now)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("quick-date"))
                             Text("Батарея · ${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}", style = MaterialTheme.typography.bodySmall)
                         }
-                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = "Питание" }) { Text("⏻", color = Mocha.Mauve) } }
+                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = "Питание" }) { Text("⏻", color = Hypr.colors.accent) } }
                         IconButton(onClick = onEdit) { Icon(Icons.Default.Settings, "Настроить Quick Settings") }
                         IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть Control Center") }
                     }

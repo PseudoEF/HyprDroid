@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -38,7 +39,7 @@ internal fun AppDrawer(
         state.apps.filter { it.label.contains(search, ignoreCase = true) || it.componentId.contains(search, ignoreCase = true) }
     }
     val pinned = selectingWorkspace?.let { state.settings?.workspaces?.get(it)?.pinnedApps }.orEmpty()
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize()
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize()
         .panelDismissGestures(PanelDismissDirection.DOWN, { !gridState.canScrollBackward && !imeVisible }, dismiss).testTag("app-drawer")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 960.dp).fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)
@@ -57,12 +58,12 @@ internal fun AppDrawer(
             )
             if (state.loadingApps) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
             if (state.catalogError) {
-                Text("Не удалось обновить каталог", Modifier.padding(top = 12.dp), color = Mocha.Red)
+                Text("Не удалось обновить каталог", Modifier.padding(top = 12.dp), color = Hypr.colors.error)
                 TextButton(onClick = onRetry) { Text("Повторить") }
             }
             if (filtered.isEmpty() && !state.loadingApps) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(if (search.isBlank()) "Нет доступных приложений" else "Ничего не найдено", color = Mocha.Subtext)
+                    Text(if (search.isBlank()) "Нет доступных приложений" else "Ничего не найдено", color = Hypr.colors.textMuted)
                 }
             } else {
                 LazyVerticalGrid(

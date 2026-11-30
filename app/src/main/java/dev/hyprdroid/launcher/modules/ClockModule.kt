@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -67,7 +67,7 @@ internal object ClockModule : TileModule {
                         roomy -> MaterialTheme.typography.displayLarge
                         else -> MaterialTheme.typography.displaySmall
                     },
-                    color = Mocha.Text,
+                    color = Hypr.colors.text,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.testTag("module-clock-${state.windowId.value}"),
@@ -76,7 +76,7 @@ internal object ClockModule : TileModule {
                     Text(
                         text = now.format(dateFormat),
                         style = if (roomy) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall,
-                        color = Mocha.Subtext,
+                        color = Hypr.colors.textMuted,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,

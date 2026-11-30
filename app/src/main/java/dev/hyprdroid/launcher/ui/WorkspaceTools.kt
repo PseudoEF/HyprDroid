@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,7 +38,7 @@ fun WorkspaceAppearanceScreen(workspace: Workspace, app: LauncherApp?, onApply: 
     var icon by rememberSaveable(workspace.id) { mutableFloatStateOf(workspace.appearance.iconSizeDp.toFloat()) }
     var spacing by rememberSaveable(workspace.id) { mutableFloatStateOf(workspace.appearance.spacingDp.toFloat()) }
     var density by rememberSaveable(workspace.id) { mutableStateOf(workspace.appearance.density.name) }
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("workspace-appearance")) {
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("workspace-appearance")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
                 ToolHeader("Вид пространства 0${workspace.id + 1}", onClose)
@@ -56,7 +57,7 @@ fun WorkspaceAppearanceScreen(workspace: Workspace, app: LauncherApp?, onApply: 
                 Text("Расстояние между элементами · ${spacing.roundToInt()} dp", Modifier.padding(top = 16.dp))
                 ShellSlider(value = spacing, onValueChange = { spacing = it }, valueRange = 4f..24f, steps = 4,
                     modifier = Modifier.testTag("spacing-slider").semantics { contentDescription = "Расстояние между элементами" })
-                Text("Изменения применяются только к этому пространству. Сетка учитывает размер иконок и экрана.", color = Mocha.Subtext)
+                Text("Изменения применяются только к этому пространству. Сетка учитывает размер иконок и экрана.", color = Hypr.colors.textMuted)
                 Button(onClick = { onApply(workspace.appearance.copy(iconSizeDp = icon.roundToInt(), spacingDp = spacing.roundToInt(), density = GridDensity.valueOf(density))) }, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) { Text("Применить") }
             }
         }
@@ -65,7 +66,7 @@ fun WorkspaceAppearanceScreen(workspace: Workspace, app: LauncherApp?, onApply: 
 
 @Composable
 fun WorkspaceOrderScreen(workspace: Workspace, apps: Map<String, LauncherApp>, onReorder: (String, Int) -> Unit, onClose: () -> Unit) {
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("workspace-order")) {
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("workspace-order")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) { ToolHeader("Порядок · 0${workspace.id + 1}", onClose) }
             LazyColumn(Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)) {

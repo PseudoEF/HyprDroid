@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Build
@@ -58,7 +59,7 @@ internal fun PanelAndroidWidget(widget: PanelWidget, onEdit: (() -> Unit)? = nul
     } }
     ShellSurface(Modifier.fillMaxWidth().testTag("android-widget-${widget.appWidgetId}")) {
         Column(Modifier.padding(8.dp)) {
-            Text(widget.title.ifBlank { "Android-виджет" }, style = MaterialTheme.typography.labelMedium, color = Mocha.Subtext,
+            Text(widget.title.ifBlank { "Android-виджет" }, style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp).testTag("widget-title-${widget.appWidgetId}")
                     .then(if (onEdit != null) Modifier.combinedClickable(onClick = {}, onLongClick = onEdit, onLongClickLabel = "Редактировать виджет") else Modifier))
             if (info == null || failed || hostError != null) {

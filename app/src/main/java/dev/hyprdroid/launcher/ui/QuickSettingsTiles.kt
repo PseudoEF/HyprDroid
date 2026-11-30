@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -56,10 +57,10 @@ internal fun QuickSettingsTile(tile: QuickTile, interactive: Boolean = true, onE
             .semantics { stateDescription = state.detail; role = Role.Button }
             .heightIn(min = 84.dp).padding(12.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tile.glyph, color = if (state.active == true) Mocha.Mauve else Mocha.Subtext, modifier = Modifier.clearAndSetSemantics {})
+                Text(tile.glyph, color = if (state.active == true) Hypr.colors.accent else Hypr.colors.textMuted, modifier = Modifier.clearAndSetSemantics {})
                 Text(tile.title, style = MaterialTheme.typography.labelLarge)
             }
-            Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+            Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
         }
     }
 }
@@ -77,7 +78,7 @@ internal fun QuickSettingsSlider(tile: QuickTile, interactive: Boolean = true, o
                 onLongClickLabel = "Настройки ${tile.title}", onLongClick = { if (controller.settings(tile)) onExternal() }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(tile.title, style = MaterialTheme.typography.labelLarge)
-                    Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                    Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 }
                 IconButton(onClick = { if (controller.settings(tile)) onExternal() }, enabled = interactive) {
                     Icon(Icons.Default.Settings, "Системные настройки ${tile.title}")
@@ -87,7 +88,7 @@ internal fun QuickSettingsSlider(tile: QuickTile, interactive: Boolean = true, o
                 onCommit = { controller.adjust(tile, it) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("quick-slider-${tile.name}").semantics { contentDescription = tile.title })
             if (tile == QuickTile.BRIGHTNESS) SettingsDetails("О шкале яркости") {
-                Text("Оценка API · шкала Android может отличаться", style = MaterialTheme.typography.labelSmall, color = Mocha.Subtext)
+                Text("Оценка API · шкала Android может отличаться", style = MaterialTheme.typography.labelSmall, color = Hypr.colors.textMuted)
             }
         }
     }

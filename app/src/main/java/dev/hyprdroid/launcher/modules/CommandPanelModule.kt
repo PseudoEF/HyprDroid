@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.rgb
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -55,7 +57,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import dev.hyprdroid.launcher.packages.AndroidPackages
 import dev.hyprdroid.launcher.plugins.AndroidLuaPlugins
 import dev.hyprdroid.launcher.plugins.PluginWindow
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -261,12 +261,12 @@ internal object CommandPanelModule : TileModule {
                         Text(
                             text = line.text,
                             style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = Hypr.monoFamily,
                             color = when (line.kind) {
-                                CommandLineKind.SYSTEM -> Mocha.Subtext
-                                CommandLineKind.INPUT -> Mocha.Lavender
-                                CommandLineKind.OUTPUT -> Mocha.Text
-                                CommandLineKind.ERROR -> Mocha.Red
+                                CommandLineKind.SYSTEM -> rgb(Hypr.tokens.terminal.system)
+                                CommandLineKind.INPUT -> rgb(Hypr.tokens.terminal.input)
+                                CommandLineKind.OUTPUT -> rgb(Hypr.tokens.terminal.output)
+                                CommandLineKind.ERROR -> rgb(Hypr.tokens.terminal.error)
                             },
                             onTextLayout = if (isCursorLine) {
                                 { layout -> logLayout = line.id to layout }
@@ -285,8 +285,8 @@ internal object CommandPanelModule : TileModule {
                             Text(
                                 "›",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = Mocha.Mauve,
+                                fontFamily = Hypr.monoFamily,
+                                color = rgb(Hypr.tokens.terminal.prompt),
                                 modifier = Modifier.padding(end = 4.dp),
                             )
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -295,11 +295,11 @@ internal object CommandPanelModule : TileModule {
                                     lineLimits = TextFieldLineLimits.SingleLine,
                                     scrollState = inputScroll,
                                     textStyle = MaterialTheme.typography.labelSmall.copy(
-                                        color = Mocha.Text,
-                                        fontFamily = FontFamily.Monospace,
+                                        color = rgb(Hypr.tokens.terminal.output),
+                                        fontFamily = Hypr.monoFamily,
                                     ),
                                     cursorBrush = SolidColor(
-                                        if (commandState.streaming || inputTarget == null) Mocha.Mauve
+                                        if (commandState.streaming || inputTarget == null) rgb(Hypr.tokens.terminal.cursor)
                                         else Color.Transparent,
                                     ),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -316,8 +316,8 @@ internal object CommandPanelModule : TileModule {
                                                 Text(
                                                     "help",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = Mocha.Subtext,
+                                                    fontFamily = Hypr.monoFamily,
+                                                    color = rgb(Hypr.tokens.terminal.system),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -384,7 +384,7 @@ internal object CommandPanelModule : TileModule {
                     Text(
                         commands.joinToString("\n"),
                         Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = Hypr.monoFamily,
                     )
                 },
                 confirmButton = {

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -8,7 +9,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
@@ -54,7 +54,7 @@ fun WorkspaceCanvas(
     DragAutoScroll(drag, with(LocalDensity.current) { 64.dp.toPx() })
     Box(
         modifier.testTag("workspace-canvas-${workspace.id}")
-            .then(if (editing) Modifier.border(BorderStroke(1.dp, Mocha.Mauve.copy(alpha = .6f)), RoundedCornerShape(24.dp)) else Modifier)
+            .then(if (editing) Modifier.border(BorderStroke(1.dp, Hypr.colors.accent.copy(alpha = .6f)), Hypr.shapes.sheet) else Modifier)
             .semantics { customActions = listOf(CustomAccessibilityAction("Редактировать пространство") { onEdit(); true }) }
             .homeBlankGestures(gesturesEnabled, !editing, onEdit, onSwipeUp, onSwipeDown, onBlankTap),
     ) {

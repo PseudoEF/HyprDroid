@@ -1,10 +1,10 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -20,12 +20,12 @@ internal fun ShellAppearancePanel(value: ShellPresentation, saving: Boolean, onC
     onApply: () -> Unit, onCancel: () -> Unit) {
     Box(Modifier.fillMaxSize().testTag("shell-appearance-panel")) {
         Box(Modifier.fillMaxSize().clickable(onClickLabel = "Отменить предпросмотр", onClick = { if (!saving) onCancel() }))
-        Surface(color = Mocha.Mantle, contentColor = Mocha.Text, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Mocha.Outline),
+        Surface(color = Hypr.colors.surface, contentColor = Hypr.colors.text, shape = Hypr.shapes.sheet, border = BorderStroke(1.dp, Hypr.colors.outline),
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp).widthIn(max = 600.dp).fillMaxWidth().heightIn(max = 460.dp)) {
             Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
                 Text("Рабочий стол и панели", style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).sidebarClosingGesture(enabled = !saving, onClose = onCancel).testTag("appearance-dismiss-gesture"))
-                Text("Предпросмотр · Back отменяет изменения", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                Text("Предпросмотр · Back отменяет изменения", style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 Row {
                     DesktopMode.entries.forEach { mode ->
                         FilterChip(selected = value.desktopMode == mode, enabled = !saving, onClick = { onChange(value.copy(desktopMode = mode)) },

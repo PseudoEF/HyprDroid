@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -87,7 +88,7 @@ internal fun OverlaySettingsPanel(onClose: () -> Unit) {
         finally { saving = false }
     } }
     BackHandler { if (preview) preview = false else if (!saving) onClose() }
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().testTag("overlay-settings")
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().testTag("overlay-settings")
         .then(if (preview || widgetPicker) Modifier.clearAndSetSemantics { } else Modifier)) {
         Column(Modifier.safeDrawingPadding().padding(12.dp)) {
             Text("Настройки панелей", style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -121,7 +122,7 @@ internal fun OverlaySettingsPanel(onClose: () -> Unit) {
                                     modifier = Modifier.testTag("add-android-widget")) { Text("Добавить Android-виджет") }
                                 if (draft != current) Text("Перед добавлением виджета сохраните черновик панели.", style = MaterialTheme.typography.bodySmall)
                             }
-                            widgetError?.let { Text(it, color = Mocha.Red) }
+                            widgetError?.let { Text(it, color = Hypr.colors.error) }
                         }
                     }
                     PanelCategory.APPEARANCE -> {
@@ -164,7 +165,7 @@ internal fun OverlaySettingsPanel(onClose: () -> Unit) {
                     }
                 }
             }
-            (error ?: serviceError)?.let { Text(it, color = Mocha.Red) }
+            (error ?: serviceError)?.let { Text(it, color = Hypr.colors.error) }
             Text(if (draft == current) "Сохранено" else "Есть несохранённые изменения · Back отменяет", style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag("panel-save-status"))
             FlowRow {
                 Button(onClick = ::persistPanel, enabled = current != null && !saving && !widgetBusy, modifier = Modifier.testTag("save-panel")) { Text("Сохранить панель") }

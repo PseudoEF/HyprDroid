@@ -51,10 +51,11 @@ data class HyprBorders(val activeDp: Int = 1, val inactiveDp: Int = 1, val activ
     fun validated() = copy(activeDp = activeDp.coerceIn(0, 4), inactiveDp = inactiveDp.coerceIn(0, 4), gradientAngle = gradientAngle.mod(360))
 }
 
-data class HyprShapes(val tileDp: Int = 12, val panelDp: Int = 22, val sheetDp: Int = 24, val controlDp: Int = 10, val chipDp: Int = 6) {
+/** Corner roles: tile (tiling windows), panel (bars, docks), sheet (full panels), item (app cards), control, chip. */
+data class HyprShapes(val tileDp: Int = 12, val panelDp: Int = 22, val sheetDp: Int = 24, val itemDp: Int = 18, val controlDp: Int = 10, val chipDp: Int = 6) {
     fun validated(): HyprShapes {
         val tile = tileDp.coerceIn(0, 28)
-        return HyprShapes(tile, panelDp.coerceIn(0, 28), sheetDp.coerceIn(0, 28), controlDp.coerceIn(0, max(tile, 4)), chipDp.coerceIn(0, 12))
+        return HyprShapes(tile, panelDp.coerceIn(0, 28), sheetDp.coerceIn(0, 28), itemDp.coerceIn(0, 28), controlDp.coerceIn(0, max(tile, 4)), chipDp.coerceIn(0, 12))
     }
 }
 

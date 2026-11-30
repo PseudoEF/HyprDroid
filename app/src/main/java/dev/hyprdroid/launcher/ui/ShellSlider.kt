@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -23,6 +24,6 @@ internal fun ShellSlider(value: Float, onValueChange: (Float) -> Unit, modifier:
     Slider(value = draft, onValueChange = { draft = it; onValueChange(it) },
         onValueChangeFinished = { onCommit?.invoke(draft) }, enabled = enabled, valueRange = valueRange, steps = steps,
         modifier = modifier.heightIn(min = 48.dp), interactionSource = interaction,
-        colors = SliderDefaults.colors(thumbColor = Mocha.Text, activeTrackColor = Mocha.Mauve, inactiveTrackColor = Mocha.Surface),
-        thumb = { Box(Modifier.size(18.dp).background(if (enabled) Mocha.Text else Mocha.Outline, CircleShape)) })
+        colors = SliderDefaults.colors(thumbColor = Hypr.colors.text, activeTrackColor = Hypr.colors.accent, inactiveTrackColor = Hypr.colors.surfaceAlt),
+        thumb = { Box(Modifier.size(18.dp).background(if (enabled) Hypr.colors.text else Hypr.colors.outline, CircleShape)) })
 }

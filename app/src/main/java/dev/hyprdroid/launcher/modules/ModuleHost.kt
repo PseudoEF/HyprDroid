@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
@@ -33,10 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 
 /**
@@ -88,11 +86,11 @@ private fun ModuleHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ModuleGlyph(module?.glyph, tint = if (module == null) Mocha.Subtext else Mocha.Lavender)
+                ModuleGlyph(module?.glyph, tint = if (module == null) Hypr.colors.textMuted else Hypr.colors.accent2)
                 Text(
                     text = module?.title ?: "Выбрать модуль",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Mocha.Subtext,
+                    color = Hypr.colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -100,7 +98,7 @@ private fun ModuleHeader(
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = "Сменить модуль",
-                    tint = Mocha.Subtext,
+                    tint = Hypr.colors.textMuted,
                     modifier = Modifier.width(14.dp),
                 )
             }
@@ -135,7 +133,7 @@ private fun ModulePicker(
         Text(
             text = if (unknown) "Модуль недоступен. Выберите другой." else "Выберите модуль",
             style = MaterialTheme.typography.labelSmall,
-            color = if (unknown) Mocha.Red else Mocha.Subtext,
+            color = if (unknown) Hypr.colors.error else Hypr.colors.textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -147,7 +145,7 @@ private fun ModulePicker(
             items(registry.modules, key = { it.id }) { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .background(Mocha.Mantle.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                        .background(Hypr.colors.surface.copy(alpha = 0.35f), Hypr.shapes.chip)
                         .clickable { onSelectModule(item.id) }
                         .padding(horizontal = 6.dp, vertical = 5.dp)
                         .testTag("tiling-module-pick-${item.id}"),
@@ -159,14 +157,14 @@ private fun ModulePicker(
                         Text(
                             item.title,
                             style = MaterialTheme.typography.labelMedium,
-                            color = Mocha.Text,
+                            color = Hypr.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             item.summary,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Mocha.Subtext,
+                            color = Hypr.colors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -181,7 +179,7 @@ private fun ModulePicker(
 internal fun ModuleGlyph(
     glyph: ModuleGlyph?,
     modifier: Modifier = Modifier,
-    tint: Color = Mocha.Lavender,
+    tint: Color = Hypr.colors.accent2,
 ) {
     val symbol = when (glyph) {
         ModuleGlyph.CLOCK -> "◷"
@@ -195,7 +193,7 @@ internal fun ModuleGlyph(
         modifier = modifier.widthIn(min = 16.dp),
         color = tint,
         style = MaterialTheme.typography.labelMedium,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = Hypr.monoFamily,
         maxLines = 1,
     )
 }

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.util.Log
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import dev.hyprdroid.launcher.packages.HELLO_TILE_ID
 import dev.hyprdroid.launcher.plugins.PluginResult
 import dev.hyprdroid.launcher.plugins.TilePluginSession
 import dev.hyprdroid.launcher.plugins.TileScreen
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -117,7 +117,7 @@ internal object ExternalHelloTileModule : TileModule {
                     TileScreen.Empty -> "Нет содержимого"
                     is TileScreen.Error -> screen.reason
                     is TileScreen.Ready -> ""
-                }, color = Mocha.Text)
+                }, color = Hypr.colors.text)
                 if (screen is TileScreen.Error) {
                     TextButton(onClick = { scope.launch { update() } }) { Text("Повторить") }
                 }

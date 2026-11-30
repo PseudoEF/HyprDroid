@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -36,7 +37,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -162,7 +162,7 @@ internal object SystemMonitorModule : TileModule {
             Text(
                 text = "Нагрузка ЦП и температура недоступны без root",
                 style = MaterialTheme.typography.labelSmall,
-                color = Mocha.Subtext,
+                color = Hypr.colors.textMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
@@ -177,7 +177,7 @@ private fun MonitorRow(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Mocha.Subtext,
+            color = Hypr.colors.textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(0.4f),
@@ -185,7 +185,7 @@ private fun MonitorRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.labelSmall,
-            color = Mocha.Text,
+            color = Hypr.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,

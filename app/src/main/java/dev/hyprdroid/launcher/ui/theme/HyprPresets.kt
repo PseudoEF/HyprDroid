@@ -23,7 +23,7 @@ object HyprPresets {
             success = 0x9BD5A0, warning = 0xE6C86E, error = 0xF08080,
         ),
         alpha = HyprAlphas(surface = 1f, panelOutline = 1f, tileOutline = 1f, dock = 1f),
-        shape = HyprShapes(tileDp = 6, panelDp = 8, sheetDp = 10, controlDp = 6, chipDp = 4),
+        shape = HyprShapes(tileDp = 6, panelDp = 8, sheetDp = 10, itemDp = 6, controlDp = 6, chipDp = 4),
         space = HyprSpacing(gapInnerDp = 6, gapOuterDp = 10, tilePaddingDp = 12),
         type = HyprType(clockWeight = 300),
     )
@@ -37,7 +37,7 @@ object HyprPresets {
         ),
         alpha = HyprAlphas(surface = .8f, panelOutline = .8f, tileOutline = .7f, dock = .7f),
         border = HyprBorders(activeDp = 2, inactiveDp = 1, activeStyle = BorderStyle.GRADIENT, gradientAngle = 135),
-        shape = HyprShapes(tileDp = 16, panelDp = 18, sheetDp = 24, controlDp = 12, chipDp = 8),
+        shape = HyprShapes(tileDp = 16, panelDp = 18, sheetDp = 24, itemDp = 14, controlDp = 12, chipDp = 8),
         space = HyprSpacing(gapInnerDp = 10, gapOuterDp = 14, tilePaddingDp = 12),
         type = HyprType(clockWeight = 600),
     )
@@ -51,7 +51,7 @@ object HyprPresets {
         ),
         alpha = HyprAlphas(surface = .96f, panelOutline = 1f, tileOutline = 1f, dock = .96f),
         border = HyprBorders(activeDp = 2, inactiveDp = 2),
-        shape = HyprShapes(tileDp = 0, panelDp = 0, sheetDp = 0, controlDp = 0, chipDp = 0),
+        shape = HyprShapes(tileDp = 0, panelDp = 0, sheetDp = 0, itemDp = 0, controlDp = 0, chipDp = 0),
         space = HyprSpacing(gapInnerDp = 4, gapOuterDp = 8, tilePaddingDp = 10),
         type = HyprType(ui = FontChoice.JETBRAINS_MONO, mono = FontChoice.JETBRAINS_MONO, clockWeight = 600),
     )

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.*
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -111,6 +112,6 @@ fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, mo
             } })
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-        Mocha.Base.copy(alpha = .22f), Mocha.Base.copy(alpha = .08f), Mocha.Base.copy(alpha = .45f),
+        Hypr.colors.background.copy(alpha = .22f), Hypr.colors.background.copy(alpha = .08f), Hypr.colors.background.copy(alpha = .45f),
     ))))
 }

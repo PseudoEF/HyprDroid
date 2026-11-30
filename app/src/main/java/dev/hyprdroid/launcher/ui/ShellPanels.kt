@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -7,7 +8,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,8 +63,8 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
                                     .semantics { contentDescription = "Рабочее пространство ${index + 1}" },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Box(Modifier.size(badgeSize).background(if (current == index) Mocha.Mauve else Mocha.Surface, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                                    Text("${index + 1}", color = if (current == index) Mocha.Base else Mocha.Subtext, style = MaterialTheme.typography.labelLarge)
+                                Box(Modifier.size(badgeSize).background(if (current == index) Hypr.colors.accent else Hypr.colors.surfaceAlt, Hypr.shapes.control), contentAlignment = Alignment.Center) {
+                                    Text("${index + 1}", color = if (current == index) Hypr.colors.onAccent else Hypr.colors.textMuted, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -74,7 +73,7 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
                     onSettings?.let { IconButton(onClick = it, modifier = Modifier.testTag("topbar-settings")) { Icon(Icons.Default.Settings, "Настройки HyprDroid") } }
                     onDrawer?.let { IconButton(onClick = it) { DrawerGlyph("Открыть app drawer") } }
                     if (showRight) onSidebar?.let { IconButton(onClick = it, modifier = Modifier.testTag("sidebar-open")) { Icon(Icons.Default.Menu, "Открыть Sidebar") } }
-                    if (showLeft) onLeftPanel?.let { IconButton(onClick = it, modifier = Modifier.testTag("left-panel-open")) { Text("◧", color = Mocha.Lavender, modifier = Modifier.semantics { contentDescription = "Открыть левую панель" }) } }
+                    if (showLeft) onLeftPanel?.let { IconButton(onClick = it, modifier = Modifier.testTag("left-panel-open")) { Text("◧", color = Hypr.colors.accent2, modifier = Modifier.semantics { contentDescription = "Открыть левую панель" }) } }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "Меню оболочки") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false },
@@ -107,15 +106,16 @@ private fun ShellClock() {
         }
     }
     Text(DateFormat.getTimeFormat(context).format(Date(now)), maxLines = 1, softWrap = false,
-        fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelLarge, color = Mocha.Text)
+        fontFamily = Hypr.monoFamily, style = MaterialTheme.typography.labelLarge, color = Hypr.colors.text)
 }
 
 @Composable
 fun DrawerGlyph(description: String = "Все приложения") {
+    val glyphColor = Hypr.colors.accent2
     Canvas(Modifier.size(22.dp).semantics { contentDescription = description }) {
         val side = size.width * .38f
         for (x in 0..1) for (y in 0..1) {
-            drawRoundRect(Mocha.Lavender, topLeft = Offset(x * (size.width - side), y * (size.height - side)), size = Size(side, side), cornerRadius = CornerRadius(3.dp.toPx()))
+            drawRoundRect(glyphColor, topLeft = Offset(x * (size.width - side), y * (size.height - side)), size = Size(side, side), cornerRadius = CornerRadius(3.dp.toPx()))
         }
     }
 }
@@ -124,7 +124,7 @@ fun DrawerGlyph(description: String = "Все приложения") {
 fun EditToolbar(workspace: Int, grid: Boolean, onAdd: () -> Unit, onLayout: () -> Unit, onDone: () -> Unit, onOrder: () -> Unit, onAppearance: () -> Unit, modifier: Modifier = Modifier) {
     ShellSurface(modifier, highlighted = true) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
-            Text("ПРОСТРАНСТВО 0${workspace + 1}", style = MaterialTheme.typography.labelSmall, color = Mocha.Lavender)
+            Text("ПРОСТРАНСТВО 0${workspace + 1}", style = MaterialTheme.typography.labelSmall, color = Hypr.colors.accent2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onAdd) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Text("Приложения") }
@@ -132,7 +132,7 @@ fun EditToolbar(workspace: Int, grid: Boolean, onAdd: () -> Unit, onLayout: () -
                     TextButton(onClick = onOrder) { Text("Порядок") }
                     TextButton(onClick = onAppearance) { Text("Вид") }
                 }
-                IconButton(onClick = onDone) { Icon(Icons.Default.Check, "Готово, завершить редактирование", tint = Mocha.Green) }
+                IconButton(onClick = onDone) { Icon(Icons.Default.Check, "Готово, завершить редактирование", tint = Hypr.colors.success) }
             }
         }
     }

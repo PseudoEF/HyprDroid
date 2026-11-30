@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -7,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -43,14 +43,14 @@ fun AppTile(
     var menuOpen by remember { mutableStateOf(false) }
     val label = app?.label ?: component.substringBefore('/')
     Box(modifier) {
-        val clickModifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        val clickModifier = Modifier.fillMaxWidth().clip(Hypr.shapes.item)
             .then(if (!longPressMenu) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             else if (dragEditing) Modifier.clickable(role = Role.Button, onClickLabel = if (editorMenuOnTap) "Действия: $label" else label, onClick = { if (editorMenuOnTap) menuOpen = true }) else Modifier.combinedClickable(
                 role = Role.Button, onClick = onClick, onClickLabel = label,
                 onLongClick = { menuOpen = true }, onLongClickLabel = "Действия: $label",
             ))
         if (list) {
-            Surface(color = Mocha.Mantle.copy(alpha = .86f), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Mocha.Outline.copy(alpha = .5f))) {
+            Surface(color = Hypr.colors.surface.copy(alpha = .86f), shape = Hypr.shapes.item, border = BorderStroke(1.dp, Hypr.colors.outline.copy(alpha = .5f))) {
                 Row(clickModifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppImage(app, Modifier.size(iconSizeDp.dp))
                     Spacer(Modifier.width(14.dp))
@@ -64,9 +64,9 @@ fun AppTile(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(if (compact) 16.dp else 20.dp),
-                    color = Mocha.Mantle.copy(alpha = if (compact) .1f else .8f),
-                    border = if (compact) null else BorderStroke(1.dp, if (selected) Mocha.Mauve else Mocha.Outline.copy(alpha = .45f)),
+                    shape = if (compact) Hypr.shapes.item else Hypr.shapes.item,
+                    color = Hypr.colors.surface.copy(alpha = if (compact) .1f else .8f),
+                    border = if (compact) null else BorderStroke(1.dp, if (selected) Hypr.colors.accent else Hypr.colors.outline.copy(alpha = .45f)),
                 ) {
                     Box(Modifier.size(if (compact) 44.dp else (iconSizeDp + 16).dp), contentAlignment = Alignment.Center) {
                         AppImage(app, Modifier.size(if (compact) 38.dp else iconSizeDp.dp))
@@ -76,7 +76,7 @@ fun AppTile(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         if (app == null) "$label · недоступно" else label,
-                        modifier = Modifier.background(Mocha.Mantle.copy(alpha = .86f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
+                        modifier = Modifier.background(Hypr.colors.surface.copy(alpha = .86f), Hypr.shapes.chip).padding(horizontal = 4.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                         textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
@@ -84,14 +84,14 @@ fun AppTile(
             }
         }
         if (selected && onRemove == null) {
-            Surface(color = Mocha.Mauve, shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                Icon(Icons.Default.Check, "Закреплено", tint = Mocha.Base, modifier = Modifier.padding(3.dp).size(16.dp))
+            Surface(color = Hypr.colors.accent, shape = Hypr.shapes.control, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                Icon(Icons.Default.Check, "Закреплено", tint = Hypr.colors.onAccent, modifier = Modifier.padding(3.dp).size(16.dp))
             }
         }
         onRemove?.let { remove ->
             IconButton(onClick = remove, modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Mocha.Surface) {
-                    Icon(Icons.Default.Close, "Убрать $label из пространства", tint = Mocha.Red, modifier = Modifier.padding(4.dp).size(16.dp))
+                Surface(shape = Hypr.shapes.control, color = Hypr.colors.surfaceAlt) {
+                    Icon(Icons.Default.Close, "Убрать $label из пространства", tint = Hypr.colors.error, modifier = Modifier.padding(4.dp).size(16.dp))
                 }
             }
         }
@@ -106,5 +106,5 @@ fun AppTile(
 @Composable
 fun AppImage(app: LauncherApp?, modifier: Modifier = Modifier) {
     if (app != null) Image(app.icon.asImageBitmap(), contentDescription = null, modifier = modifier)
-    else Icon(Icons.Default.Home, contentDescription = null, tint = Mocha.Subtext, modifier = modifier)
+    else Icon(Icons.Default.Home, contentDescription = null, tint = Hypr.colors.textMuted, modifier = modifier)
 }

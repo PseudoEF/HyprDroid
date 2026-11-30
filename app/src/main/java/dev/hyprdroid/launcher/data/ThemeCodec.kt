@@ -37,7 +37,7 @@ internal object ThemeCodec {
                 .put("tileOutline", t.alpha.tileOutline.toDouble()).put("dock", t.alpha.dock.toDouble()))
             .put("border", JSONObject().put("activeDp", t.border.activeDp).put("inactiveDp", t.border.inactiveDp)
                 .put("activeStyle", t.border.activeStyle.name).put("gradientAngle", t.border.gradientAngle))
-            .put("shape", JSONObject().put("tileDp", t.shape.tileDp).put("panelDp", t.shape.panelDp).put("sheetDp", t.shape.sheetDp)
+            .put("shape", JSONObject().put("tileDp", t.shape.tileDp).put("panelDp", t.shape.panelDp).put("sheetDp", t.shape.sheetDp).put("itemDp", t.shape.itemDp)
                 .put("controlDp", t.shape.controlDp).put("chipDp", t.shape.chipDp))
             .put("space", JSONObject().put("gapInnerDp", t.space.gapInnerDp).put("gapOuterDp", t.space.gapOuterDp).put("tilePaddingDp", t.space.tilePaddingDp))
             .put("type", JSONObject().put("ui", t.type.ui.name).put("mono", t.type.mono.name).put("scale", t.type.scale.toDouble()).put("clockWeight", t.type.clockWeight))
@@ -71,7 +71,7 @@ internal object ThemeCodec {
                 border = json.optJSONObject("border").let { o -> val b = base.border
                     HyprBorders(o.int("activeDp", b.activeDp), o.int("inactiveDp", b.inactiveDp), o.enum("activeStyle", b.activeStyle), o.int("gradientAngle", b.gradientAngle)) },
                 shape = json.optJSONObject("shape").let { o -> val b = base.shape
-                    HyprShapes(o.int("tileDp", b.tileDp), o.int("panelDp", b.panelDp), o.int("sheetDp", b.sheetDp), o.int("controlDp", b.controlDp), o.int("chipDp", b.chipDp)) },
+                    HyprShapes(o.int("tileDp", b.tileDp), o.int("panelDp", b.panelDp), o.int("sheetDp", b.sheetDp), o.int("itemDp", b.itemDp), o.int("controlDp", b.controlDp), o.int("chipDp", b.chipDp)) },
                 space = json.optJSONObject("space").let { o -> val b = base.space
                     HyprSpacing(o.int("gapInnerDp", b.gapInnerDp), o.int("gapOuterDp", b.gapOuterDp), o.int("tilePaddingDp", b.tilePaddingDp)) },
                 type = json.optJSONObject("type").let { o -> val b = base.type

@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -47,7 +47,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.hyprdroid.launcher.ui.Mocha
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 
 internal class AppLauncherState(windowId: WindowId) : ModuleState(windowId) {
@@ -93,7 +92,7 @@ internal object AppLauncherModule : TileModule {
                         Text(
                             "Каталог недоступен",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Mocha.Red,
+                            color = Hypr.colors.error,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -110,7 +109,7 @@ internal object AppLauncherModule : TileModule {
                         Text(
                             if (launcher.query.isBlank()) "Нет доступных приложений" else "Ничего не найдено",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Mocha.Subtext,
+                            color = Hypr.colors.textMuted,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -136,13 +135,13 @@ internal object AppLauncherModule : TileModule {
                                 Image(
                                     bitmap = app.icon.asImageBitmap(),
                                     contentDescription = app.label,
-                                    modifier = Modifier.size(iconSize).clip(RoundedCornerShape(7.dp)),
+                                    modifier = Modifier.size(iconSize).clip(Hypr.shapes.chip),
                                     contentScale = ContentScale.Fit,
                                 )
                                 Text(
                                     text = app.label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Mocha.Subtext,
+                                    color = Hypr.colors.textMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
@@ -163,25 +162,25 @@ private fun AppSearchField(state: AppLauncherState, windowId: WindowId, compact:
         value = state.query,
         onValueChange = state::updateQuery,
         singleLine = true,
-        textStyle = MaterialTheme.typography.labelSmall.copy(color = Mocha.Text),
-        cursorBrush = SolidColor(Mocha.Mauve),
+        textStyle = MaterialTheme.typography.labelSmall.copy(color = Hypr.colors.text),
+        cursorBrush = SolidColor(Hypr.colors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp).testTag("module-apps-search-${windowId.value}"),
         decorationBox = { inner ->
             Row(
                 modifier = Modifier.fillMaxWidth()
-                    .background(Mocha.Mantle.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                    .background(Hypr.colors.surface.copy(alpha = 0.65f), Hypr.shapes.chip)
                     .padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = Mocha.Subtext, modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Search, contentDescription = null, tint = Hypr.colors.textMuted, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Box(Modifier.weight(1f)) {
                     if (state.query.isEmpty()) {
                         Text(
                             "Поиск приложений",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Mocha.Subtext,
+                            color = Hypr.colors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -193,7 +192,7 @@ private fun AppSearchField(state: AppLauncherState, windowId: WindowId, compact:
                         modifier = Modifier.size(18.dp).clip(CircleShape).clickable { state.clearQuery() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Очистить поиск", tint = Mocha.Subtext, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Default.Close, contentDescription = "Очистить поиск", tint = Hypr.colors.textMuted, modifier = Modifier.size(12.dp))
                     }
                 }
             }

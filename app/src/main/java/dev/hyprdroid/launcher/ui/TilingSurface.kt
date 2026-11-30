@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import kotlin.math.abs
@@ -294,8 +294,8 @@ internal fun TilingSurface(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(if (isFocused) Mocha.Surface else Mocha.Mantle, RoundedCornerShape(12.dp))
-                                    .border(BorderStroke(1.dp, if (isFocused) Mocha.Mauve else Mocha.Outline.copy(alpha = .5f)), RoundedCornerShape(12.dp))
+                                    .background(if (isFocused) Hypr.colors.surfaceAlt else Hypr.colors.surface, Hypr.shapes.tile)
+                                    .border(BorderStroke(1.dp, if (isFocused) Hypr.colors.accent else Hypr.colors.outline.copy(alpha = Hypr.tokens.alpha.tileOutline)), Hypr.shapes.tile)
                                     .testTag("tiling-window-${placedWindow.windowId.value}")
                                     .clickable { onFocusWindow(placedWindow.windowId) },
                             ) {
@@ -318,7 +318,7 @@ internal fun TilingSurface(
                                                 Icon(
                                                     Icons.Default.Close,
                                                     contentDescription = "Закрыть окно",
-                                                    tint = Mocha.Red,
+                                                    tint = Hypr.colors.error,
                                                     modifier = Modifier.size(14.dp),
                                                 )
                                             }
@@ -353,7 +353,7 @@ internal fun TilingSurface(
                 .testTag("tiling-add-window")
                 .clickable { if (canAddWindow) onAddWindow(area, density.density) },
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Добавить окно", tint = Mocha.Text)
+            Icon(Icons.Default.Add, contentDescription = "Добавить окно", tint = Hypr.colors.text)
         }
     }
 }
