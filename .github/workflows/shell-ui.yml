@@ -12,7 +12,7 @@ on:
       suite:
         description: UI suite (pull requests always run all tests)
         type: choice
-        options: [all, wallpaper, quicksettings, topbar, interaction]
+        options: [all, wallpaper, quicksettings, topbar, interaction, showcase]
         default: all
       api_level:
         description: Android API (37 = Android 17, gesture navigation)
