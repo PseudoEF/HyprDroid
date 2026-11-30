@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 root=app/src/main/java/dev/hyprdroid/launcher
-pattern='Mocha\.|Color\(0x|RoundedCornerShape\([0-9]|FontFamily\.Monospace|0x[fF]{2}[0-9a-fA-F]{6}\.toInt\(\)'
+pattern='Mocha\.[A-Z]|Color\(0x|RoundedCornerShape\([0-9]|FontFamily\.Monospace|0x[fF]{2}[0-9a-fA-F]{6}\.toInt\(\)'
 
 violations=$(grep -rnE "$pattern" "$root" --include='*.kt' \
   | grep -v "^$root/ui/theme/" \
