@@ -48,6 +48,8 @@ data class ShellSettings(
     val pendingWidget: PendingPanelWidget? = null,
     val favoriteOrder: List<String> = emptyList(),
     val theme: ThemeSetting = ThemeSetting(),
+    /** The theme's procedural wallpaper replaces image/system wallpaper only while this is true. */
+    val themeWallpaper: Boolean = false,
 ) {
     val dockComponents: List<String> get() = favoriteOrder.filter { it in favorites } + (favorites - favoriteOrder.toSet()).sorted()
     // Lazy migration preserves the existing overlay switch, geometry and enabled right modules.

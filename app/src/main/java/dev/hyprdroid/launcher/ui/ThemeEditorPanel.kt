@@ -26,6 +26,10 @@ import dev.hyprdroid.launcher.ui.theme.Hypr
 import dev.hyprdroid.launcher.ui.theme.HyprLimits
 import dev.hyprdroid.launcher.ui.theme.HyprPresets
 import dev.hyprdroid.launcher.ui.theme.HyprTokens
+import dev.hyprdroid.launcher.ui.theme.IconShape
+import dev.hyprdroid.launcher.ui.theme.IconStyle
+import dev.hyprdroid.launcher.ui.theme.IconTint
+import dev.hyprdroid.launcher.ui.theme.WallpaperStyle
 import dev.hyprdroid.launcher.ui.theme.contrastRatio
 import dev.hyprdroid.launcher.ui.theme.rgb
 import kotlin.math.roundToInt
@@ -51,7 +55,8 @@ internal fun HyprTokens.withElementRadius(dp: Int): HyprTokens =
 
 /** The home behind the sheet renders [draft]; only Save persists it, Back/Cancel restores the stored theme. */
 @Composable
-internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: Boolean, onChange: (HyprTokens) -> Unit,
+internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: Boolean,
+    useThemeWallpaper: Boolean, onUseThemeWallpaper: (Boolean) -> Unit, onChange: (HyprTokens) -> Unit,
     onApply: () -> Unit, onCancel: () -> Unit, onRestorePrevious: () -> Unit) {
     val colors = Hypr.colors
     val editable = setting.readable && !saving
@@ -122,6 +127,45 @@ internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: 
                 IntSlider("Скругление панелей и карточек", draft.shape.panelDp, 0..28, editable, "theme-element-radius") {
                     onChange(draft.withElementRadius(it))
                 }
+
+                Section("Значки")
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    IconShape.entries.forEach { shape ->
+                        FilterChip(selected = draft.icons.shape == shape, enabled = editable,
+                            onClick = { onChange(draft.copy(icons = draft.icons.copy(shape = shape))) },
+                            label = { Text(when (shape) { IconShape.SYSTEM -> "Как в Android"; IconShape.CIRCLE -> "Круг"; IconShape.SQUIRCLE -> "Squircle"
+                                IconShape.ROUNDED -> "Скруглённые"; IconShape.SQUARE -> "Квадрат" }) },
+                            modifier = Modifier.padding(end = 8.dp).testTag("theme-icon-shape-${shape.name}"))
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf(Triple(IconStyle.ORIGINAL, IconTint.TEXT, "Цветные"), Triple(IconStyle.MONOCHROME, IconTint.TEXT, "Монохром"),
+                        Triple(IconStyle.MONOCHROME, IconTint.ACCENT, "Цвет акцента")).forEach { (style, tint, label) ->
+                        val chosen = draft.icons.style == style && (style == IconStyle.ORIGINAL || draft.icons.tint == tint)
+                        FilterChip(selected = chosen, enabled = editable,
+                            onClick = { onChange(draft.copy(icons = draft.icons.copy(style = style, tint = tint))) },
+                            label = { Text(label) }, modifier = Modifier.padding(end = 8.dp).testTag("theme-icon-style-${style.name}-${tint.name}"))
+                    }
+                }
+                Text("Монохром использует слой значка Android 13+; у остальных приложений значок тонируется по яркости.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+
+                Section("Обои темы")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(useThemeWallpaper, onUseThemeWallpaper, enabled = editable, modifier = Modifier.testTag("theme-wallpaper-enabled"))
+                    Text("Показывать вместо своих обоев", modifier = Modifier.padding(start = 12.dp))
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    WallpaperStyle.entries.filter { it != WallpaperStyle.NONE }.forEach { style ->
+                        FilterChip(selected = draft.wallpaper.style == style, enabled = editable,
+                            onClick = { onChange(draft.copy(wallpaper = draft.wallpaper.copy(style = style))) },
+                            label = { Text(when (style) { WallpaperStyle.SOLID -> "Однотонные"; WallpaperStyle.GLOW -> "Сияние"; WallpaperStyle.GRID -> "Сетка"
+                                WallpaperStyle.RAIN -> "Дождь"; WallpaperStyle.STARS -> "Звёзды"; WallpaperStyle.NONE -> "" }) },
+                            modifier = Modifier.padding(end = 8.dp).testTag("theme-wallpaper-${style.name}"))
+                    }
+                }
+                Text("Анимация идёт только на видимом рабочем столе и останавливается в энергосбережении, как у GIF. Ваши изображения сохраняются.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
 
                 Section("Шрифты")
                 FontRow("Интерфейс", draft.type.ui, listOf(FontChoice.SYSTEM_SANS, FontChoice.JETBRAINS_MONO), editable, "theme-font-ui") {

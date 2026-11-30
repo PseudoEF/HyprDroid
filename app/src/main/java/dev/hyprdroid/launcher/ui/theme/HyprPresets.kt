@@ -27,6 +27,8 @@ object HyprPresets {
         shape = HyprShapes(tileDp = 6, panelDp = 8, sheetDp = 10, itemDp = 6, controlDp = 6, chipDp = 4),
         space = HyprSpacing(gapInnerDp = 6, gapOuterDp = 10, tilePaddingDp = 12),
         type = HyprType(clockWeight = 300),
+        icons = HyprIcons(IconShape.SQUIRCLE, IconStyle.MONOCHROME, IconTint.TEXT),
+        wallpaper = HyprWallpaper(WallpaperStyle.RAIN),
     )
 
     val VELVET = HyprTokens(
@@ -41,6 +43,8 @@ object HyprPresets {
         shape = HyprShapes(tileDp = 16, panelDp = 18, sheetDp = 24, itemDp = 14, controlDp = 12, chipDp = 8),
         space = HyprSpacing(gapInnerDp = 10, gapOuterDp = 14, tilePaddingDp = 12),
         type = HyprType(clockWeight = 600),
+        icons = HyprIcons(IconShape.CIRCLE, IconStyle.ORIGINAL),
+        wallpaper = HyprWallpaper(WallpaperStyle.GLOW),
     )
 
     val FORGE = HyprTokens(
@@ -55,6 +59,8 @@ object HyprPresets {
         shape = HyprShapes(tileDp = 0, panelDp = 0, sheetDp = 0, itemDp = 0, controlDp = 0, chipDp = 0),
         space = HyprSpacing(gapInnerDp = 4, gapOuterDp = 8, tilePaddingDp = 10),
         type = HyprType(ui = FontChoice.JETBRAINS_MONO, mono = FontChoice.JETBRAINS_MONO, clockWeight = 600),
+        icons = HyprIcons(IconShape.SQUARE, IconStyle.MONOCHROME, IconTint.ACCENT),
+        wallpaper = HyprWallpaper(WallpaperStyle.GRID),
     )
 
     val ALL: List<HyprTokens> = listOf(MONOLITH, VELVET, FORGE, MOCHA)

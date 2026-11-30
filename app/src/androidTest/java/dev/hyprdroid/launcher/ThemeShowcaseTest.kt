@@ -24,7 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Renders the same tiled home with every preset and captures it for design review (vf-showcase-<preset>.png). */
+/** Renders the same tiled home with every preset, its icons and theme wallpaper, for design review (vf-showcase-<preset>.png). */
 @RunWith(AndroidJUnit4::class)
 class ThemeShowcaseTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -36,7 +36,8 @@ class ThemeShowcaseTest {
         workspace.settings.first().workspaces.forEach { w -> w.items.forEach { workspace.removeItem(w.id, it.id) } }
         workspace.selectWorkspace(0)
         val shell = ShellRepository(context)
-        shell.setPresentation(ShellPresentation(desktopMode = DesktopMode.CLEAN))
+        // A still frame: Compose idling must not wait on the ambient wallpaper loop.
+        shell.setPresentation(ShellPresentation(desktopMode = DesktopMode.CLEAN, wallpaperMotion = false))
         val apps = LauncherCatalog(context).load().map { it.componentId }.filter { !it.startsWith(context.packageName) }.take(4)
         shell.settings.first().favorites.forEach { shell.setFavorite(it, false) }
         apps.forEach { shell.setFavorite(it, true) }
@@ -56,19 +57,19 @@ class ThemeShowcaseTest {
         val shell = ShellRepository(context)
         try {
             for (preset in HyprPresets.ALL) {
-                runBlocking { shell.setTheme(preset) }
+                runBlocking { shell.setTheme(preset, useThemeWallpaper = true) }
                 val scenario = ActivityScenario.launch(MainActivity::class.java)
                 try {
                     compose.waitUntil(15_000) { compose.onAllNodesWithTag("tiling-window-showcase-terminal").fetchSemanticsNodes().isNotEmpty() }
                     compose.waitForIdle()
-                    Thread.sleep(600) // let the clock and system monitor publish their first values
+                    Thread.sleep(1_500) // first values of the clock/system monitor and themed icons
                     captureShellScreen("vf-showcase-${preset.id}")
                     assertTrue(runBlocking { shell.settings.first().theme.tokens == preset })
                 } finally { scenario.close() }
             }
         } finally {
             runBlocking {
-                shell.setTheme(HyprPresets.MOCHA)
+                shell.setTheme(HyprPresets.MOCHA, useThemeWallpaper = false)
                 WorkspaceEngineStore(context).apply { save("0", WorkspaceEngine()); setOpen("0", false) }
             }
         }

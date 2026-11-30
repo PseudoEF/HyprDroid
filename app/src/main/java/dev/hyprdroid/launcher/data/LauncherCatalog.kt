@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
-import androidx.core.graphics.drawable.toBitmap
 import java.util.Locale
 import dev.hyprdroid.launcher.model.WorkspaceItem
 
@@ -32,7 +31,7 @@ class LauncherCatalog(private val context: Context) {
      * timestamp, density and pixel size stay the same. [invalidatePackages] forces a fresh icon for
      * those packages, and [refreshIcons] re-decodes the whole catalogue for an explicit user refresh.
      */
-    fun reload(invalidatePackages: Set<String> = emptySet(), refreshIcons: Boolean = false): Snapshot {
+    internal fun reload(invalidatePackages: Set<String> = emptySet(), refreshIcons: Boolean = false, render: IconRender = IconRender.SYSTEM): Snapshot {
         val metrics = context.resources.displayMetrics
         val size = (48 * metrics.density).toInt().coerceIn(48, 192)
         val dpi = metrics.densityDpi
@@ -43,16 +42,17 @@ class LauncherCatalog(private val context: Context) {
             .map { activity ->
                 val component = activity.componentName.flattenToString()
                 val packageName = activity.componentName.packageName
-                val key = IconKey(component, dpi, size)
+                val key = IconKey(component, dpi, size, render.variant)
                 used += key
                 val updated = versions[packageName]
                 val stamp = IconStamp(packageUpdated = updated)
                 val cached = if (refreshIcons || updated == null || packageName in invalidatePackages) null
                     else icons.get(key, stamp)
                 val icon = cached ?: try {
-                    activity.getBadgedIcon(dpi).toBitmap(size, size)
+                    // Theme renderings need the unbadged adaptive layers; this catalogue is only the current profile.
+                    IconRenderer.render(if (render == IconRender.SYSTEM) activity.getBadgedIcon(dpi) else activity.getIcon(dpi), size, render)
                 } catch (_: RuntimeException) {
-                    context.packageManager.defaultActivityIcon.toBitmap(size, size)
+                    IconRenderer.render(context.packageManager.defaultActivityIcon, size, render)
                 }
                 // Without a readable update time the icon is never cached: a missed callback must
                 // not be able to keep a stale icon forever.
@@ -60,7 +60,7 @@ class LauncherCatalog(private val context: Context) {
                 LauncherApp(component, activity.label.toString(), icon)
             }
             .sortedBy { it.label.lowercase(Locale.ROOT) }
-        val entries = sidebarEntries(apps, dpi, size, versions, invalidatePackages, refreshIcons, used)
+        val entries = sidebarEntries(apps, dpi, size, versions, invalidatePackages, refreshIcons, used, render)
         icons.retain(used)
         return Snapshot(apps, entries)
     }
@@ -96,7 +96,7 @@ class LauncherCatalog(private val context: Context) {
 
     /** Public Android shortcuts are visible only while Android grants HOME shortcut-host access. */
     private fun sidebarEntries(apps: List<LauncherApp>, dpi: Int, size: Int, versions: Map<String, Long>,
-        invalidatePackages: Set<String>, refreshIcons: Boolean, used: MutableSet<IconKey>): List<SidebarEntry> {
+        invalidatePackages: Set<String>, refreshIcons: Boolean, used: MutableSet<IconKey>, render: IconRender): List<SidebarEntry> {
         val activities = apps.map { SidebarEntry(WorkspaceItem.AppShortcut(it.componentId), it) }
         if (!launcher.hasShortcutHostPermission()) return activities
         val shortcuts = try {
@@ -105,17 +105,17 @@ class LauncherCatalog(private val context: Context) {
             ), user).orEmpty().filter { it.isEnabled && it.`package` != context.packageName }.map { info ->
                 val component = info.activity?.flattenToString() ?: "${info.`package`}/.Shortcut"
                 val item = WorkspaceItem.AppShortcut(component, info.id)
-                val key = IconKey("shortcut:$component/${info.id}", dpi, size)
+                val key = IconKey("shortcut:$component/${info.id}", dpi, size, render.variant)
                 used += key
                 val updated = IconStamp(info.lastChangedTimestamp, versions[info.`package`])
                 val cached = if (refreshIcons || updated.packageUpdated == null || info.`package` in invalidatePackages) null
                     else icons.get(key, updated)
-                val icon = cached ?: try { launcher.getShortcutIconDrawable(info, dpi)?.toBitmap(size, size) }
+                val icon = cached ?: try { launcher.getShortcutIconDrawable(info, dpi)?.let { IconRenderer.render(it, size, render) } }
                     catch (_: RuntimeException) { null }
                 if (cached == null && icon != null && updated.packageUpdated != null) icons.put(key, updated, icon.allocationByteCount, icon)
                 val application = apps.firstOrNull { it.componentId.substringBefore('/') == info.`package` }?.label ?: info.`package`
                 SidebarEntry(item, LauncherApp(component, "${info.shortLabel ?: info.id} · $application",
-                    icon ?: context.packageManager.defaultActivityIcon.toBitmap(size, size)))
+                    icon ?: IconRenderer.render(context.packageManager.defaultActivityIcon, size, render)))
             }
         } catch (_: RuntimeException) { emptyList() }
         return (activities + shortcuts).distinctBy { it.item.id }.sortedBy { it.app.label.lowercase(Locale.ROOT) }

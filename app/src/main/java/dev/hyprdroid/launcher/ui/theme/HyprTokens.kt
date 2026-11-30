@@ -19,6 +19,8 @@ data class HyprTokens(
     val type: HyprType = HyprType(),
     val motion: HyprMotion = HyprMotion(),
     val terminal: HyprTerminal = HyprTerminal.from(palette),
+    val icons: HyprIcons = HyprIcons(),
+    val wallpaper: HyprWallpaper = HyprWallpaper(),
 ) {
     fun validated(): HyprTokens = copy(
         id = id.takeIf { HyprLimits.ID.matches(it) } ?: throw IllegalArgumentException("Invalid theme id"),
@@ -82,6 +84,19 @@ data class HyprMotion(val scale: Float = 1f, val workspaceTransition: WorkspaceT
 }
 
 enum class CursorStyle { BLOCK, BAR, UNDERLINE }
+
+/** App icon mask; SYSTEM keeps the icon exactly as Android provides it. */
+enum class IconShape { SYSTEM, CIRCLE, SQUIRCLE, ROUNDED, SQUARE }
+/** ORIGINAL keeps app colours; MONOCHROME uses the Android 13+ monochrome layer (or luminance) on a plate. */
+enum class IconStyle { ORIGINAL, MONOCHROME }
+enum class IconTint { TEXT, ACCENT }
+
+/** Original procedural wallpaper drawn from the palette; shown only when the user picks "theme wallpaper". */
+enum class WallpaperStyle { NONE, SOLID, GLOW, GRID, RAIN, STARS }
+
+data class HyprWallpaper(val style: WallpaperStyle = WallpaperStyle.STARS)
+
+data class HyprIcons(val shape: IconShape = IconShape.SYSTEM, val style: IconStyle = IconStyle.ORIGINAL, val tint: IconTint = IconTint.TEXT)
 
 data class HyprTerminal(val prompt: Int, val input: Int, val output: Int, val system: Int, val error: Int, val cursor: Int, val cursorStyle: CursorStyle = CursorStyle.BLOCK) {
     fun validated() = also { require(listOf(prompt, input, output, system, error, cursor).all { it ushr 24 == 0 }) { "Terminal colours are opaque RGB" } }

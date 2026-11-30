@@ -61,6 +61,7 @@ class ShellRepository(private val store: DataStore<Preferences>) {
     private val pendingWidget = stringPreferencesKey("pending_panel_widget")
     private val theme = stringPreferencesKey(ThemeCodec.KEY)
     private val previousTheme = stringPreferencesKey(ThemeCodec.PREVIOUS_KEY)
+    private val themeWallpaper = booleanPreferencesKey("wallpaper_theme")
     val settings = store.data.map(::decode).flowOn(Dispatchers.Default)
     // Compatibility only. No UI/service consumes this retired configuration.
     // Keep it independent so updates never rewrite other shell preferences.
@@ -94,9 +95,10 @@ class ShellRepository(private val store: DataStore<Preferences>) {
     }
 
     /** Saves a theme and keeps the replaced one for a single-step rollback. Unreadable documents are never overwritten. */
-    suspend fun setTheme(value: HyprTokens) {
+    suspend fun setTheme(value: HyprTokens, useThemeWallpaper: Boolean? = null) {
         val encoded = ThemeCodec.encode(value.validated())
         write { data ->
+            useThemeWallpaper?.let { data[themeWallpaper] = it }
             decode(data)
             val current = data[theme]
             if (current != null) ThemeCodec.decode(current)
@@ -237,8 +239,14 @@ class ShellRepository(private val store: DataStore<Preferences>) {
         write { preferences ->
             val current = decode(preferences) // Never overwrite a newer schema.
             if (uri == null) preferences.remove(wallpaper) else preferences[wallpaper] = uri
+            preferences[themeWallpaper] = false
             ShellPresentationCodec.write(preferences, current.presentation)
         }
+    }
+
+    /** Shows the theme's own wallpaper; the stored image or GIF is kept for switching back. */
+    suspend fun setThemeWallpaper(enabled: Boolean) {
+        write { data -> decode(data); data[themeWallpaper] = enabled }
     }
 
     suspend fun removePackages(packages: Set<String>) {
@@ -274,6 +282,7 @@ class ShellRepository(private val store: DataStore<Preferences>) {
             pendingWidget = preferences[pendingWidget]?.let(PanelsCodec::decodePending),
             favoriteOrder = DockOrderCodec.read(preferences[favoriteOrder]),
             theme = readTheme(preferences),
+            themeWallpaper = preferences[themeWallpaper] ?: false,
         )
     }
 

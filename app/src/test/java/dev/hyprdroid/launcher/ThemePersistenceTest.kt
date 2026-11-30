@@ -82,4 +82,17 @@ class ThemePersistenceTest {
         try { repository.setTheme(HyprPresets.VELVET); fail("Unreadable theme must not be replaced") } catch (_: IOException) { }
         assertEquals(future, store.data.first()[themeKey])
     }
+
+    @Test fun themeWallpaperIsOptInAndPickingAnImageTurnsItOff() = withStore(legacyWorkspace = false) { store ->
+        val repository = ShellRepository(store)
+        assertFalse("fresh installs keep their own wallpaper", repository.settings.first().themeWallpaper)
+        repository.setTheme(HyprPresets.VELVET, useThemeWallpaper = true)
+        assertTrue(repository.settings.first().themeWallpaper)
+        repository.setWallpaper("content://example/kept")
+        val after = repository.settings.first()
+        assertFalse(after.themeWallpaper)
+        assertEquals("content://example/kept", after.wallpaperUri)
+        repository.setThemeWallpaper(true)
+        assertEquals("the image stays stored for switching back", "content://example/kept", repository.settings.first().wallpaperUri)
+    }
 }

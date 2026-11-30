@@ -3,10 +3,12 @@ package dev.hyprdroid.launcher.data
 /**
  * Identity of one decoded icon. Density and pixel size belong to the key so a density or display
  * size change never reuses a bitmap that belongs to another configuration. The catalogue only
+ * [variant] names the theme rendering (shape and monochrome style), so a theme change re-renders
+ * every icon once and [CatalogIconCache.retain] drops the previous variant. The catalogue only
  * queries `Process.myUserHandle()`, so a profile switch cannot reuse icons either: it either
  * restarts the process or asks the launcher for another user's activities, which never match.
  */
-internal data class IconKey(val componentId: String, val densityDpi: Int, val sizePx: Int)
+internal data class IconKey(val componentId: String, val densityDpi: Int, val sizePx: Int, val variant: String = IconRender.SYSTEM.variant)
 
 /**
  * Independent version parts of one icon: the public shortcut change and the package update time.

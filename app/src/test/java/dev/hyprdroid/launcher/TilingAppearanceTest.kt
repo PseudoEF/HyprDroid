@@ -57,3 +57,22 @@ class ClockSizingTest {
         assertEquals(14f, dev.hyprdroid.launcher.modules.clockTimeSizeDp(10f, 10f), 0.01f)
     }
 }
+
+class ThemeIconsAndWallpaperTest {
+    @Test fun iconVariantFollowsTokensAndLegacyKeepsSystemIcons() {
+        assertEquals(dev.hyprdroid.launcher.data.IconRender.SYSTEM, dev.hyprdroid.launcher.data.IconRender.of(HyprPresets.MOCHA))
+        val monolith = dev.hyprdroid.launcher.data.IconRender.of(HyprPresets.MONOLITH)
+        assertEquals(dev.hyprdroid.launcher.ui.theme.IconStyle.MONOCHROME, monolith.style)
+        assertEquals(HyprPresets.MONOLITH.palette.text, monolith.tint)
+        val forge = dev.hyprdroid.launcher.data.IconRender.of(HyprPresets.FORGE)
+        assertEquals(HyprPresets.FORGE.palette.accent, forge.tint)
+        assertTrue(monolith.variant != forge.variant && monolith.variant != "system")
+    }
+
+    @Test fun wallpaperParticlesAreDeterministicAndInRange() {
+        val a = dev.hyprdroid.launcher.ui.particles(50, 7L)
+        assertEquals(a, dev.hyprdroid.launcher.ui.particles(50, 7L))
+        assertTrue(a.all { it.x in 0f..1f && it.y in 0f..1f && it.size in 0f..1f && it.speed in .4f..1f })
+        assertEquals(dev.hyprdroid.launcher.ui.theme.WallpaperStyle.RAIN, HyprPresets.MONOLITH.wallpaper.style)
+    }
+}

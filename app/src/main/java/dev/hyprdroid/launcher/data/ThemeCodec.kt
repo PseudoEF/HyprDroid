@@ -2,6 +2,8 @@ package dev.hyprdroid.launcher.data
 
 import dev.hyprdroid.launcher.ui.theme.HyprAlphas
 import dev.hyprdroid.launcher.ui.theme.HyprBorders
+import dev.hyprdroid.launcher.ui.theme.HyprIcons
+import dev.hyprdroid.launcher.ui.theme.HyprWallpaper
 import dev.hyprdroid.launcher.ui.theme.HyprMotion
 import dev.hyprdroid.launcher.ui.theme.HyprPalette
 import dev.hyprdroid.launcher.ui.theme.HyprPresets
@@ -47,6 +49,8 @@ internal object ThemeCodec {
             .put("terminal", JSONObject().put("prompt", hex(t.terminal.prompt)).put("input", hex(t.terminal.input)).put("output", hex(t.terminal.output))
                 .put("system", hex(t.terminal.system)).put("error", hex(t.terminal.error)).put("cursor", hex(t.terminal.cursor))
                 .put("cursorStyle", t.terminal.cursorStyle.name))
+            .put("icons", JSONObject().put("shape", t.icons.shape.name).put("style", t.icons.style.name).put("tint", t.icons.tint.name))
+            .put("wallpaper", JSONObject().put("style", t.wallpaper.style.name))
             .toString()
     }
 
@@ -83,6 +87,9 @@ internal object ThemeCodec {
                 terminal = json.optJSONObject("terminal").let { o -> val b = terminalBase
                     HyprTerminal(o.color("prompt", b.prompt), o.color("input", b.input), o.color("output", b.output), o.color("system", b.system),
                         o.color("error", b.error), o.color("cursor", b.cursor), o.enum("cursorStyle", b.cursorStyle)) },
+                icons = json.optJSONObject("icons").let { o -> val b = base.icons
+                    HyprIcons(o.enum("shape", b.shape), o.enum("style", b.style), o.enum("tint", b.tint)) },
+                wallpaper = json.optJSONObject("wallpaper").let { o -> HyprWallpaper(o.enum("style", base.wallpaper.style)) },
             ).validated()
         } catch (error: JSONException) { throw IOException("Invalid theme document", error) }
           catch (error: IllegalArgumentException) { throw IOException("Invalid theme document", error) }

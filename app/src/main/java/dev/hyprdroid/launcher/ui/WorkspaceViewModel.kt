@@ -7,6 +7,8 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.hyprdroid.launcher.data.CatalogRefreshGate
+import dev.hyprdroid.launcher.data.IconRender
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
 import dev.hyprdroid.launcher.data.CatalogRefresher
 import dev.hyprdroid.launcher.data.DockFullException
 import dev.hyprdroid.launcher.data.LauncherApp
@@ -134,13 +136,27 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
                 shellRepository.settings.collect { shell ->
                     val firstLoad = mutableState.value.shell == null
                     mutableState.update { it.copy(shell = shell, shellError = false) }
-                    if (firstLoad) requestCatalog(force = false)
+                    if (firstLoad) { iconRender = IconRender.of(shell.theme.tokens); requestCatalog(force = false) }
+                    else previewIcons(shell.theme.tokens)
                 }
             } catch (_: IOException) {
                 mutableState.update { it.copy(shellError = true) }
                 showMessage("Не удалось прочитать настройки панелей и обои. Повторите чтение через меню.")
             }
         }
+    }
+
+    @Volatile private var iconRender = IconRender.SYSTEM
+
+    /**
+     * Re-renders app icons when the stored theme or the appearance draft asks for another icon
+     * variant. Unchanged variants cost nothing; a change re-renders each icon once.
+     */
+    fun previewIcons(tokens: HyprTokens) {
+        val next = IconRender.of(tokens)
+        if (next == iconRender) return
+        iconRender = next
+        requestCatalog(force = true)
     }
 
     /** Explicit request from the menu or a failed launch: bypasses the safety interval and re-decodes icons. */
@@ -166,7 +182,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
                 mutableState.value.shell?.favorites.orEmpty() + mutableState.value.shell?.sidebar.orEmpty()
                     .filterIsInstance<WorkspaceItem.AppShortcut>().map { it.componentId }
             val (apps, entries, missing) = withContext(Dispatchers.IO) {
-                val snapshot = catalog.reload(invalidate, refreshIcons)
+                val snapshot = catalog.reload(invalidate, refreshIcons, iconRender)
                 val visiblePackages = snapshot.apps.map { it.componentId.substringBefore('/') }.toSet()
                 Triple(snapshot.apps, snapshot.entries,
                     catalog.missingPackages(pins.filterNot { it.substringBefore('/') in visiblePackages }.toSet()))
@@ -209,7 +225,9 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     fun setFavorite(component: String, enabled: Boolean) = save { shellRepository.setFavorite(component, enabled) }
     fun placeFavoriteBefore(component: String, before: String?) = save { shellRepository.placeFavoriteBefore(component, before) }
     fun setPresentation(value: ShellPresentation, onComplete: () -> Unit) = save(onComplete) { shellRepository.setPresentation(value) }
-    fun setTheme(value: dev.hyprdroid.launcher.ui.theme.HyprTokens, onComplete: () -> Unit) = save(onComplete) { shellRepository.setTheme(value) }
+    fun setTheme(value: dev.hyprdroid.launcher.ui.theme.HyprTokens, useThemeWallpaper: Boolean, onComplete: () -> Unit) =
+        save(onComplete) { shellRepository.setTheme(value, useThemeWallpaper) }
+    fun useThemeWallpaper() = save { wallpaperOperations.withLock { shellRepository.setThemeWallpaper(true) } }
     fun restorePreviousTheme(onComplete: () -> Unit) = save(onComplete) { shellRepository.restorePreviousTheme() }
 
     fun chooseWallpaper(uri: Uri) {
