@@ -110,7 +110,6 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 sidebarPlaceBefore = model::placeSidebarBefore,
                 presentation = model::setPresentation,
                 theme = model::setTheme,
-                themeWallpaper = model::useThemeWallpaper,
                 restoreTheme = model::restorePreviousTheme,
                 systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage("Системные настройки недоступны.") },
                 openTiling = model::openTilingSurface,
@@ -167,7 +166,6 @@ internal data class ShellActions(
     val sidebarPlaceBefore: (String, String?, () -> Unit) -> Unit,
     val presentation: (ShellPresentation, () -> Unit) -> Unit,
     val theme: (HyprTokens, Boolean, () -> Unit) -> Unit = { _, _, done -> done() },
-    val themeWallpaper: () -> Unit = {},
     val restoreTheme: (() -> Unit) -> Unit = { done -> done() },
     val openTiling: (Int) -> Unit,
     val openTerminal: (Int) -> Unit,
@@ -352,7 +350,6 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             add(AppMenuAction("Порядок элементов", workspaceReady) { orderWorkspace = pager.currentPage })
             add(AppMenuAction("Выбрать изображение…", shellReady, actions.chooseWallpaper))
             add(AppMenuAction("Системные обои", shellReady, actions.systemWallpaper))
-            add(AppMenuAction("Обои темы", shellReady, actions.themeWallpaper))
             add(AppMenuAction("Другой лаунчер", onClick = actions.otherLauncher))
             if (state.catalogError) add(AppMenuAction("Обновить приложения", onClick = actions.retryApps))
             if (state.storageError) add(AppMenuAction("Повторить чтение пространств", onClick = actions.retryWorkspace))

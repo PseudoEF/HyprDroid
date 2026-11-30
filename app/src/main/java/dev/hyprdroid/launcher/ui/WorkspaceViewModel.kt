@@ -228,7 +228,6 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     fun setPresentation(value: ShellPresentation, onComplete: () -> Unit) = save(onComplete) { shellRepository.setPresentation(value) }
     fun setTheme(value: dev.hyprdroid.launcher.ui.theme.HyprTokens, useThemeWallpaper: Boolean, onComplete: () -> Unit) =
         save(onComplete) { shellRepository.setTheme(value, useThemeWallpaper) }
-    fun useThemeWallpaper() = save { wallpaperOperations.withLock { shellRepository.setThemeWallpaper(true) } }
     fun restorePreviousTheme(onComplete: () -> Unit) = save(onComplete) { shellRepository.restorePreviousTheme() }
 
     fun chooseWallpaper(uri: Uri) {
