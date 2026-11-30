@@ -85,7 +85,7 @@ class PanelWidgetHost private constructor(private val context: Context) {
     private class SafeWidgetView(context: Context) : AppWidgetHostView(context) {
         override fun getErrorView(): View = TextView(context).apply {
             text = "Не удалось показать Android-виджет. Проверьте поставщика или добавьте виджет заново."
-            setTextColor(0xffcdd6f4.toInt()); setPadding(16, 16, 16, 16)
+            setTextColor(0xffcdd6f4.toInt()); setPadding(16, 16, 16, 16) // token-exempt: Android View error label outside Compose
         }
         override fun updateAppWidget(remoteViews: RemoteViews?) {
             try { super.updateAppWidget(remoteViews) }
