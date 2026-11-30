@@ -136,8 +136,9 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
                 shellRepository.settings.collect { shell ->
                     val firstLoad = mutableState.value.shell == null
                     mutableState.update { it.copy(shell = shell, shellError = false) }
-                    if (firstLoad) { iconRender = IconRender.of(shell.theme.tokens); requestCatalog(force = false) }
-                    else previewIcons(shell.theme.tokens)
+                    // The catalogue may already be loaded with system icons: a new variant forces one re-render.
+                    previewIcons(shell.theme.tokens)
+                    if (firstLoad) requestCatalog(force = false)
                 }
             } catch (_: IOException) {
                 mutableState.update { it.copy(shellError = true) }
