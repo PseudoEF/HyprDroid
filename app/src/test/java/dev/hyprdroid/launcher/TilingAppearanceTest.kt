@@ -1,0 +1,49 @@
+package dev.hyprdroid.launcher
+
+import androidx.compose.ui.graphics.SolidColor
+import dev.hyprdroid.launcher.ui.insetForGap
+import dev.hyprdroid.launcher.ui.theme.AngleGradient
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.activeBorderBrush
+import dev.hyprdroid.launcher.ui.theme.toColors
+import dev.hyprdroid.launcher.workspaceengine.LayoutArea
+import dev.hyprdroid.launcher.workspaceengine.LayoutRect
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TilingAppearanceTest {
+    private val area = LayoutArea(1000, 2000)
+
+    @Test fun zeroGapKeepsEngineGeometry() {
+        val rect = LayoutRect(0, 0, 500, 2000)
+        assertEquals(rect, insetForGap(rect, area, 0))
+        assertEquals(0, HyprPresets.MOCHA.space.gapInnerDp)
+        assertEquals(12, HyprPresets.MOCHA.space.gapOuterDp)
+    }
+
+    @Test fun neighboursAreExactlyOneGapApartAndOuterEdgesStayAligned() {
+        val left = insetForGap(LayoutRect(0, 0, 500, 2000), area, 9)
+        val topRight = insetForGap(LayoutRect(500, 0, 500, 1000), area, 9)
+        val bottomRight = insetForGap(LayoutRect(500, 1000, 500, 1000), area, 9)
+        assertEquals(0, left.x); assertEquals(0, left.y); assertEquals(2000, left.height)
+        assertEquals(9, topRight.x - (left.x + left.width))
+        assertEquals(9, bottomRight.y - (topRight.y + topRight.height))
+        assertEquals(1000, topRight.x + topRight.width)
+        assertEquals(2000, bottomRight.y + bottomRight.height)
+    }
+
+    @Test fun tinyTilesNeverGetNegativeSize() {
+        val rect = insetForGap(LayoutRect(10, 10, 4, 4), area, 24)
+        assertTrue(rect.width >= 0 && rect.height >= 0)
+    }
+
+    @Test fun activeBorderFollowsStyleToken() {
+        val mocha = HyprPresets.MOCHA
+        assertEquals(SolidColor(mocha.palette.toColors().accent), mocha.activeBorderBrush(mocha.palette.toColors()))
+        val velvet = HyprPresets.VELVET
+        val colors = velvet.palette.toColors()
+        assertEquals(AngleGradient(listOf(colors.accent, colors.accent2), 135), velvet.activeBorderBrush(colors))
+        assertEquals(1f, mocha.alpha.tile)
+    }
+}

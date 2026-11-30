@@ -40,8 +40,8 @@ data class HyprPalette(
     fun validated() = also { require(all().all { it ushr 24 == 0 }) { "Palette colours are opaque RGB" } }
 }
 
-data class HyprAlphas(val surface: Float = 1f, val panelOutline: Float = .7f, val tileOutline: Float = .5f, val dock: Float = 1f) {
-    fun validated() = HyprAlphas(surface.clamp(.5f, 1f), panelOutline.clamp(0f, 1f), tileOutline.clamp(0f, 1f), dock.clamp(.5f, 1f))
+data class HyprAlphas(val surface: Float = 1f, val panelOutline: Float = .7f, val tileOutline: Float = .5f, val dock: Float = 1f, val tile: Float = 1f) {
+    fun validated() = HyprAlphas(surface.clamp(.5f, 1f), panelOutline.clamp(0f, 1f), tileOutline.clamp(0f, 1f), dock.clamp(.5f, 1f), tile.clamp(.5f, 1f))
 }
 
 enum class BorderStyle { SOLID, GRADIENT }
@@ -59,7 +59,10 @@ data class HyprShapes(val tileDp: Int = 12, val panelDp: Int = 22, val sheetDp: 
     }
 }
 
-/** Gaps and paddings change the look only; touch targets keep their own 48 dp minimum. */
+/**
+ * [gapInnerDp] separates neighbouring tiles (inner edges only), [gapOuterDp] is the home screen margin.
+ * Gaps and paddings change the look only; touch targets keep their own 48 dp minimum.
+ */
 data class HyprSpacing(val gapInnerDp: Int = 8, val gapOuterDp: Int = 12, val tilePaddingDp: Int = 12) {
     fun validated() = HyprSpacing(gapInnerDp.coerceIn(0, 24), gapOuterDp.coerceIn(0, 24), tilePaddingDp.coerceIn(4, 24))
 }

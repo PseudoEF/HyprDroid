@@ -12,7 +12,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -20,6 +27,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hyprdroid.launcher.R
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Theme changes are rare, so a static local (full recomposition on change) is cheaper than tracked reads. */
 val LocalHyprTokens = staticCompositionLocalOf { HyprPresets.LEGACY_DEFAULT }
@@ -109,4 +119,27 @@ fun HyprTheme(tokens: HyprTokens, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalHyprTokens provides tokens, LocalHyprColors provides colors, LocalHyprShapes provides shapes,
             LocalContentColor provides colors.text, content = content)
     }
+}
+
+/**
+ * Static linear gradient at a CSS-style angle (0 = upwards, 90 = to the right), sized to the
+ * drawn shape. The shader is created per size, never per frame.
+ */
+class AngleGradient(private val colors: List<Color>, private val angleDeg: Int) : ShaderBrush() {
+    override fun createShader(size: Size): Shader {
+        val radians = Math.toRadians(angleDeg.toDouble())
+        val dx = sin(radians).toFloat()
+        val dy = -cos(radians).toFloat()
+        val half = (abs(dx) * size.width + abs(dy) * size.height) / 2f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        return LinearGradientShader(center - Offset(dx * half, dy * half), center + Offset(dx * half, dy * half), colors)
+    }
+    override fun equals(other: Any?) = other is AngleGradient && other.colors == colors && other.angleDeg == angleDeg
+    override fun hashCode() = colors.hashCode() * 31 + angleDeg
+}
+
+/** Border brush for focused tiles: accent, or a static accent → accent2 gradient. */
+fun HyprTokens.activeBorderBrush(colors: HyprColors): Brush = when (border.activeStyle) {
+    BorderStyle.SOLID -> SolidColor(colors.accent)
+    BorderStyle.GRADIENT -> AngleGradient(listOf(colors.accent, colors.accent2), border.gradientAngle)
 }

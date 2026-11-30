@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -294,7 +296,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }
         .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && !dockDragging && panels.right.scope.home) { sidebarOpen = true }) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Hypr.tokens.space.gapOuterDp.dp, vertical = 8.dp)
             .then(if (overlayOpen) Modifier.clearAndSetSemantics {} else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -1,6 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
 import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.ui.theme.activeBorderBrush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
@@ -119,6 +120,13 @@ internal fun TilingSurface(
         val currentResizeSplit by rememberUpdatedState(onResizeSplit)
         val currentAddWindowAt by rememberUpdatedState(onAddWindowAt)
         val currentCloseWindow by rememberUpdatedState(onCloseWindow)
+        val tokens = Hypr.tokens
+        val colors = Hypr.colors
+        val tileShape = Hypr.shapes.tile
+        val activeBorder = remember(tokens, colors) { BorderStroke(tokens.border.activeDp.dp, tokens.activeBorderBrush(colors)) }
+        val inactiveBorder = remember(tokens, colors) {
+            BorderStroke(tokens.border.inactiveDp.dp, colors.outline.copy(alpha = tokens.alpha.tileOutline))
+        }
 
         Box(
             modifier = Modifier
@@ -294,8 +302,8 @@ internal fun TilingSurface(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(if (isFocused) Hypr.colors.surfaceAlt else Hypr.colors.surface, Hypr.shapes.tile)
-                                    .border(BorderStroke(1.dp, if (isFocused) Hypr.colors.accent else Hypr.colors.outline.copy(alpha = Hypr.tokens.alpha.tileOutline)), Hypr.shapes.tile)
+                                    .background((if (isFocused) colors.surfaceAlt else colors.surface).copy(alpha = tokens.alpha.tile), tileShape)
+                                    .border(if (isFocused) activeBorder else inactiveBorder, tileShape)
                                     .testTag("tiling-window-${placedWindow.windowId.value}")
                                     .clickable { onFocusWindow(placedWindow.windowId) },
                             ) {
@@ -332,13 +340,15 @@ internal fun TilingSurface(
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, constraints ->
+            val gapPx = tokens.space.gapInnerDp.dp.roundToPx()
+            val rects = placed.map { insetForGap(it.rect, area, gapPx) }
             val placeables = measurables.mapIndexed { index, measurable ->
-                val rect = placed[index].rect
+                val rect = rects[index]
                 measurable.measure(Constraints.fixed(rect.width, rect.height))
             }
             layout(constraints.maxWidth, constraints.maxHeight) {
                 placeables.forEachIndexed { index, placeable ->
-                    val rect = placed[index].rect
+                    val rect = rects[index]
                     placeable.place(rect.x, rect.y)
                 }
             }

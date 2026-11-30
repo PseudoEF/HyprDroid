@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.workspaceengine.LayoutArea
+import dev.hyprdroid.launcher.workspaceengine.LayoutRect
 import dev.hyprdroid.launcher.workspaceengine.WorkspaceEngine
 import dev.hyprdroid.launcher.workspaceengine.WorkspaceWindow
 import dev.hyprdroid.launcher.workspaceengine.WindowId
@@ -83,3 +85,19 @@ internal fun tilingWindowMin(window: WorkspaceWindow, densityScale: Float): Wind
     widthPx = (window.minWidthDp * densityScale).toInt(),
     heightPx = (window.minHeightDp * densityScale).toInt(),
 )
+
+/**
+ * Visual gap between tiles: each edge shared with a neighbour shrinks by half of [gapPx], so
+ * neighbours are [gapPx] apart while edges on the surface boundary stay aligned with the shell.
+ * Geometry, hit testing and persisted ratios keep using the engine rect.
+ */
+internal fun insetForGap(rect: LayoutRect, area: LayoutArea, gapPx: Int): LayoutRect {
+    if (gapPx <= 0) return rect
+    val half = gapPx / 2
+    val other = gapPx - half
+    val left = if (rect.x <= 0) 0 else other
+    val top = if (rect.y <= 0) 0 else other
+    val right = if (rect.x + rect.width >= area.widthPx) 0 else half
+    val bottom = if (rect.y + rect.height >= area.heightPx) 0 else half
+    return LayoutRect(rect.x + left, rect.y + top, (rect.width - left - right).coerceAtLeast(0), (rect.height - top - bottom).coerceAtLeast(0))
+}

@@ -34,7 +34,7 @@ internal object ThemeCodec {
                 .put("textMuted", hex(p.textMuted)).put("accent", hex(p.accent)).put("accent2", hex(p.accent2))
                 .put("onAccent", hex(p.onAccent)).put("success", hex(p.success)).put("warning", hex(p.warning)).put("error", hex(p.error)))
             .put("alpha", JSONObject().put("surface", t.alpha.surface.toDouble()).put("panelOutline", t.alpha.panelOutline.toDouble())
-                .put("tileOutline", t.alpha.tileOutline.toDouble()).put("dock", t.alpha.dock.toDouble()))
+                .put("tileOutline", t.alpha.tileOutline.toDouble()).put("dock", t.alpha.dock.toDouble()).put("tile", t.alpha.tile.toDouble()))
             .put("border", JSONObject().put("activeDp", t.border.activeDp).put("inactiveDp", t.border.inactiveDp)
                 .put("activeStyle", t.border.activeStyle.name).put("gradientAngle", t.border.gradientAngle))
             .put("shape", JSONObject().put("tileDp", t.shape.tileDp).put("panelDp", t.shape.panelDp).put("sheetDp", t.shape.sheetDp).put("itemDp", t.shape.itemDp)
@@ -67,7 +67,7 @@ internal object ThemeCodec {
                 id = json.optString("id", base.id),
                 palette = palette,
                 alpha = json.optJSONObject("alpha").let { o -> val b = base.alpha
-                    HyprAlphas(o.float("surface", b.surface), o.float("panelOutline", b.panelOutline), o.float("tileOutline", b.tileOutline), o.float("dock", b.dock)) },
+                    HyprAlphas(o.float("surface", b.surface), o.float("panelOutline", b.panelOutline), o.float("tileOutline", b.tileOutline), o.float("dock", b.dock), o.float("tile", b.tile)) },
                 border = json.optJSONObject("border").let { o -> val b = base.border
                     HyprBorders(o.int("activeDp", b.activeDp), o.int("inactiveDp", b.inactiveDp), o.enum("activeStyle", b.activeStyle), o.int("gradientAngle", b.gradientAngle)) },
                 shape = json.optJSONObject("shape").let { o -> val b = base.shape
