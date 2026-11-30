@@ -47,3 +47,13 @@ class TilingAppearanceTest {
         assertEquals(1f, mocha.alpha.tile)
     }
 }
+
+class ClockSizingTest {
+    @Test fun timeFillsWideTilesAndRespectsShortOnes() {
+        val wide = dev.hyprdroid.launcher.modules.clockTimeSizeDp(380f, 300f)
+        assertTrue("fills width", wide in 110f..125f)
+        assertEquals(30f, dev.hyprdroid.launcher.modules.clockTimeSizeDp(380f, 50f), 0.01f)
+        assertEquals(160f, dev.hyprdroid.launcher.modules.clockTimeSizeDp(2000f, 2000f), 0.01f)
+        assertEquals(14f, dev.hyprdroid.launcher.modules.clockTimeSizeDp(10f, 10f), 0.01f)
+    }
+}

@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -52,21 +54,21 @@ internal object ClockModule : TileModule {
         }
         val timeFormat = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
         val dateFormat = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()) }
+        val weight = FontWeight(Hypr.tokens.type.clockWeight)
+        val density = LocalDensity.current
         BoxWithConstraints(modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
-            val narrow = maxWidth < 150.dp || maxHeight < 78.dp
-            val roomy = maxWidth >= 260.dp && maxHeight >= 150.dp
-            val showDate = !narrow || maxHeight >= 104.dp
+            // The time fills the tile: about 3.1 em fit "HH:mm", and it keeps room for the date line.
+            val timeDp = clockTimeSizeDp(maxWidth.value, maxHeight.value)
+            val showDate = maxHeight.value >= timeDp * 1.45f + 18f
+            val timeSize = with(density) { timeDp.dp.toSp() }
+            val dateSize = with(density) { (timeDp * 0.2f).coerceIn(12f, 22f).dp.toSp() }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     text = now.format(timeFormat),
-                    style = when {
-                        narrow -> MaterialTheme.typography.titleLarge
-                        roomy -> MaterialTheme.typography.displayLarge
-                        else -> MaterialTheme.typography.displaySmall
-                    },
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = timeSize, lineHeight = timeSize, fontWeight = weight),
                     color = Hypr.colors.text,
                     maxLines = 1,
                     softWrap = false,
@@ -75,7 +77,7 @@ internal object ClockModule : TileModule {
                 if (showDate) {
                     Text(
                         text = now.format(dateFormat),
-                        style = if (roomy) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = dateSize),
                         color = Hypr.colors.textMuted,
                         maxLines = 1,
                         softWrap = false,
@@ -86,3 +88,7 @@ internal object ClockModule : TileModule {
         }
     }
 }
+
+/** Time glyph size in dp for a tile of [widthDp] × [heightDp]: fills the width, bounded by height. */
+internal fun clockTimeSizeDp(widthDp: Float, heightDp: Float): Float =
+    minOf(widthDp / 3.1f, heightDp * 0.6f, 160f).coerceAtLeast(14f)

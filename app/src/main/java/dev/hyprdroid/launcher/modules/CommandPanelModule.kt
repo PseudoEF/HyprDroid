@@ -61,6 +61,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.Icons
 import dev.hyprdroid.launcher.packages.AndroidPackages
 import dev.hyprdroid.launcher.plugins.AndroidLuaPlugins
 import dev.hyprdroid.launcher.plugins.PluginWindow
@@ -351,19 +358,20 @@ internal object CommandPanelModule : TileModule {
                     }
                     if (!commandState.running) {
                         item(key = "terminal-edit-actions") {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                                TextButton(enabled = historyEntries.isNotEmpty(), onClick = {
+                            // Compact 48 dp icon actions fit narrow tiles; labels stay available to TalkBack.
+                            Row(Modifier.fillMaxWidth().testTag("module-command-edit-${state.windowId.value}")) {
+                                IconButton(enabled = historyEntries.isNotEmpty(), onClick = {
                                     commandState.updateInput(navigation.previous(input, historyEntries))
-                                }) { Text("Ранее") }
-                                TextButton(onClick = {
+                                }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Предыдущая команда") }
+                                IconButton(onClick = {
                                     commandState.updateInput(navigation.next(input))
-                                }) { Text("Позже") }
-                                TextButton(onClick = {
+                                }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Следующая команда") }
+                                IconButton(onClick = {
                                     clipboard.getText()?.text?.let {
                                         navigation.reset()
                                         commandState.inputField.edit { replace(selection.min, selection.max, it) }
                                     }
-                                }) { Text("Вставить") }
+                                }) { Text("⎘", fontFamily = Hypr.monoFamily, modifier = Modifier.semantics { contentDescription = "Вставить" }) }
                             }
                         }
                     }
