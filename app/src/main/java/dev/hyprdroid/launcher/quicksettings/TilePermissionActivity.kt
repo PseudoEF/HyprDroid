@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import dev.hyprdroid.launcher.data.ShellRepository
 import dev.hyprdroid.launcher.ui.ShellTheme
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 
 /** Explicit user entry works from both Home and overlay without an ActivityResult owner in the service. */
 class TilePermissionActivity : ComponentActivity() {
@@ -19,7 +25,10 @@ class TilePermissionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val bluetooth = intent.getBooleanExtra("bluetooth", false)
         if (bluetooth && Build.VERSION.SDK_INT < 31) { finish(); return }
-        setContent { ShellTheme {
+        val theme = ShellRepository(this).settings.map { it.theme.tokens }.catch { emit(HyprPresets.LEGACY_DEFAULT) }
+        setContent {
+            val tokens by theme.collectAsState(initial = null)
+            ShellTheme(tokens ?: return@setContent) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text(if (bluetooth) "Состояние Bluetooth" else "Доступ к фонарику", style = MaterialTheme.typography.titleLarge)
@@ -29,6 +38,7 @@ class TilePermissionActivity : ComponentActivity() {
                     TextButton(onClick = { finish() }) { Text("Отмена") }
                 }
             }
-        } }
+            }
+        }
     }
 }

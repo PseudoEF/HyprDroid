@@ -147,7 +147,7 @@ class OverlaySidebarService : Service() {
                 val content = ComposeView(windowContext).apply {
                     setContent {
                         val state by model.state.collectAsState()
-                        ShellTheme {
+                        ShellTheme(state.shell?.theme?.tokens ?: dev.hyprdroid.launcher.ui.theme.HyprPresets.LEGACY_DEFAULT) {
                             Box(Modifier.fillMaxSize()) {
                                 CompositionLocalProvider(LocalGlobalWidgetSurface provides true) {
                                 ModularSidebar(state, ::closePanel, { closePanel(); model.launchSidebar(it) }, model::setSidebarItem,

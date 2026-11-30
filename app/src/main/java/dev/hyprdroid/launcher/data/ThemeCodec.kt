@@ -21,6 +21,8 @@ import org.json.JSONObject
  */
 internal object ThemeCodec {
     const val VERSION = 1
+    const val KEY = "theme_configuration"
+    const val PREVIOUS_KEY = "theme_configuration_previous"
     const val MAX_CHARS = 16 * 1024
     private val HEX = Regex("#[0-9a-fA-F]{6}")
 

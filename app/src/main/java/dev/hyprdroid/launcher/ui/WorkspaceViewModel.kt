@@ -209,6 +209,8 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     fun setFavorite(component: String, enabled: Boolean) = save { shellRepository.setFavorite(component, enabled) }
     fun placeFavoriteBefore(component: String, before: String?) = save { shellRepository.placeFavoriteBefore(component, before) }
     fun setPresentation(value: ShellPresentation, onComplete: () -> Unit) = save(onComplete) { shellRepository.setPresentation(value) }
+    fun setTheme(value: dev.hyprdroid.launcher.ui.theme.HyprTokens, onComplete: () -> Unit) = save(onComplete) { shellRepository.setTheme(value) }
+    fun restorePreviousTheme(onComplete: () -> Unit) = save(onComplete) { shellRepository.restorePreviousTheme() }
 
     fun chooseWallpaper(uri: Uri) {
         viewModelScope.launch {

@@ -1,6 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
 import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,7 +76,10 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
     }
-    ShellTheme {
+    var themeDraft by remember { mutableStateOf<HyprTokens?>(null) }
+    // Wait for the stored theme so a Monolith home never flashes the legacy palette.
+    if (state.shell == null && !state.shellError) return
+    ShellTheme(themeDraft ?: state.shell?.theme?.tokens ?: HyprPresets.LEGACY_DEFAULT) {
         Box(Modifier.fillMaxSize()) {
             WallpaperLayer(state.shell?.wallpaperUri, backdrop.wallpaperScale, backdrop.wallpaperMotion, desktopVisible) { model.showMessage("Изображение недоступно. Показаны системные обои; выберите другой фон через меню.") }
             ShellHome(state, ShellActions(
@@ -93,6 +98,8 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 sidebarLaunch = model::launchSidebar,
                 sidebarPlaceBefore = model::placeSidebarBefore,
                 presentation = model::setPresentation,
+                theme = model::setTheme,
+                restoreTheme = model::restorePreviousTheme,
                 systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage("Системные настройки недоступны.") },
                 openTiling = model::openTilingSurface,
                 openTerminal = model::openTerminal,
@@ -114,7 +121,8 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 focusTilingWindow = { workspaceId, windowId -> model.focusTilingWindow(workspaceId, windowId) },
                 resizeTilingSplit = { workspaceId, splitId, ratio -> model.resizeTilingSplit(workspaceId, splitId, ratio) },
                 selectTilingModule = { workspaceId, windowId, moduleId -> model.setTilingModule(workspaceId, windowId, moduleId) },
-            ), onBackdropState = { value, visible -> backdrop = value; desktopVisible = visible }, requestedScreen = requestedScreen, onRouteConsumed = onRouteConsumed)
+            ), onBackdropState = { value, visible -> backdrop = value; desktopVisible = visible }, requestedScreen = requestedScreen, onRouteConsumed = onRouteConsumed,
+                themeDraft = themeDraft, onThemeDraft = { themeDraft = it })
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().imePadding().padding(12.dp))
         }
     }
@@ -145,6 +153,8 @@ internal data class ShellActions(
     val sidebarLaunch: (WorkspaceItem.AppShortcut) -> Unit,
     val sidebarPlaceBefore: (String, String?, () -> Unit) -> Unit,
     val presentation: (ShellPresentation, () -> Unit) -> Unit,
+    val theme: (HyprTokens, () -> Unit) -> Unit = { _, done -> done() },
+    val restoreTheme: (() -> Unit) -> Unit = { done -> done() },
     val openTiling: (Int) -> Unit,
     val openTerminal: (Int) -> Unit,
     val closeTilingSurface: (Int) -> Unit,
@@ -160,7 +170,8 @@ internal data class ShellActions(
 )
 
 @Composable
-internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (ShellPresentation, Boolean) -> Unit = { _, _ -> }, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {}) {
+internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (ShellPresentation, Boolean) -> Unit = { _, _ -> }, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {},
+    themeDraft: HyprTokens? = null, onThemeDraft: (HyprTokens?) -> Unit = {}) {
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var quickEditorOpen by rememberSaveable { mutableStateOf(false) }
     var powerOpen by rememberSaveable { mutableStateOf(false) }
@@ -203,6 +214,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     var selectingWorkspace by rememberSaveable { mutableStateOf<Int?>(null) }
     var presentationPreview by remember { mutableStateOf<ShellPresentation?>(null) }
     var savingPresentation by remember { mutableStateOf(false) }
+    var savingTheme by remember { mutableStateOf(false) }
     var autoDockShown by remember { mutableStateOf(true) }
     var dockDragging by remember { mutableStateOf(false) }
     var dockPulse by remember { mutableIntStateOf(0) }
@@ -211,6 +223,8 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     val classic = presentation.desktopMode == DesktopMode.CLASSIC
     val closePresentation = { presentationPreview = null; savingPresentation = false }
     val openPresentation = { if (state.shell != null && !state.shellError) { editing = false; presentationPreview = state.shell.presentation } }
+    val closeTheme = { onThemeDraft(null); savingTheme = false }
+    val openTheme = { if (state.shell != null && !state.shellError) { editing = false; onThemeDraft(state.shell.theme.tokens) } }
     val revealDock: () -> Unit = { autoDockShown = true; dockPulse++ }
     val appsById = remember(state.apps) { state.apps.associateBy { it.componentId } }
     val favorites = state.shell?.favorites.orEmpty()
@@ -253,7 +267,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     LaunchedEffect(pager, workspaceReady) {
         if (workspaceReady) snapshotFlow { pager.settledPage }.distinctUntilChanged().collect(actions.selectWorkspace)
     }
-    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || appearanceWorkspace != null || orderWorkspace != null
+    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || appearanceWorkspace != null || orderWorkspace != null
     SideEffect { onBackdropState(presentation, !overlayOpen && !editing) }
     DisposableEffect(Unit) { onDispose { onBackdropState(presentation, false) } }
     LaunchedEffect(panels) {
@@ -280,6 +294,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             leftPanelOpen -> leftPanelOpen = false
             overlaySettingsOpen -> overlaySettingsOpen = false
             presentationPreview != null -> if (!savingPresentation) closePresentation()
+            themeDraft != null -> if (!savingTheme) closeTheme()
             powerOpen -> powerOpen = false
             quickEditorOpen -> quickEditorOpen = false
             aboutOpen -> aboutOpen = false
@@ -301,6 +316,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val panelMenu = buildList {
+            add(AppMenuAction("Оформление", shellReady, openTheme))
             add(AppMenuAction("Рабочий стол и панели", shellReady, openPresentation))
             add(AppMenuAction("О приложении") { aboutOpen = true })
             add(AppMenuAction("Quick Settings · редактор") { quickEditorOpen = true })
@@ -424,6 +440,10 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     presentationPreview?.let { draft -> ShellAppearancePanel(draft, savingPresentation,
         onChange = { presentationPreview = it }, onCancel = closePresentation,
         onApply = { savingPresentation = true; actions.presentation(draft, closePresentation) }) }
+    if (themeDraft != null && state.shell != null) ThemeEditorPanel(themeDraft, state.shell.theme, savingTheme,
+        onChange = onThemeDraft, onCancel = closeTheme,
+        onApply = { savingTheme = true; actions.theme(themeDraft, closeTheme) },
+        onRestorePrevious = { savingTheme = true; actions.restoreTheme(closeTheme) })
     appearanceWorkspace?.let { id ->
         val workspace = settings.workspaces[id]
         WorkspaceAppearanceScreen(workspace, workspace.pinnedApps.firstOrNull()?.let { appsById[it] },

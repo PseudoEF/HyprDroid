@@ -23,6 +23,9 @@ import dev.hyprdroid.launcher.model.PendingPanelWidget
 import dev.hyprdroid.launcher.model.WidgetBindingStage
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import dev.hyprdroid.launcher.model.placeItemBefore
+import dev.hyprdroid.launcher.model.ThemeSetting
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
@@ -56,6 +59,8 @@ class ShellRepository(private val store: DataStore<Preferences>) {
     private val overlayInset = intPreferencesKey("overlay_inset")
     private val panels = stringPreferencesKey("panels_configuration")
     private val pendingWidget = stringPreferencesKey("pending_panel_widget")
+    private val theme = stringPreferencesKey(ThemeCodec.KEY)
+    private val previousTheme = stringPreferencesKey(ThemeCodec.PREVIOUS_KEY)
     val settings = store.data.map(::decode).flowOn(Dispatchers.Default)
     // Compatibility only. No UI/service consumes this retired configuration.
     // Keep it independent so updates never rewrite other shell preferences.
@@ -85,6 +90,31 @@ class ShellRepository(private val store: DataStore<Preferences>) {
                         positionPercent = safe.positionPercent, heightDp = safe.heightDp, insetDp = safe.insetDp)))
                 }
             }
+        }
+    }
+
+    /** Saves a theme and keeps the replaced one for a single-step rollback. Unreadable documents are never overwritten. */
+    suspend fun setTheme(value: HyprTokens) {
+        val encoded = ThemeCodec.encode(value.validated())
+        write { data ->
+            decode(data)
+            val current = data[theme]
+            if (current != null) ThemeCodec.decode(current)
+            data[previousTheme] = current ?: ThemeCodec.encode(HyprPresets.LEGACY_DEFAULT)
+            data[theme] = encoded
+        }
+    }
+
+    /** Swaps the current and previous theme documents. */
+    suspend fun restorePreviousTheme() {
+        write { data ->
+            decode(data)
+            val previous = data[previousTheme] ?: throw IOException("No previous theme")
+            ThemeCodec.decode(previous)
+            val current = data[theme]
+            if (current != null) ThemeCodec.decode(current)
+            data[theme] = previous
+            data[previousTheme] = current ?: ThemeCodec.encode(HyprPresets.LEGACY_DEFAULT)
         }
     }
 
@@ -243,6 +273,14 @@ class ShellRepository(private val store: DataStore<Preferences>) {
             panelConfiguration = preferences[panels]?.let(PanelsCodec::decode),
             pendingWidget = preferences[pendingWidget]?.let(PanelsCodec::decodePending),
             favoriteOrder = DockOrderCodec.read(preferences[favoriteOrder]),
+            theme = readTheme(preferences),
         )
+    }
+
+    private fun readTheme(preferences: Preferences): ThemeSetting {
+        val hasPrevious = preferences[previousTheme] != null
+        val raw = preferences[theme] ?: return ThemeSetting(hasPrevious = hasPrevious)
+        return try { ThemeSetting(ThemeCodec.decode(raw), readable = true, hasPrevious = hasPrevious) }
+        catch (_: IOException) { ThemeSetting(HyprPresets.LEGACY_DEFAULT, readable = false, hasPrevious = false) }
     }
 }

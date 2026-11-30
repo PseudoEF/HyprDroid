@@ -8,13 +8,11 @@ import androidx.compose.ui.unit.dp
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import dev.hyprdroid.launcher.ui.theme.HyprPresets
 import dev.hyprdroid.launcher.ui.theme.HyprTheme
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
 
-/**
- * Shell entry theme. Until the appearance setting is persisted (VF-5) every surface renders
- * the legacy Mocha preset, which reproduces the previous hard-coded colour scheme exactly.
- */
+/** Shell entry theme: the stored (or draft) tokens; the legacy Mocha preset when nothing is stored. */
 @Composable
-fun ShellTheme(content: @Composable () -> Unit) = HyprTheme(HyprPresets.LEGACY_DEFAULT, content)
+fun ShellTheme(tokens: HyprTokens = HyprPresets.LEGACY_DEFAULT, content: @Composable () -> Unit) = HyprTheme(tokens, content)
 
 /** Panel-role surface used by bars, menus and floating panels. */
 @Composable
