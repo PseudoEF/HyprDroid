@@ -291,8 +291,8 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         }
     }
     Box(Modifier.fillMaxSize().testTag("home-panel-root")
-        .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && panels.left.scope.home) { leftPanelOpen = true }
-        .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && panels.right.scope.home) { sidebarOpen = true }) {
+        .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }
+        .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && !dockDragging && panels.right.scope.home) { sidebarOpen = true }) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp)
             .then(if (overlayOpen) Modifier.clearAndSetSemantics {} else Modifier),
@@ -330,7 +330,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             onSettings = openPresentation, onMenuVisibilityChanged = { shellMenuOpen = it })
         Spacer(Modifier.height(12.dp))
         HorizontalPager(state = pager, modifier = Modifier.weight(1f).widthIn(max = 960.dp).fillMaxWidth().testTag("home-pager"),
-            userScrollEnabled = !overlayOpen && !dragging) { page ->
+            userScrollEnabled = !overlayOpen && !dragging && !dockDragging) { page ->
             val pageTiling = state.tiling.sessionFor(page)
             if (pageTiling != null || !classic) Box(Modifier.fillMaxSize().testTag("workspace-canvas-$page")) {
                 if (!classic) Box(Modifier.fillMaxSize().testTag("clean-workspace-$page")
