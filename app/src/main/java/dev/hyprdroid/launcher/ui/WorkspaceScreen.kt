@@ -79,6 +79,19 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
     }
     var themeDraft by remember { mutableStateOf<HyprTokens?>(null) }
     var wallpaperDraft by remember { mutableStateOf<Boolean?>(null) }
+    // Dotfiles: SAF pickers grant access to one chosen file only.
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/toml")) { uri ->
+        if (uri != null) model.exportDotfile(uri, "HyprDroid · " + (state.shell?.theme?.tokens?.id ?: "rice"))
+    }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.readDotfile(uri) }
+    LaunchedEffect(Unit) { model.refreshDotfileBackup() }
+    // An import preview shows the file's theme through the same draft as the appearance editor.
+    var importPreview by remember { mutableStateOf(false) }
+    LaunchedEffect(state.dotfileImport) {
+        val plan = state.dotfileImport
+        if (plan != null) { themeDraft = plan.rice.theme; wallpaperDraft = plan.rice.themeWallpaper; importPreview = true }
+        else if (importPreview) { themeDraft = null; wallpaperDraft = null; importPreview = false }
+    }
     val effectiveTheme = themeDraft ?: state.shell?.theme?.tokens
     // App icons follow the stored theme and the live draft; the delay coalesces slider and chip changes.
     LaunchedEffect(effectiveTheme?.let { IconRender.of(it) }) {
@@ -109,6 +122,15 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 sidebarLaunch = model::launchSidebar,
                 sidebarPlaceBefore = model::placeSidebarBefore,
                 presentation = model::setPresentation,
+                exportDotfile = {
+                    try { exportPicker.launch("hyprdroid.toml") }
+                    catch (_: RuntimeException) { model.showMessage("Системный выбор файлов недоступен.") }
+                },
+                importDotfile = {
+                    try { importPicker.launch(arrayOf("*/*")) }
+                    catch (_: RuntimeException) { model.showMessage("Системный выбор файлов недоступен.") }
+                },
+                applyDotfile = model::applyDotfile, cancelDotfile = model::cancelDotfile, restoreDotfile = model::restoreDotfileBackup,
                 theme = model::setTheme,
                 restoreTheme = model::restorePreviousTheme,
                 systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage("Системные настройки недоступны.") },
@@ -166,6 +188,11 @@ internal data class ShellActions(
     val sidebarPlaceBefore: (String, String?, () -> Unit) -> Unit,
     val presentation: (ShellPresentation, () -> Unit) -> Unit,
     val theme: (HyprTokens, Boolean, () -> Unit) -> Unit = { _, _, done -> done() },
+    val exportDotfile: () -> Unit = {},
+    val importDotfile: () -> Unit = {},
+    val applyDotfile: () -> Unit = {},
+    val cancelDotfile: () -> Unit = {},
+    val restoreDotfile: () -> Unit = {},
     val restoreTheme: (() -> Unit) -> Unit = { done -> done() },
     val openTiling: (Int) -> Unit,
     val openTerminal: (Int) -> Unit,
@@ -281,7 +308,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     LaunchedEffect(pager, workspaceReady) {
         if (workspaceReady) snapshotFlow { pager.settledPage }.distinctUntilChanged().collect(actions.selectWorkspace)
     }
-    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || appearanceWorkspace != null || orderWorkspace != null
+    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || state.dotfileImport != null || appearanceWorkspace != null || orderWorkspace != null
     SideEffect { onBackdropState(presentation, !overlayOpen && !editing) }
     DisposableEffect(Unit) { onDispose { onBackdropState(presentation, false) } }
     LaunchedEffect(panels) {
@@ -308,6 +335,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             leftPanelOpen -> leftPanelOpen = false
             overlaySettingsOpen -> overlaySettingsOpen = false
             presentationPreview != null -> if (!savingPresentation) closePresentation()
+            state.dotfileImport != null -> if (!state.dotfileBusy) actions.cancelDotfile()
             themeDraft != null -> if (!savingTheme) closeTheme()
             powerOpen -> powerOpen = false
             quickEditorOpen -> quickEditorOpen = false
@@ -454,7 +482,11 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     presentationPreview?.let { draft -> ShellAppearancePanel(draft, savingPresentation,
         onChange = { presentationPreview = it }, onCancel = closePresentation,
         onApply = { savingPresentation = true; actions.presentation(draft, closePresentation) }) }
-    if (themeDraft != null && state.shell != null) ThemeEditorPanel(themeDraft, state.shell.theme, savingTheme,
+    val importPlan = state.dotfileImport
+    if (importPlan != null) DotfileImportPanel(importPlan, state.dotfileBusy, onApply = actions.applyDotfile, onCancel = actions.cancelDotfile)
+    else if (themeDraft != null && state.shell != null) ThemeEditorPanel(themeDraft, state.shell.theme, savingTheme,
+        dotfileBusy = state.dotfileBusy, canUndoImport = state.dotfileBackup,
+        onExport = actions.exportDotfile, onImport = { closeTheme(); actions.importDotfile() }, onUndoImport = { closeTheme(); actions.restoreDotfile() },
         useThemeWallpaper = wallpaperDraft ?: state.shell.themeWallpaper, onUseThemeWallpaper = onWallpaperDraft,
         onChange = onThemeDraft, onCancel = closeTheme,
         onApply = { savingTheme = true; actions.theme(themeDraft, wallpaperDraft ?: state.shell.themeWallpaper, closeTheme) },

@@ -56,6 +56,8 @@ internal fun HyprTokens.withElementRadius(dp: Int): HyprTokens =
 /** The home behind the sheet renders [draft]; only Save persists it, Back/Cancel restores the stored theme. */
 @Composable
 internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: Boolean,
+    dotfileBusy: Boolean = false, canUndoImport: Boolean = false,
+    onExport: () -> Unit = {}, onImport: () -> Unit = {}, onUndoImport: () -> Unit = {},
     useThemeWallpaper: Boolean, onUseThemeWallpaper: (Boolean) -> Unit, onChange: (HyprTokens) -> Unit,
     onApply: () -> Unit, onCancel: () -> Unit, onRestorePrevious: () -> Unit) {
     val colors = Hypr.colors
@@ -177,6 +179,15 @@ internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: 
 
                 if (draft.textContrast < HyprLimits.MIN_TEXT_CONTRAST) Text("Низкий контраст текста: %.1f:1 (рекомендуется от 4,5:1).".format(draft.textContrast),
                     color = colors.warning, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+
+                Section("Dotfiles")
+                Text("hyprdroid.toml: тема, рабочий стол, dock, пространства с тайлами, панели. Экспортируется сохранённая конфигурация; обои-изображения, виджеты и ключи не входят.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    OutlinedButton(onClick = onExport, enabled = !dotfileBusy && !saving, modifier = Modifier.padding(end = 8.dp).testTag("dotfile-export")) { Text("Экспорт") }
+                    OutlinedButton(onClick = onImport, enabled = !dotfileBusy && !saving, modifier = Modifier.padding(end = 8.dp).testTag("dotfile-import-open")) { Text("Импорт") }
+                    if (canUndoImport) OutlinedButton(onClick = onUndoImport, enabled = !dotfileBusy && !saving, modifier = Modifier.testTag("dotfile-undo")) { Text("Откатить импорт") }
+                }
 
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     if (setting.hasPrevious) TextButton(onClick = onRestorePrevious, enabled = editable, modifier = Modifier.testTag("theme-restore-previous")) { Text("Вернуть предыдущую") }

@@ -35,6 +35,18 @@ class WorkspaceRepository(private val store: DataStore<Preferences>) {
     suspend fun placeBefore(workspace: Int, id: String, before: String?) = update { it.placeBefore(workspace, id, before) }
     suspend fun moveItem(from: Int, to: Int, id: String) = update { it.moveItem(from, to, id) }
     suspend fun setAppearance(workspace: Int, appearance: WorkspaceAppearance) = update { it.withAppearance(workspace, appearance) }
+    /** Replaces app order and appearance of every workspace in one transaction (dotfile import). */
+    suspend fun replaceAll(values: List<Pair<List<String>, WorkspaceAppearance>>) {
+        require(values.size <= WORKSPACE_COUNT && values.all { (apps, _) -> apps.all(::validComponent) })
+        update { settings ->
+            settings.copy(workspaces = settings.workspaces.map { workspace ->
+                val value = values.getOrNull(workspace.id)
+                if (value == null) Workspace(workspace.id)
+                else Workspace(workspace.id, value.first.distinct().map { WorkspaceItem.AppShortcut(it) }, value.second.validated())
+            })
+        }
+    }
+
     suspend fun selectWorkspace(id: Int) {
         require(id in 0 until WORKSPACE_COUNT)
         update { it.copy(selectedWorkspace = id) }

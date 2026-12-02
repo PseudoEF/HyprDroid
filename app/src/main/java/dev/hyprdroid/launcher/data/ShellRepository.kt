@@ -107,6 +107,34 @@ class ShellRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Applies the shell part of an imported rice in one transaction: theme (previous kept for
+     * rollback), theme wallpaper switch, desktop presentation, dock, side panels and quick tiles.
+     * Widgets bound on this device stay in their panels so their IDs are never orphaned.
+     */
+    suspend fun applyRice(tokens: HyprTokens, useThemeWallpaper: Boolean, presentation: ShellPresentation, dock: List<String>,
+        panelValues: dev.hyprdroid.launcher.model.PanelsSettings, quick: dev.hyprdroid.launcher.model.QuickSettingsConfig) {
+        require(dock.size <= MAX_DOCK_APPS && dock.all { dev.hyprdroid.launcher.model.validComponent(it) })
+        val encodedTheme = ThemeCodec.encode(tokens.validated())
+        write { data ->
+            val current = decode(data)
+            val stored = data[theme]
+            if (stored != null) ThemeCodec.decode(stored)
+            QuickSettingsCodec.read(data[quickSettingsKey])
+            fun keepWidgets(next: PanelSettings, old: PanelSettings) = next.copy(widgets = old.widgets,
+                modules = next.modules + old.widgets.map { it.moduleId }.filter { it !in next.modules }).validated()
+            val nextPanels = dev.hyprdroid.launcher.model.PanelsSettings(keepWidgets(panelValues.left, current.panels.left), keepWidgets(panelValues.right, current.panels.right))
+            data[previousTheme] = stored ?: ThemeCodec.encode(HyprPresets.LEGACY_DEFAULT)
+            data[theme] = encodedTheme
+            data[themeWallpaper] = useThemeWallpaper
+            ShellPresentationCodec.write(data, presentation.copy(sidebarModules = SidebarModule.entries.filter { it.name in nextPanels.right.modules }.toSet()))
+            data[favorites] = dock.toSet()
+            data[favoriteOrder] = DockOrderCodec.write(dock)
+            data[panels] = PanelsCodec.encode(nextPanels)
+            data[quickSettingsKey] = QuickSettingsCodec.write(quick.validated())
+        }
+    }
+
     /** Swaps the current and previous theme documents. */
     suspend fun restorePreviousTheme() {
         write { data ->

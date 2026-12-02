@@ -8,6 +8,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.hyprdroid.launcher.data.CatalogRefreshGate
 import dev.hyprdroid.launcher.data.IconRender
+import dev.hyprdroid.launcher.dotfiles.DotfileService
+import dev.hyprdroid.launcher.dotfiles.RiceLimits
+import dev.hyprdroid.launcher.dotfiles.RiceMeta
+import dev.hyprdroid.launcher.dotfiles.RicePlan
+import dev.hyprdroid.launcher.dotfiles.RiceToml
+import dev.hyprdroid.launcher.dotfiles.planRice
+import dev.hyprdroid.launcher.modules.BuiltInModules
 import dev.hyprdroid.launcher.ui.theme.HyprTokens
 import dev.hyprdroid.launcher.data.CatalogRefresher
 import dev.hyprdroid.launcher.data.DockFullException
@@ -60,6 +67,10 @@ internal data class WorkspaceUiState(
     val message: String? = null,
     internal val tiling: TilingSessions = emptyMap(),
     internal val workspacesWithWindows: Set<Int> = emptySet(),
+    /** A read dotfile waiting for the user's decision; nothing is written until Apply. */
+    internal val dotfileImport: RicePlan? = null,
+    internal val dotfileBusy: Boolean = false,
+    internal val dotfileBackup: Boolean = false,
 )
 
 internal class WorkspaceViewModel(application: Application) : AndroidViewModel(application) {
@@ -69,6 +80,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     private val catalog = LauncherCatalog(application)
     private val engineStore = WorkspaceEngineStore(application)
     private val engines = mutableMapOf<Int, WorkspaceEngine>()
+    private val dotfiles by lazy { DotfileService(application, shellRepository, repository, engineStore) }
     private val mutableState = MutableStateFlow(WorkspaceUiState())
     val state = mutableState.asStateFlow()
     private val catalogGate = CatalogRefreshGate()
@@ -151,6 +163,65 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     }
 
     @Volatile private var iconRender = IconRender.SYSTEM
+
+    // ---------------------------------------------------------------- dotfiles (ADR 0004)
+
+    private fun availableModules(): Set<String> = BuiltInModules.registry.modules.map { it.id }.toSet() + ModuleRegistry.UNASSIGNED
+
+    fun refreshDotfileBackup() {
+        viewModelScope.launch { mutableState.update { it.copy(dotfileBackup = withContext(Dispatchers.IO) { dotfiles.hasBackup() }) } }
+    }
+
+    fun exportDotfile(uri: Uri, name: String) = dotfileTask("Экспорт не выполнен") {
+        val export = dotfiles.current(RiceMeta(name.trim().ifEmpty { "Мой HyprDroid" }.take(RiceLimits.MAX_TEXT)))
+        dotfiles.write(uri, RiceToml.write(export.rice))
+        showMessage(if (export.omitted.isEmpty()) "Конфигурация экспортирована." else "Экспортировано. Не вошло: " + export.omitted.joinToString("; "))
+    }
+
+    fun readDotfile(uri: Uri) = dotfileTask("Не удалось прочитать файл") {
+        val read = RiceToml.read(dotfiles.read(uri))
+        val rice = read.rice
+        if (rice == null) showMessage("Файл не импортирован: " + read.errors.take(3).joinToString("; "))
+        else mutableState.update { it.copy(dotfileImport = planRice(rice, read.warnings, mutableState.value.apps.map { app -> app.componentId }, availableModules())) }
+    }
+
+    fun cancelDotfile() = mutableState.update { it.copy(dotfileImport = null) }
+
+    fun applyDotfile() {
+        val plan = mutableState.value.dotfileImport ?: return
+        dotfileTask("Импорт не применён, прежняя конфигурация восстановлена") {
+            dotfiles.apply(plan)
+            reloadTiling()
+            mutableState.update { it.copy(dotfileImport = null, dotfileBackup = true) }
+            showMessage("Применено: «${plan.rice.meta.name}». Откат — «Оформление» → «Откатить импорт».")
+        }
+    }
+
+    fun restoreDotfileBackup() = dotfileTask("Откат не выполнен") {
+        dotfiles.restoreLatest(mutableState.value.apps.map { it.componentId }, availableModules())
+        reloadTiling()
+        mutableState.update { it.copy(dotfileBackup = withContext(Dispatchers.IO) { dotfiles.hasBackup() }) }
+        showMessage("Предыдущая конфигурация восстановлена.")
+    }
+
+    private fun dotfileTask(failure: String, block: suspend () -> Unit) {
+        if (mutableState.value.dotfileBusy) return
+        mutableState.update { it.copy(dotfileBusy = true) }
+        viewModelScope.launch {
+            try { block() }
+            catch (error: CancellationException) { throw error }
+            catch (error: Exception) { showMessage("$failure: ${error.message ?: error.javaClass.simpleName}") }
+            finally { mutableState.update { it.copy(dotfileBusy = false) } }
+        }
+    }
+
+    /** Layouts changed in storage: replace in-memory engines and sessions from the store. */
+    private suspend fun reloadTiling() {
+        val restored = restoreTiling(engineStore.load(), engineStore.openWorkspaces())
+        engines.clear()
+        engines.putAll(restored.engines)
+        mutableState.update { it.copy(tiling = restored.sessions, workspacesWithWindows = occupiedTilingWorkspaces()) }
+    }
 
     /**
      * Re-renders app icons when the stored theme or the appearance draft asks for another icon

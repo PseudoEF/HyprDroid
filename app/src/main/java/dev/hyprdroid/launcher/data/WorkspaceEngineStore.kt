@@ -136,6 +136,23 @@ internal class WorkspaceEngineStore(
         return value
     }
 
+    /**
+     * Replaces every workspace layout and open flag in one transaction (dotfile import). Tile state
+     * belongs to windows that no longer exist, so it is dropped with them.
+     */
+    suspend fun replaceLayouts(layouts: Map<String, WorkspaceEngine>, open: Set<String>) {
+        val serialized = layouts.mapValues { it.value.serialize() }
+        store.edit { preferences ->
+            preferences.asMap().keys.map { it.name }.filter { name ->
+                name.startsWith("engine/") || (name.startsWith("tiling/") && name.endsWith("/open")) || name.startsWith(TILE_STATE_PREFIX)
+            }.forEach { name ->
+                if (name.endsWith("/open")) preferences.remove(booleanPreferencesKey(name)) else preferences.remove(stringPreferencesKey(name))
+            }
+            serialized.forEach { (id, raw) -> preferences[stringPreferencesKey("engine/$id")] = raw }
+            open.forEach { id -> preferences[booleanPreferencesKey("tiling/$id/open")] = true }
+        }
+    }
+
     suspend fun isOpen(workspaceId: String): Boolean =
         store.data.first()[booleanPreferencesKey("tiling/$workspaceId/open")] ?: false
 
