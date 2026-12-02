@@ -288,6 +288,20 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
         repository.setPinned(workspace, component, pinned)
     }
     fun selectWorkspace(id: Int) = save { repository.selectWorkspace(id) }
+    fun addWorkspace(name: String = "", onCreated: (Int) -> Unit = {}) = save {
+        val id = repository.addWorkspace(name)
+        if (id >= 0) withContext(Dispatchers.Main) { onCreated(id) }
+    }
+    fun renameWorkspace(id: Int, name: String) = save { repository.renameWorkspace(id, name) }
+    fun moveWorkspace(id: Int, delta: Int) = save { repository.moveWorkspace(id, delta) }
+
+    /** Removes the workspace, then its own layout and tile state; other workspaces are untouched. */
+    fun deleteWorkspace(id: Int) = save {
+        repository.deleteWorkspace(id)
+        engineStore.removeWorkspace(id.toString())
+        engines.remove(id)
+        mutableState.update { it.copy(tiling = it.tiling.withoutSession(id), workspacesWithWindows = occupiedTilingWorkspaces()) }
+    }
     fun setGridLayout(workspace: Int, enabled: Boolean) = save { repository.setGridLayout(workspace, enabled) }
     fun setAppearance(workspace: Int, appearance: WorkspaceAppearance) = save { repository.setAppearance(workspace, appearance) }
     fun reorder(workspace: Int, id: String, delta: Int) = save { repository.reorder(workspace, id, delta) }

@@ -12,7 +12,9 @@ import dev.hyprdroid.launcher.model.PanelSide
 import dev.hyprdroid.launcher.model.PanelsSettings
 import dev.hyprdroid.launcher.model.QuickTile
 import dev.hyprdroid.launcher.model.ShellButtonVisibility
-import dev.hyprdroid.launcher.model.WORKSPACE_COUNT
+import dev.hyprdroid.launcher.model.MAX_WORKSPACES
+import dev.hyprdroid.launcher.model.MAX_WORKSPACE_NAME
+import dev.hyprdroid.launcher.model.validWorkspaceName
 import dev.hyprdroid.launcher.model.MAX_DOCK_APPS
 import dev.hyprdroid.launcher.model.WallpaperScale
 import dev.hyprdroid.launcher.model.WorkspaceAppearance
@@ -75,6 +77,7 @@ internal object RiceToml {
         rice.workspaces.forEach { workspace ->
             val table = MutableTomlTable.create()
             val a = workspace.appearance
+            if (workspace.name.isNotBlank()) table.set(listOf("name"), workspace.name)
             table.set(listOf("layout"), if (a.gridLayout) "grid" else "list")
             table.set(listOf("icon_size"), a.iconSizeDp.toLong())
             table.set(listOf("density"), a.density.toml())
@@ -290,12 +293,13 @@ internal object RiceToml {
 
     private fun readWorkspaces(r: Reader, doc: TomlTable): List<RiceWorkspace> {
         val array = r.array(doc, "workspace", "") ?: return emptyList()
-        if (array.size() > WORKSPACE_COUNT) r.warn("workspace: поддерживается $WORKSPACE_COUNT пространства, лишние пропущены.")
-        return (0 until minOf(array.size(), WORKSPACE_COUNT)).mapNotNull { index ->
+        if (array.size() > MAX_WORKSPACES) r.warn("workspace: поддерживается до $MAX_WORKSPACES пространств, лишние пропущены.")
+        return (0 until minOf(array.size(), MAX_WORKSPACES)).mapNotNull { index ->
             val p = "workspace[${index + 1}]"
             if (!array.isTable(index)) { r.warn("$p: ожидается таблица."); return@mapNotNull null }
             val t = array.getTable(index)
-            r.known(t, p, setOf("layout", "icon_size", "density", "spacing", "apps", "tiling"))
+            r.known(t, p, setOf("name", "layout", "icon_size", "density", "spacing", "apps", "tiling"))
+            val name = r.string(t, "name", p, MAX_WORKSPACE_NAME)?.trim()?.takeIf(::validWorkspaceName).orEmpty()
             val layout = r.string(t, "layout", p, 10)
             if (layout != null && layout != "grid" && layout != "list") r.warn("$p.layout: «$layout» — ожидается grid или list.")
             val d = WorkspaceAppearance()
@@ -310,7 +314,7 @@ internal object RiceToml {
                     else -> RiceTiling(r.bool(tilingTable, "open", "$p.tiling") ?: true, node)
                 }
             }
-            RiceWorkspace(appearance, r.components(t, "apps", p).distinct(), tiling)
+            RiceWorkspace(appearance, r.components(t, "apps", p).distinct(), tiling, name)
         }
     }
 

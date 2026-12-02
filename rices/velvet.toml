@@ -23,6 +23,7 @@ dock = "always"
 apps = ["com.spotify.music/.MainActivity", "org.telegram.messenger/.DefaultIcon", "com.google.android.apps.photos/.home.HomeActivity", "com.android.chrome/.Main"]
 
 [[workspace]]
+name = "home"
 apps = []
 
 [workspace.tiling]
@@ -35,9 +36,11 @@ first = { module = "hyprdroid.clock" }
 second = { split = "horizontal", ratio = 0.5, first = { module = "hyprdroid.system" }, second = { module = "hyprdroid.apps" } }
 
 [[workspace]]
+name = "media"
 apps = []
 
 [[workspace]]
+name = "chat"
 apps = []
 
 [panels.left]

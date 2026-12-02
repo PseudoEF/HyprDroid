@@ -2,7 +2,12 @@ package dev.hyprdroid.launcher.model
 
 import java.io.IOException
 
-const val WORKSPACE_COUNT = 3
+/** Workspaces of a fresh installation; the user can add up to [MAX_WORKSPACES] (ADR 0005). */
+const val DEFAULT_WORKSPACE_COUNT = 3
+const val MAX_WORKSPACES = 9
+const val MAX_WORKSPACE_NAME = 24
+
+fun validWorkspaceName(name: String) = name.length <= MAX_WORKSPACE_NAME && name.none { it.isISOControl() }
 
 /** Stable identity and ordered placement are separate from the installed-app catalogue. */
 sealed interface WorkspaceItem {
@@ -32,20 +37,57 @@ data class Workspace(
     val id: Int,
     val items: List<WorkspaceItem> = emptyList(),
     val appearance: WorkspaceAppearance = WorkspaceAppearance(),
+    /** Optional label; the bar shows the position number when it is blank. */
+    val name: String = "",
 ) {
     val pinnedApps: Set<String> get() = items.filterIsInstance<WorkspaceItem.AppShortcut>().map { it.componentId }.toSet()
 }
 
 class WorkspaceMoveConflictException : IOException("Target has a different item with the same identity")
 
+/**
+ * Ordered workspaces with stable IDs. [selectedWorkspace] is an ID, not a position; [nextId] only
+ * grows, so a deleted workspace's ID (and any state keyed by it) is never reused.
+ */
 data class WorkspaceSettings(
-    val workspaces: List<Workspace> = List(WORKSPACE_COUNT) { Workspace(it) },
+    val workspaces: List<Workspace> = List(DEFAULT_WORKSPACE_COUNT) { Workspace(it) },
     val selectedWorkspace: Int = 0,
+    val nextId: Int = DEFAULT_WORKSPACE_COUNT,
 ) {
-    val gridLayout: Boolean get() = workspaces[selectedWorkspace].appearance.gridLayout
+    val selectedIndex: Int get() = workspaces.indexOfFirst { it.id == selectedWorkspace }.coerceAtLeast(0)
+    val gridLayout: Boolean get() = workspaces[selectedIndex].appearance.gridLayout
+    fun has(id: Int) = workspaces.any { it.id == id }
+    fun byId(id: Int): Workspace? = workspaces.firstOrNull { it.id == id }
+
+    fun addWorkspace(name: String = ""): WorkspaceSettings {
+        require(workspaces.size < MAX_WORKSPACES && validWorkspaceName(name))
+        return copy(workspaces = workspaces + Workspace(nextId, name = name.trim()), nextId = nextId + 1)
+    }
+
+    fun renameWorkspace(id: Int, name: String): WorkspaceSettings {
+        require(validWorkspaceName(name))
+        return updateWorkspace(id) { it.copy(name = name.trim()) }
+    }
+
+    fun moveWorkspace(id: Int, delta: Int): WorkspaceSettings {
+        val index = workspaces.indexOfFirst { it.id == id }
+        require(index >= 0)
+        val target = (index + delta).coerceIn(0, workspaces.lastIndex)
+        if (target == index) return this
+        return copy(workspaces = workspaces.toMutableList().apply { add(target, removeAt(index)) })
+    }
+
+    /** Removes one workspace (never the last); selection moves to its neighbour. */
+    fun deleteWorkspace(id: Int): WorkspaceSettings {
+        val index = workspaces.indexOfFirst { it.id == id }
+        require(index >= 0 && workspaces.size > 1)
+        val remaining = workspaces.filterNot { it.id == id }
+        val selected = if (selectedWorkspace == id) remaining[(index - 1).coerceAtLeast(0)].id else selectedWorkspace
+        return copy(workspaces = remaining, selectedWorkspace = selected)
+    }
 
     fun withPinned(workspaceId: Int, componentId: String, pinned: Boolean): WorkspaceSettings {
-        require(workspaceId in 0 until WORKSPACE_COUNT)
+        require(has(workspaceId))
         require(validComponent(componentId))
         return updateWorkspace(workspaceId) { workspace ->
             val app = WorkspaceItem.AppShortcut(componentId)
@@ -73,10 +115,10 @@ data class WorkspaceSettings(
     }
 
     fun moveItem(from: Int, to: Int, itemId: String): WorkspaceSettings {
-        require(from in 0 until WORKSPACE_COUNT && to in 0 until WORKSPACE_COUNT)
+        require(has(from) && has(to))
         if (from == to) return this
-        val item = workspaces[from].items.find { it.id == itemId } ?: return this
-        val existing = workspaces[to].items.find { it.id == itemId }
+        val item = byId(from)!!.items.find { it.id == itemId } ?: return this
+        val existing = byId(to)!!.items.find { it.id == itemId }
         if (existing != null && existing != item) throw WorkspaceMoveConflictException()
         return copy(workspaces = workspaces.map { workspace -> when (workspace.id) {
             from -> workspace.copy(items = workspace.items.filterNot { it.id == itemId })
@@ -98,7 +140,7 @@ data class WorkspaceSettings(
     })
 
     private fun updateWorkspace(id: Int, transform: (Workspace) -> Workspace): WorkspaceSettings {
-        require(id in 0 until WORKSPACE_COUNT)
+        require(has(id))
         return copy(workspaces = workspaces.map { if (it.id == id) transform(it) else it })
     }
 }

@@ -24,6 +24,7 @@ drawer_dock = "shown"
 apps = ["com.termux/.app.TermuxActivity", "com.android.chrome/.Main", "com.google.android.GoogleCamera/com.android.camera.CameraLauncher"]
 
 [[workspace]]
+name = "ops"
 apps = []
 
 [workspace.tiling]
@@ -36,6 +37,7 @@ first = { split = "vertical", ratio = 0.4, first = { module = "hyprdroid.clock" 
 second = { split = "vertical", ratio = 0.45, first = { module = "hyprdroid.droidfetch" }, second = { module = "hyprdroid.command" } }
 
 [[workspace]]
+name = "term"
 apps = []
 
 [workspace.tiling]
@@ -45,6 +47,7 @@ open = true
 module = "hyprdroid.command"
 
 [[workspace]]
+name = "misc"
 apps = []
 
 [panels.left]

@@ -6,7 +6,7 @@ import dev.hyprdroid.launcher.model.PanelsSettings
 import dev.hyprdroid.launcher.model.QuickSettingsConfig
 import dev.hyprdroid.launcher.model.ShellButtonVisibility
 import dev.hyprdroid.launcher.model.ShellSettings
-import dev.hyprdroid.launcher.model.WORKSPACE_COUNT
+import dev.hyprdroid.launcher.model.MAX_WORKSPACES
 import dev.hyprdroid.launcher.model.WallpaperScale
 import dev.hyprdroid.launcher.model.WorkspaceAppearance
 import dev.hyprdroid.launcher.model.WorkspaceItem
@@ -46,7 +46,7 @@ internal data class RiceDesktop(
     val drawerDock: ShellButtonVisibility, val sidebarButton: Boolean, val wallpaperScale: WallpaperScale, val wallpaperMotion: Boolean,
 )
 
-internal data class RiceWorkspace(val appearance: WorkspaceAppearance, val apps: List<String>, val tiling: RiceTiling?)
+internal data class RiceWorkspace(val appearance: WorkspaceAppearance, val apps: List<String>, val tiling: RiceTiling?, val name: String = "")
 
 internal data class RiceTiling(val open: Boolean, val layout: RiceNode)
 
@@ -101,9 +101,9 @@ internal fun exportRice(
     val shortcuts = shell.sidebar.count { it is WorkspaceItem.AppShortcut && it.shortcutId != null }
     if (shortcuts > 0) omitted += "Ярлыки приложений в Sidebar: $shortcuts"
     val required = sortedSetOf<String>()
-    val riceWorkspaces = workspaces.workspaces.take(WORKSPACE_COUNT).map { workspace ->
+    val riceWorkspaces = workspaces.workspaces.take(MAX_WORKSPACES).mapIndexed { index, workspace ->
         val skipped = workspace.items.count { it !is WorkspaceItem.AppShortcut || it.shortcutId != null }
-        if (skipped > 0) omitted += "Пространство ${workspace.id + 1}: $skipped элементов, которые не являются приложениями"
+        if (skipped > 0) omitted += "Пространство ${index + 1}: $skipped элементов, которые не являются приложениями"
         val engine = engines[workspace.id.toString()]
         val layout = engine?.root?.let { root -> toRiceNode(root, engine) }
         layout?.windows()?.map { it.module }?.filterNot(::isBuiltInModule)?.let(required::addAll)
@@ -111,6 +111,7 @@ internal fun exportRice(
             appearance = workspace.appearance,
             apps = workspace.items.filterIsInstance<WorkspaceItem.AppShortcut>().filter { it.shortcutId == null }.map { it.componentId },
             tiling = layout?.let { RiceTiling(workspace.id.toString() in openTiling, it) },
+            name = workspace.name,
         )
     }
     val p = shell.presentation

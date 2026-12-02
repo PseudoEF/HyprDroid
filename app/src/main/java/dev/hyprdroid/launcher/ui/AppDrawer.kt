@@ -38,13 +38,14 @@ internal fun AppDrawer(
     val filtered = remember(state.apps, search) {
         state.apps.filter { it.label.contains(search, ignoreCase = true) || it.componentId.contains(search, ignoreCase = true) }
     }
-    val pinned = selectingWorkspace?.let { state.settings?.workspaces?.get(it)?.pinnedApps }.orEmpty()
+    val pinned = selectingWorkspace?.let { state.settings?.byId(it)?.pinnedApps }.orEmpty()
+    val selectingLabel = selectingWorkspace?.let { id -> state.settings?.workspaces?.indexOfFirst { it.id == id }?.takeIf { it >= 0 }?.let { index -> workspaceLabel(state.settings.workspaces[index], index) } }
     Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize()
         .panelDismissGestures(PanelDismissDirection.DOWN, { !gridState.canScrollBackward && !imeVisible }, dismiss).testTag("app-drawer")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 960.dp).fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)
                 .panelDismissGestures(PanelDismissDirection.DOWN, onDismiss = dismiss, header = true).testTag("drawer-dismiss-header"), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (selectingWorkspace == null) "Приложения" else "Закрепить · 0${selectingWorkspace + 1}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(if (selectingWorkspace == null) "Приложения" else "Закрепить · ${selectingLabel ?: ""}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 IconButton(onClick = dismiss) { Icon(Icons.Default.Close, if (selectingWorkspace == null) "Закрыть приложения" else "Готово, вернуться к пространству") }
             }
             OutlinedTextField(

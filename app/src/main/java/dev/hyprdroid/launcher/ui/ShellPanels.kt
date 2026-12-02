@@ -30,17 +30,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.combinedClickable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.hyprdroid.launcher.data.LauncherApp
-import dev.hyprdroid.launcher.model.WORKSPACE_COUNT
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.util.Date
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>, modifier: Modifier = Modifier,
+    labels: List<String> = listOf("1", "2", "3"), onWorkspaceLongPress: ((Int) -> Unit)? = null, onAddWorkspace: (() -> Unit)? = null,
     onDrawer: (() -> Unit)? = null, onSidebar: (() -> Unit)? = null, onLeftPanel: (() -> Unit)? = null,
     onMenuVisibilityChanged: (Boolean) -> Unit = {}, onSettings: (() -> Unit)? = null, onOpenMenu: (() -> Unit)? = null) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -57,15 +61,25 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
             val showLeft = maxWidth >= 480.dp && density.fontScale <= 1.35f
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f).clipToBounds().horizontalScroll(rememberScrollState())) {
-                        repeat(WORKSPACE_COUNT) { index ->
+                        labels.forEachIndexed { index, label ->
                             Box(
-                                Modifier.size(targetSize).selectable(selected = current == index, role = Role.Tab, onClick = { onSelect(index) })
-                                    .semantics { contentDescription = "Рабочее пространство ${index + 1}" },
+                                Modifier.heightIn(min = targetSize).widthIn(min = targetSize)
+                                    .combinedClickable(role = Role.Tab, onClick = { onSelect(index) },
+                                        onLongClickLabel = "Действия с пространством",
+                                        onLongClick = onWorkspaceLongPress?.let { { it(index) } })
+                                    .semantics { contentDescription = "Рабочее пространство ${index + 1}"; selected = current == index }
+                                    .testTag("workspace-badge-$index"),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Box(Modifier.size(badgeSize).background(if (current == index) Hypr.colors.accent else Hypr.colors.surfaceAlt, Hypr.shapes.control), contentAlignment = Alignment.Center) {
-                                    Text("${index + 1}", color = if (current == index) Hypr.colors.onAccent else Hypr.colors.textMuted, style = MaterialTheme.typography.labelLarge)
+                                Box(Modifier.heightIn(min = badgeSize).widthIn(min = badgeSize).background(if (current == index) Hypr.colors.accent else Hypr.colors.surfaceAlt, Hypr.shapes.control)
+                                    .padding(horizontal = if (label.length > 1) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, maxLines = 1, color = if (current == index) Hypr.colors.onAccent else Hypr.colors.textMuted, style = MaterialTheme.typography.labelLarge)
                                 }
+                            }
+                        }
+                        onAddWorkspace?.let { add ->
+                            IconButton(onClick = add, modifier = Modifier.testTag("workspace-add-bar")) {
+                                Icon(Icons.Default.Add, "Добавить пространство", tint = Hypr.colors.textMuted)
                             }
                         }
                     }

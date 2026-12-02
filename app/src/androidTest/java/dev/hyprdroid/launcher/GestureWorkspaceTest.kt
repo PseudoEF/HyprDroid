@@ -97,10 +97,10 @@ class GestureWorkspaceTest {
             compose.onNodeWithContentDescription("Закрыть настройки пространства").performClick()
 
             compose.onNodeWithTag("workspace-app-$a").performTouchInput { longClick() }
-            compose.onNodeWithText("Переместить в пространство 02").performClick()
+            compose.onNodeWithText("Переместить в «2»").performClick()
             compose.waitUntil(5_000) { order(0) == listOf("app:$b", "app:$c") && order(1) == listOf("app:$b", "app:$a") }
             compose.onNodeWithTag("workspace-app-$b").performTouchInput { longClick() }
-            compose.onNodeWithText("Переместить в пространство 02").performClick()
+            compose.onNodeWithText("Переместить в «2»").performClick()
             compose.waitUntil(5_000) { order(0) == listOf("app:$c") && order(1) == listOf("app:$b", "app:$a") }
 
             openMenu("Вид пространства")

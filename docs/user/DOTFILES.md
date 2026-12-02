@@ -60,6 +60,7 @@ accent = "#FF5C8A"         # остальные цвета берутся из b
 inner = 12
 
 [[workspace]]
+name = "term"               # необязательно, до 24 символов; пространств до 9
 apps = ["com.termux/.app.TermuxActivity"]
 
 [workspace.tiling.layout]

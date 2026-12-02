@@ -153,6 +153,21 @@ internal class WorkspaceEngineStore(
         }
     }
 
+    /** Deleting a workspace removes its layout, open flag and the state of its own tiles only. */
+    suspend fun removeWorkspace(workspaceId: String) {
+        store.edit { preferences ->
+            val engineKey = stringPreferencesKey("engine/$workspaceId")
+            val windows = preferences[engineKey]?.let { raw ->
+                runCatching { WorkspaceEngine().deserialize(raw).windowsById().keys.map { it.value }.toSet() }.getOrDefault(emptySet())
+            }.orEmpty()
+            preferences.asMap().keys.map { it.name }.filter { name ->
+                name.startsWith(TILE_STATE_PREFIX) && name.substringAfterLast('/') in windows
+            }.forEach { preferences.remove(stringPreferencesKey(it)) }
+            preferences.remove(engineKey)
+            preferences.remove(booleanPreferencesKey("tiling/$workspaceId/open"))
+        }
+    }
+
     suspend fun isOpen(workspaceId: String): Boolean =
         store.data.first()[booleanPreferencesKey("tiling/$workspaceId/open")] ?: false
 

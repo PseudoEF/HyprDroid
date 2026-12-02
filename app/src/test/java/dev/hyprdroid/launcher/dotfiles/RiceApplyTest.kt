@@ -96,7 +96,8 @@ class RiceApplyTest {
         val ws = workspaces.settings.first().workspaces
         assertEquals(listOf("a.app/.A", "b.app/.B"), ws[0].items.map { (it as WorkspaceItem.AppShortcut).componentId })
         assertEquals(WorkspaceAppearance(false, 40, GridDensity.RELAXED, 12), ws[0].appearance)
-        assertTrue("unlisted workspaces start empty", ws[2].items.isEmpty())
+        assertEquals("the imported file defines the workspaces (ADR 0005)", 1, ws.size)
+        assertFalse(ws.any { workspace -> workspace.items.any { (it as? WorkspaceItem.AppShortcut)?.componentId == "stale.app/.Main" } })
 
         val engineData = PreferenceDataStoreFactory.create(scope = scope, produceFile = { folder.newFolder().resolve("workspace_engine.preferences_pb") })
         val engines = WorkspaceEngineStore(engineData)

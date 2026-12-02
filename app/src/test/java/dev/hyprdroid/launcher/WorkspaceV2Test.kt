@@ -42,7 +42,8 @@ class WorkspaceV2Test {
             assertEquals(setOf(c), state.workspaces[1].pinnedApps)
             assertTrue(state.workspaces[2].items.isEmpty())
             assertTrue(state.workspaces.all { !it.appearance.gridLayout })
-            assertEquals(2, store.data.first()[intPreferencesKey("schema_version")])
+            // v1 now migrates straight to the current schema (v3, ADR 0005); the v1 snapshot stays.
+            assertEquals(3, store.data.first()[intPreferencesKey("schema_version")])
             assertEquals(setOf(a, b), store.data.first()[stringSetPreferencesKey("workspace_0_apps")])
         } finally { scope.coroutineContext[Job]!!.cancelAndJoin() }
     }
@@ -102,9 +103,9 @@ class WorkspaceV2Test {
         try {
             val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
             val repo = WorkspaceRepository(store)
-            store.edit { it[intPreferencesKey("schema_version")] = 3 }
+            store.edit { it[intPreferencesKey("schema_version")] = 4 }
             try { repo.setPinned(0, a, true); fail("Unknown schema must be read-only") } catch (_: IOException) { }
-            assertEquals(3, store.data.first()[intPreferencesKey("schema_version")])
+            assertEquals(4, store.data.first()[intPreferencesKey("schema_version")])
             store.edit {
                 it[intPreferencesKey("schema_version")] = 2
                 it[stringPreferencesKey("workspace_0_items")] = "broken-json"

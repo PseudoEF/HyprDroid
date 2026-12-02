@@ -26,6 +26,7 @@ wallpaper_motion = true
 apps = ["com.android.chrome/.Main", "org.telegram.messenger/.DefaultIcon", "com.termux/.app.TermuxActivity"]
 
 [[workspace]]
+name = "main"
 layout = "grid"
 apps = []
 
@@ -39,10 +40,12 @@ first = { module = "hyprdroid.clock" }
 second = { module = "hyprdroid.command" }
 
 [[workspace]]
+name = "web"
 layout = "list"
 apps = []
 
 [[workspace]]
+name = "notes"
 apps = []
 
 [panels.left]

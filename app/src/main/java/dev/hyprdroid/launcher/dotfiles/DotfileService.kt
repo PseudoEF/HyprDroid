@@ -88,7 +88,9 @@ internal class DotfileService(
             ShellPresentation(d.mode, d.dock, drawerTopbar = d.drawerTopbar, drawerDock = d.drawerDock, sidebarTopbar = d.sidebarButton,
                 wallpaperScale = d.wallpaperScale, wallpaperMotion = d.wallpaperMotion),
             rice.dock, rice.panels, QuickSettingsConfig(rice.quickTiles))
-        workspaces.replaceAll(rice.workspaces.map { it.apps to it.appearance })
+        // A rice with no [[workspace]] keeps one empty workspace (a launcher always has at least one).
+        val spaces = rice.workspaces.ifEmpty { listOf(RiceWorkspace(dev.hyprdroid.launcher.model.WorkspaceAppearance(), emptyList(), null)) }
+        workspaces.replaceAll(spaces.map { it.apps to it.appearance }, spaces.map { it.name })
         val layouts = rice.workspaces.withIndex().mapNotNull { (index, workspace) -> workspace.tiling?.let { index.toString() to it } }.toMap()
         engines.replaceLayouts(layouts.mapValues { it.value.toEngine() }, layouts.filterValues { it.open }.keys)
     }

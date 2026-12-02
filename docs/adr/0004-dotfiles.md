@@ -46,7 +46,8 @@ accent = "#C7A4FF"             # accent, accent2, on_accent, success, warning, e
 [dock]
 apps = ["org.mozilla.firefox/org.mozilla.fenix.HomeActivity"]
 
-[[workspace]]                  # до 3 пространств в порядке файла
+[[workspace]]                  # до 9 пространств в порядке файла (ADR 0005)
+name = "term"                  # необязательное имя, до 24 символов
 layout = "grid"                # grid | list
 icon_size = 48
 density = "compact"

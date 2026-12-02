@@ -20,7 +20,7 @@ elif [ "${HYPRDROID_UI_SUITE:-all}" = interaction ]; then
 elif [ "${HYPRDROID_UI_SUITE:-all}" = topbar ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.TopbarOverlayTest,dev.hyprdroid.launcher.PowerMenuTest,dev.hyprdroid.launcher.PowerActionTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = showcase ]; then
-  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeShowcaseTest,dev.hyprdroid.launcher.ThemeEditorTest,dev.hyprdroid.launcher.DotfileRoundTripTest,dev.hyprdroid.launcher.TilingActionsTest --no-daemon --stacktrace
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeShowcaseTest,dev.hyprdroid.launcher.ThemeEditorTest,dev.hyprdroid.launcher.DotfileRoundTripTest,dev.hyprdroid.launcher.TilingActionsTest,dev.hyprdroid.launcher.WorkspaceManagementTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = quicksettings ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.QuickSettingsUiTest,dev.hyprdroid.launcher.QuickSettingsStateTest,dev.hyprdroid.launcher.OverlaySidebarTest --no-daemon --stacktrace
 else
