@@ -21,10 +21,12 @@ elif [ "${HYPRDROID_UI_SUITE:-all}" = topbar ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.TopbarOverlayTest,dev.hyprdroid.launcher.PowerMenuTest,dev.hyprdroid.launcher.PowerActionTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = showcase ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeShowcaseTest,dev.hyprdroid.launcher.ThemeEditorTest,dev.hyprdroid.launcher.DotfileRoundTripTest,dev.hyprdroid.launcher.TilingActionsTest,dev.hyprdroid.launcher.WorkspaceManagementTest --no-daemon --stacktrace
+elif [ "${HYPRDROID_UI_SUITE:-all}" = perf ]; then
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeIdleCostTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = quicksettings ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.QuickSettingsUiTest,dev.hyprdroid.launcher.QuickSettingsStateTest,dev.hyprdroid.launcher.OverlaySidebarTest --no-daemon --stacktrace
 else
-  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.notClass=dev.hyprdroid.launcher.UpgradePersistenceTest,dev.hyprdroid.launcher.WidgetProcessRestoreTest --no-daemon --stacktrace || ui_status=$?
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.notClass=dev.hyprdroid.launcher.ThemeIdleCostTest,dev.hyprdroid.launcher.UpgradePersistenceTest,dev.hyprdroid.launcher.WidgetProcessRestoreTest --no-daemon --stacktrace || ui_status=$?
 fi
 # A separate pair of instrumentation invocations proves restoration after a real process death.
 # Shell binding permission is limited to this isolated emulator fixture, never product code.
