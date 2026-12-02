@@ -30,6 +30,7 @@ import dev.hyprdroid.launcher.ui.theme.IconShape
 import dev.hyprdroid.launcher.ui.theme.IconStyle
 import dev.hyprdroid.launcher.ui.theme.IconTint
 import dev.hyprdroid.launcher.ui.theme.WallpaperStyle
+import dev.hyprdroid.launcher.ui.theme.WorkspaceTransition
 import dev.hyprdroid.launcher.ui.theme.contrastRatio
 import dev.hyprdroid.launcher.ui.theme.rgb
 import kotlin.math.roundToInt
@@ -168,6 +169,16 @@ internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: 
                 }
                 Text("Анимация идёт только на видимом рабочем столе и останавливается в энергосбережении, как у GIF. Ваши изображения сохраняются.",
                     style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+
+                Section("Переход между пространствами")
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    WorkspaceTransition.entries.forEach { transition ->
+                        FilterChip(selected = draft.motion.workspaceTransition == transition, enabled = editable,
+                            onClick = { onChange(draft.copy(motion = draft.motion.copy(workspaceTransition = transition))) },
+                            label = { Text(when (transition) { WorkspaceTransition.SLIDE -> "Слайд"; WorkspaceTransition.FADE -> "Затухание"; WorkspaceTransition.NONE -> "Без анимации" }) },
+                            modifier = Modifier.padding(end = 8.dp).testTag("theme-transition-${transition.name}"))
+                    }
+                }
 
                 Section("Шрифты")
                 FontRow("Интерфейс", draft.type.ui, listOf(FontChoice.SYSTEM_SANS, FontChoice.JETBRAINS_MONO), editable, "theme-font-ui") {

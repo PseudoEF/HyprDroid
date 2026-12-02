@@ -1,6 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
 import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.ui.theme.WorkspaceTransition
 import dev.hyprdroid.launcher.power.PowerDialogService
 import dev.hyprdroid.launcher.data.IconRender
 import dev.hyprdroid.launcher.ui.theme.HyprPresets
@@ -359,6 +360,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             else -> editing = false
         }
     }
+    val transition = Hypr.tokens.workspaceTransitionOrReduced()
     val panelMenu = buildList {
         val q = SettingsSection.QUICK
         add(AppMenuAction("Все приложения", section = q, onClick = openDrawer))
@@ -407,7 +409,9 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             .then(if (overlayOpen) Modifier.clearAndSetSemantics {} else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Waybar(pager.currentPage, { index -> scope.launch { pager.animateScrollToPage(index) }; Unit }, panelMenu, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+        Waybar(pager.currentPage, { index -> scope.launch {
+                if (transition == WorkspaceTransition.NONE) pager.scrollToPage(index) else pager.animateScrollToPage(index)
+            }; Unit }, panelMenu, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             onDrawer = if (presentation.drawerTopbar.visible(presentation.desktopMode)) openDrawer else null,
             onSidebar = if (presentation.sidebarTopbar) ({ if (panels.right.scope.home) sidebarOpen = true else overlaySettingsOpen = true }) else null,
             onLeftPanel = { if (panels.left.scope.home) leftPanelOpen = true else overlaySettingsOpen = true },
@@ -416,6 +420,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         HorizontalPager(state = pager, modifier = Modifier.weight(1f).widthIn(max = 960.dp).fillMaxWidth().testTag("home-pager"),
             userScrollEnabled = !overlayOpen && !dragging && !dockDragging) { page ->
             val pageTiling = state.tiling.sessionFor(page)
+            Box(Modifier.fillMaxSize().workspaceTransition(pager, page, transition)) {
             if (pageTiling != null || !classic) Box(Modifier.fillMaxSize().testTag("workspace-canvas-$page")) {
                 if (!classic) Box(Modifier.fillMaxSize().testTag("clean-workspace-$page")
                     .homeBlankGestures(!overlayOpen, true, openPresentation, openDrawer, openControl, revealDock))
@@ -458,6 +463,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
                 resetToken = dragRevision,
                 onBlankTap = revealDock,
             )
+            }
         }
         if (editing && classic && workspaceReady) {
             Spacer(Modifier.height(8.dp))
