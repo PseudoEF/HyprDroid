@@ -30,6 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.combinedClickable
@@ -60,7 +63,19 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
             val showRight = maxWidth >= 340.dp && density.fontScale <= 1.35f
             val showLeft = maxWidth >= 480.dp && density.fontScale <= 1.35f
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clipToBounds().horizontalScroll(rememberScrollState())) {
+                    // Many named workspaces scroll; the active one is always scrolled into view.
+                    val badgeScroll = rememberScrollState()
+                    val badgeBounds = remember { mutableStateMapOf<Int, IntRange>() }
+                    LaunchedEffect(current, labels) {
+                        val range = badgeBounds[current] ?: return@LaunchedEffect
+                        val viewport = badgeScroll.viewportSize
+                        val start = badgeScroll.value
+                        when {
+                            range.first < start -> badgeScroll.animateScrollTo(range.first)
+                            range.last > start + viewport -> badgeScroll.animateScrollTo(range.last - viewport)
+                        }
+                    }
+                    Row(Modifier.weight(1f).clipToBounds().horizontalScroll(badgeScroll)) {
                         labels.forEachIndexed { index, label ->
                             Box(
                                 Modifier.heightIn(min = targetSize).widthIn(min = targetSize)
@@ -68,12 +83,17 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
                                         onLongClickLabel = "Действия с пространством",
                                         onLongClick = onWorkspaceLongPress?.let { { it(index) } })
                                     .semantics { contentDescription = "Рабочее пространство ${index + 1}"; selected = current == index }
+                                    .onGloballyPositioned { coordinates ->
+                                        val x = coordinates.positionInParent().x.toInt()
+                                        badgeBounds[index] = x..(x + coordinates.size.width)
+                                    }
                                     .testTag("workspace-badge-$index"),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(Modifier.heightIn(min = badgeSize).widthIn(min = badgeSize).background(if (current == index) Hypr.colors.accent else Hypr.colors.surfaceAlt, Hypr.shapes.control)
                                     .padding(horizontal = if (label.length > 1) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
-                                    Text(label, maxLines = 1, color = if (current == index) Hypr.colors.onAccent else Hypr.colors.textMuted, style = MaterialTheme.typography.labelLarge)
+                                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 88.dp),
+                                        color = if (current == index) Hypr.colors.onAccent else Hypr.colors.textMuted, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
