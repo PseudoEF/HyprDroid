@@ -36,13 +36,14 @@ internal object SettingsSection {
 }
 
 /**
- * Full-screen shell settings opened from the top bar. Every entry explains what it changes;
+ * Full-screen shell settings opened from the top bar (the full-size Surface already keeps touches
+ * from reaching the home; no tap blocker, so the header swipe can close it). Every entry explains what it changes;
  * the quick-access row keeps gesture alternatives (drawer, shade, panels) reachable for TalkBack.
  */
 @Composable
 internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Unit) {
     val colors = Hypr.colors
-    Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("shell-settings")) {
+    Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize().testTag("shell-settings")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp).sidebarClosingGesture(onClose = onClose)
                 .testTag("shell-menu-gesture"), verticalAlignment = Alignment.CenterVertically) {
