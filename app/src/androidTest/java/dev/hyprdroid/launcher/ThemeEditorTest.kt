@@ -25,9 +25,11 @@ class ThemeEditorTest {
     private fun stored() = runBlocking { shell.settings.first().theme.tokens }
     private fun await(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun gone(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
-    private fun openEditor() {
+    private fun openEditor(capture: Boolean = false) {
         compose.onNodeWithContentDescription("Меню оболочки").performClick()
-        compose.onNodeWithText("Оформление").performClick()
+        await("shell-settings")
+        if (capture) { compose.waitForIdle(); captureShellScreen("shell-settings") }
+        compose.onNodeWithText("Оформление").performScrollTo().performClick()
         await("theme-editor")
     }
 
@@ -37,7 +39,7 @@ class ThemeEditorTest {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             await("home-pager")
-            openEditor()
+            openEditor(capture = true)
             compose.onNodeWithTag("theme-preset-forge").performClick()
             compose.waitForIdle()
             assertEquals("A draft is only a preview", HyprPresets.MOCHA, stored())

@@ -27,7 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hyprdroid.launcher.data.LauncherApp
 
-data class AppMenuAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+/** A menu action; [section] and [hint] place and explain it on the settings screen. */
+data class AppMenuAction(val label: String, val enabled: Boolean = true, val section: String? = null, val hint: String? = null, val onClick: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

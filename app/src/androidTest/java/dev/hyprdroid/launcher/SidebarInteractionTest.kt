@@ -68,7 +68,7 @@ class SidebarInteractionTest {
                 device.swipe(device.displayWidth - 2, device.displayHeight / 2, (device.displayWidth * .65f).toInt(), device.displayHeight / 2, 30)
                 gone("sidebar")
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-            compose.onNodeWithText("Все приложения", substring = false).performClick()
+            compose.onNodeWithText("Все приложения", substring = false).performScrollTo().performClick()
                 await("app-drawer")
                 compose.onNodeWithTag("app-drawer").performTouchInput { swipe(Offset(width * .8f, height * .5f), Offset(width * .4f, height * .5f)) }
                 compose.onNodeWithTag("sidebar").assertDoesNotExist()

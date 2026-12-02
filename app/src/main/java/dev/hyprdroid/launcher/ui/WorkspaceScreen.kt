@@ -1,6 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
 import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.power.PowerDialogService
 import dev.hyprdroid.launcher.data.IconRender
 import dev.hyprdroid.launcher.ui.theme.HyprPresets
 import dev.hyprdroid.launcher.ui.theme.HyprTokens
@@ -215,6 +216,10 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var quickEditorOpen by rememberSaveable { mutableStateOf(false) }
     var powerOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // With the optional power access granted, the button opens Android's power dialog directly;
+    // the explanation screen appears only for first-time setup or when Android refuses.
+    val openPower: () -> Unit = { if (!(PowerDialogService.available.value && PowerDialogService.showPowerDialog())) powerOpen = true }
     var dockEditorOpen by rememberSaveable { mutableStateOf(false) }
     // Construct the pager only after preferences load, so its initial page is the persisted one.
     if (state.settings == null) {
@@ -308,7 +313,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     LaunchedEffect(pager, workspaceReady) {
         if (workspaceReady) snapshotFlow { pager.settledPage }.distinctUntilChanged().collect(actions.selectWorkspace)
     }
-    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || state.dotfileImport != null || appearanceWorkspace != null || orderWorkspace != null
+    val overlayOpen = settingsOpen || dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || state.dotfileImport != null || appearanceWorkspace != null || orderWorkspace != null
     SideEffect { onBackdropState(presentation, !overlayOpen && !editing) }
     DisposableEffect(Unit) { onDispose { onBackdropState(presentation, false) } }
     LaunchedEffect(panels) {
@@ -340,6 +345,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             powerOpen -> powerOpen = false
             quickEditorOpen -> quickEditorOpen = false
             aboutOpen -> aboutOpen = false
+            settingsOpen -> settingsOpen = false
             sidebarOpen -> sidebarOpen = false
             drawerOpen -> closeDrawer()
             controlOpen -> controlOpen = false
@@ -349,6 +355,46 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             else -> editing = false
         }
     }
+    val panelMenu = buildList {
+        val q = SettingsSection.QUICK
+        add(AppMenuAction("Все приложения", section = q, onClick = openDrawer))
+        add(AppMenuAction("Quick Settings", section = q, onClick = openControl))
+        add(AppMenuAction("Sidebar", panels.right.scope.home, section = q) { sidebarOpen = true })
+        add(AppMenuAction("Левая панель", panels.left.scope.home, section = q) { leftPanelOpen = true })
+        if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction("Показать dock", section = q, onClick = revealDock))
+
+        val r = SettingsSection.RECOVERY
+        if (state.catalogError) add(AppMenuAction("Обновить приложения", section = r, hint = "Повторно загрузить список приложений Android", onClick = actions.retryApps))
+        if (state.storageError) add(AppMenuAction("Повторить чтение пространств", section = r, hint = "Данные не изменяются, только читаются заново", onClick = actions.retryWorkspace))
+        if (state.shellError) add(AppMenuAction("Повторить чтение панелей и обоев", section = r, hint = "Данные не изменяются, только читаются заново", onClick = actions.retryShell))
+
+        val d = SettingsSection.DESKTOP
+        add(AppMenuAction("Оформление", shellReady, d, "Тема, цвета, значки, обои темы, шрифты, рамки и dotfiles", openTheme))
+        add(AppMenuAction("Рабочий стол и панели", shellReady, d, "Clean или Classic, dock, кнопки верхнего бара, модули Sidebar, масштаб обоев", openPresentation))
+        add(AppMenuAction("Редактировать пространство", workspaceReady, d, "Добавить, убрать и перетащить приложения пространства ${pager.currentPage + 1}", enterEdit))
+        add(AppMenuAction("Вид пространства", workspaceReady, d, "Сетка или список, размер иконок, плотность и интервалы") { appearanceWorkspace = pager.currentPage })
+        add(AppMenuAction("Порядок элементов", workspaceReady, d, "Перестановка кнопками — удобно без перетаскивания") { orderWorkspace = pager.currentPage })
+
+        val w = SettingsSection.WALLPAPER
+        add(AppMenuAction("Выбрать изображение…", shellReady, w, "Своё фото или GIF; доступ только к выбранному файлу", actions.chooseWallpaper))
+        add(AppMenuAction("Системные обои", shellReady, w, "Обои Android, включая живые", actions.systemWallpaper))
+
+        val p = SettingsSection.PANELS
+        add(AppMenuAction("Настроить dock", shellReady, p, "Приложения dock и их порядок") { dockEditorOpen = true })
+        add(AppMenuAction("Настройки панелей", shellReady, p, "Левая и правая панели: модули, виджеты, жесты, режим поверх приложений") { overlaySettingsOpen = true })
+        add(AppMenuAction("Quick Settings · редактор", section = p, hint = "Плитки шторки и их порядок") { quickEditorOpen = true })
+
+        val t = SettingsSection.TILES
+        add(AppMenuAction("Оконный тайл", shellReady, t, "Тайловая поверхность в пространстве ${pager.currentPage + 1}: часы, монитор, приложения, терминал") { actions.openTiling(pager.currentPage) })
+        if (pager.currentPage !in state.workspacesWithWindows) {
+            add(AppMenuAction("Терминал", shellReady, t, "Открыть пространство сразу с терминалом HyprDroid") { actions.openTerminal(pager.currentPage) })
+        }
+
+        val y = SettingsSection.SYSTEM
+        add(AppMenuAction("Меню питания", section = y, hint = "Выключение и перезагрузка через системное меню Android", onClick = openPower))
+        add(AppMenuAction("Другой лаунчер", section = y, hint = "Выбрать другой домашний экран Android", onClick = actions.otherLauncher))
+        add(AppMenuAction("О приложении", section = y, hint = "Версия, коммит, сертификат подписи") { aboutOpen = true })
+    }
     Box(Modifier.fillMaxSize().testTag("home-panel-root")
         .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }
         .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && !dockDragging && panels.right.scope.home) { sidebarOpen = true }) {
@@ -357,37 +403,11 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             .then(if (overlayOpen) Modifier.clearAndSetSemantics {} else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val panelMenu = buildList {
-            add(AppMenuAction("Оформление", shellReady, openTheme))
-            add(AppMenuAction("Рабочий стол и панели", shellReady, openPresentation))
-            add(AppMenuAction("О приложении") { aboutOpen = true })
-            add(AppMenuAction("Quick Settings · редактор") { quickEditorOpen = true })
-            add(AppMenuAction("Все приложения", onClick = openDrawer))
-            add(AppMenuAction("Quick Settings", onClick = openControl))
-            add(AppMenuAction("Настроить dock", shellReady) { dockEditorOpen = true })
-            add(AppMenuAction("Sidebar", panels.right.scope.home) { sidebarOpen = true })
-            add(AppMenuAction("Левая панель", panels.left.scope.home) { leftPanelOpen = true })
-            add(AppMenuAction("Настройки панелей", shellReady) { overlaySettingsOpen = true })
-            if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction("Показать dock", onClick = revealDock))
-            add(AppMenuAction("Редактировать пространство", workspaceReady, enterEdit))
-            add(AppMenuAction("Оконный тайл", shellReady) { actions.openTiling(pager.currentPage) })
-            if (pager.currentPage !in state.workspacesWithWindows) {
-                add(AppMenuAction("Терминал", shellReady) { actions.openTerminal(pager.currentPage) })
-            }
-            add(AppMenuAction("Вид пространства", workspaceReady) { appearanceWorkspace = pager.currentPage })
-            add(AppMenuAction("Порядок элементов", workspaceReady) { orderWorkspace = pager.currentPage })
-            add(AppMenuAction("Выбрать изображение…", shellReady, actions.chooseWallpaper))
-            add(AppMenuAction("Системные обои", shellReady, actions.systemWallpaper))
-            add(AppMenuAction("Другой лаунчер", onClick = actions.otherLauncher))
-            if (state.catalogError) add(AppMenuAction("Обновить приложения", onClick = actions.retryApps))
-            if (state.storageError) add(AppMenuAction("Повторить чтение пространств", onClick = actions.retryWorkspace))
-            if (state.shellError) add(AppMenuAction("Повторить чтение панелей и обоев", onClick = actions.retryShell))
-        }
         Waybar(pager.currentPage, { index -> scope.launch { pager.animateScrollToPage(index) }; Unit }, panelMenu, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             onDrawer = if (presentation.drawerTopbar.visible(presentation.desktopMode)) openDrawer else null,
             onSidebar = if (presentation.sidebarTopbar) ({ if (panels.right.scope.home) sidebarOpen = true else overlaySettingsOpen = true }) else null,
             onLeftPanel = { if (panels.left.scope.home) leftPanelOpen = true else overlaySettingsOpen = true },
-            onSettings = openPresentation, onMenuVisibilityChanged = { shellMenuOpen = it })
+            onSettings = openPresentation, onMenuVisibilityChanged = { shellMenuOpen = it }, onOpenMenu = { settingsOpen = true })
         Spacer(Modifier.height(12.dp))
         HorizontalPager(state = pager, modifier = Modifier.weight(1f).widthIn(max = 960.dp).fillMaxWidth().testTag("home-pager"),
             userScrollEnabled = !overlayOpen && !dragging && !dockDragging) { page ->
@@ -472,10 +492,11 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             menu = appMenu, onRetry = actions.retryApps)
     }
     AnimatedVisibility(visible = controlOpen, enter = slideInVertically { -it / 5 } + fadeIn(), exit = slideOutVertically { -it / 5 } + fadeOut()) {
-        ControlCenter(onClose = { controlOpen = false }, onEdit = { controlOpen = false; quickEditorOpen = true }, onPower = { controlOpen = false; powerOpen = true })
+        ControlCenter(onClose = { controlOpen = false }, onEdit = { controlOpen = false; quickEditorOpen = true }, onPower = { controlOpen = false; openPower() })
     }
     if (aboutOpen) AboutScreen { aboutOpen = false }
     if (quickEditorOpen) QuickSettingsEditor { quickEditorOpen = false }
+    if (settingsOpen) ShellSettingsScreen(panelMenu) { settingsOpen = false }
     if (powerOpen) PowerMenu { powerOpen = false }
     if (dockEditorOpen) DockEditor(state, actions.favorite, actions.dockPlaceBefore) { dockEditorOpen = false }
     if (overlaySettingsOpen) OverlaySettingsPanel { overlaySettingsOpen = false }

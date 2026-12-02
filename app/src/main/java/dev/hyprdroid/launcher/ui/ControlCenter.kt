@@ -49,7 +49,7 @@ fun ControlCenter(onClose: () -> Unit, onEdit: () -> Unit, onPower: (() -> Unit)
                             Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(status.now)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("quick-date"))
                             Text("Батарея · ${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}", style = MaterialTheme.typography.bodySmall)
                         }
-                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = "Питание" }) { Text("⏻", color = Hypr.colors.accent) } }
+                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = "Питание" }) { PowerGlyph(Hypr.colors.accent) } }
                         IconButton(onClick = onEdit) { Icon(Icons.Default.Settings, "Настроить Quick Settings") }
                         IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть Control Center") }
                     }

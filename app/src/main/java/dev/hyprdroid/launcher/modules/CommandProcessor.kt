@@ -34,6 +34,8 @@ internal class CommandProcessor(
     private val history: TerminalHistory? = null,
     private val tileCommands: TileCommands? = null,
     private val extension: ((List<String>) -> CommandResult?)? = null,
+    /** The simulated `demo install` stream exists for tests and local builds, never in distributed APKs. */
+    private val allowDemo: Boolean = !dev.hyprdroid.launcher.BuildConfig.DISTRIBUTION,
 ) {
     private val whitespace = Regex("\\s+")
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss", Locale.getDefault())
@@ -83,10 +85,10 @@ internal class CommandProcessor(
                     "modules — список модулей",
                     "date — текущие дата и время",
                     "droidfetch — ASCII-информация об устройстве",
-                    "demo install — имитация потоковой установки (без shell)",
+                ).let { if (allowDemo) it + "demo install — имитация потоковой установки (без shell)" else it }.plus(listOf(
                     "hypr help — менеджер пакетов",
                     "lua help — встроенные Lua-модули",
-                ).joinToString("\n"),
+                )).joinToString("\n"),
             )
             "droidfetch" -> CommandResult.Output(droidfetch())
             "clear" -> CommandResult.Clear
@@ -98,16 +100,18 @@ internal class CommandProcessor(
                 )
             }
             "date" -> CommandResult.Output(now().format(dateFormat))
-            "demo install" -> CommandResult.Stream(demoInstallEvents())
-            "demo" -> CommandResult.Output(
+            "demo install" -> if (allowDemo) CommandResult.Stream(demoInstallEvents()) else unknown(raw)
+            "demo" -> if (!allowDemo) unknown(raw) else CommandResult.Output(
                 "Использование: demo install — имитация потоковой установки (shell не запускается).",
             )
-            else -> CommandResult.Output(
-                "Неизвестная команда: ${raw.trim()}\nЭто не shell. Введите help для списка безопасных команд.",
-                failed = true,
-            )
+            else -> unknown(raw)
         }
     }
+
+    private fun unknown(raw: String) = CommandResult.Output(
+        "Неизвестная команда: ${raw.trim()}\nЭто не shell. Введите help для списка безопасных команд.",
+        failed = true,
+    )
 
     /**
      * Deterministic demo install script. Every pause stays between 60 and 220 ms and the whole

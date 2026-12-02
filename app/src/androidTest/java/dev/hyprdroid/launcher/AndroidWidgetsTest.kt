@@ -43,7 +43,7 @@ class AndroidWidgetsTest {
     }
     private fun openSettings() {
         compose.onNodeWithContentDescription("Меню оболочки").performClick()
-        compose.onNodeWithText("Настройки панелей", substring = false).performClick()
+        compose.onNodeWithText("Настройки панелей", substring = false).performScrollTo().performClick()
         await("overlay-settings")
     }
     private fun choose(configured: Boolean, approveBind: Boolean = true) {
@@ -76,7 +76,7 @@ class AndroidWidgetsTest {
     }
     private fun leftPanel() {
         compose.onNodeWithContentDescription("Меню оболочки").performClick()
-        compose.onNodeWithText("Левая панель", substring = false).performClick()
+        compose.onNodeWithText("Левая панель", substring = false).performScrollTo().performClick()
         await("left-panel")
     }
     private fun waitText(text: String) {

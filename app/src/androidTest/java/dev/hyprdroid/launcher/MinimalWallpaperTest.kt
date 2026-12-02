@@ -84,7 +84,7 @@ class MinimalWallpaperTest {
             menu("Все приложения"); await("app-drawer"); device.pressBack(); gone("app-drawer")
             compose.onNodeWithContentDescription("Меню оболочки").performClick()
             compose.onNodeWithTag("shell-menu-gesture").performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .15f, height / 2f), androidx.compose.ui.geometry.Offset(width * .9f, height / 2f), 400) }
-            gone("shell-menu")
+            gone("shell-settings")
             menu("Рабочий стол и панели"); await("shell-appearance-panel")
             compose.onNodeWithTag("drawer-topbar-SHOWN").performScrollTo().performClick()
             compose.onNodeWithTag("sidebar-topbar").performScrollTo().performClick()

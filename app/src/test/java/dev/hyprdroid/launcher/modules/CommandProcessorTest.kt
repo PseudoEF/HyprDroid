@@ -174,4 +174,11 @@ class CommandProcessorTest {
         assertTrue(text.contains("demo install"))
         assertTrue(text.contains("shell"))
     }
+
+    @Test fun distributedBuildsHideTheSimulatedInstall() {
+        val processor = CommandProcessor(allowDemo = false)
+        assertFalse((processor.execute("help") as CommandResult.Output).text.contains("demo"))
+        assertTrue((processor.execute("demo install") as CommandResult.Output).failed)
+        assertTrue((processor.execute("demo") as CommandResult.Output).failed)
+    }
 }

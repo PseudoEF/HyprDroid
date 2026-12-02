@@ -140,7 +140,7 @@ class UpgradePersistenceTest {
             try {
                 compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Меню оболочки").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-                compose.onNodeWithText("О приложении", substring = false).performClick()
+                compose.onNodeWithText("О приложении", substring = false).performScrollTo().performClick()
                 compose.onNodeWithTag("about-version-name").assertTextEquals(identity.versionName)
                 compose.onNodeWithTag("about-version-code").assertTextEquals(identity.versionCode.toString())
                 compose.onNodeWithTag("about-commit").assertTextEquals(identity.commit)
@@ -150,7 +150,7 @@ class UpgradePersistenceTest {
                 UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
                 compose.onNodeWithTag("about-screen").assertDoesNotExist()
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-                compose.onNodeWithText("Левая панель", substring = false).performClick()
+                compose.onNodeWithText("Левая панель", substring = false).performScrollTo().performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("left-panel").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("sidebar-items").performScrollToIndex(3)
                 assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).wait(

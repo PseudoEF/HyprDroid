@@ -28,7 +28,7 @@ class CleanShellTest {
     private fun gone(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
     private fun settings() {
         compose.onNodeWithContentDescription("Меню оболочки").performClick()
-        compose.onNodeWithText("Рабочий стол и панели").performClick()
+        compose.onNodeWithText("Рабочий стол и панели").performScrollTo().performClick()
         await("shell-appearance-panel")
     }
     private fun applySettings() {
@@ -77,7 +77,7 @@ class CleanShellTest {
             compose.waitForIdle()
             captureShellScreen("v06-clean-hidden-dock")
             compose.onNodeWithContentDescription("Меню оболочки").performClick()
-            compose.onNodeWithText("Все приложения", substring = false).performClick()
+            compose.onNodeWithText("Все приложения", substring = false).performScrollTo().performClick()
             await("app-drawer")
             compose.onNodeWithTag("drawer-dismiss-header").performTouchInput { swipe(center, center + Offset(0f, 300f)) }
             gone("app-drawer")

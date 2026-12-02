@@ -54,7 +54,7 @@ class TilingSurfaceBoundsTest {
     private fun openTiling() {
         compose.onNodeWithContentDescription("Меню оболочки").performClick()
         compose.waitUntil(15_000) { runCatching { compose.onNodeWithText("Оконный тайл").assertIsEnabled() }.isSuccess }
-        compose.onNodeWithText("Оконный тайл").performClick()
+        compose.onNodeWithText("Оконный тайл").performScrollTo().performClick()
         await("tiling-window-tile-1")
         compose.waitForIdle()
     }

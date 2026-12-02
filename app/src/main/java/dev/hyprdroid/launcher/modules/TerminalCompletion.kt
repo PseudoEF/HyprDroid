@@ -43,8 +43,8 @@ internal class TerminalCompletion(input: String) {
     private companion object {
         val commands = listOf(
             "help", "clear", "history", "history clear", "modules", "date", "droidfetch",
-            "demo install", "lua help", "lua run droidfetch", "hypr help", "hypr search",
+            "lua help", "lua run droidfetch", "hypr help", "hypr search",
             "hypr list", "hypr repo list", "hypr repo update", "hypr info", "hypr install", "hypr remove", "hypr update",
-        )
+        ) + if (dev.hyprdroid.launcher.BuildConfig.DISTRIBUTION) emptyList() else listOf("demo install")
     }
 }
