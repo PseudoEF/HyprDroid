@@ -87,6 +87,8 @@ android {
         buildTypes.getByName(fixtureVariant).buildConfigField("boolean", "V2_FIXTURE_LUA", "true")
         sourceSets[fixtureVariant].assets.srcDir("src/v2Fixtures/assets")
     }
+    // Showcase rices from the repository root are test fixtures for the dotfile round trip.
+    sourceSets["androidTest"].assets.srcDir("../rices")
     sourceSets["experimental"].java.srcDir("src/externalLua/java")
     sourceSets["experimental"].aidl.srcDir("src/externalLua/aidl")
     sourceSets["release"].java.srcDir("src/noExternalLua/java")
