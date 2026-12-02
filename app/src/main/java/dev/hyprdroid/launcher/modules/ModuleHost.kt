@@ -49,10 +49,12 @@ internal fun ModuleHost(
     onSelectModule: (String) -> Unit,
     modifier: Modifier = Modifier,
     headerActions: @Composable RowScope.() -> Unit = {},
+    /** Applied to the header row; the tiling surface uses it for long-press drag to swap tiles. */
+    headerModifier: Modifier = Modifier,
 ) {
     val module = registry.find(moduleId)
     Column(modifier.fillMaxSize()) {
-        ModuleHeader(windowId, module, registry, onSelectModule, headerActions)
+        ModuleHeader(windowId, module, registry, onSelectModule, headerActions, headerModifier)
         Box(Modifier.fillMaxWidth().weight(1f)) {
             if (module == null) {
                 ModulePicker(windowId, moduleId, registry, onSelectModule)
@@ -72,10 +74,11 @@ private fun ModuleHeader(
     registry: ModuleRegistry,
     onSelectModule: (String) -> Unit,
     actions: @Composable RowScope.() -> Unit,
+    headerModifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 4.dp),
+        modifier = headerModifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {

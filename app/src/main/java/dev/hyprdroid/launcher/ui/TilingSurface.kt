@@ -37,6 +37,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import dev.hyprdroid.launcher.workspaceengine.Orientation
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import dev.hyprdroid.launcher.modules.LocalTileCommandPort
 import dev.hyprdroid.launcher.modules.TileCommandPort
 import dev.hyprdroid.launcher.packages.DROIDFETCH_SAMPLE_ID
@@ -76,6 +88,8 @@ internal fun TilingSurface(
     onRemovePluginTile: ((WindowId) -> Boolean)? = null,
     onLayoutArea: (LayoutArea) -> Unit = {},
     onResizeSplit: (SplitId, Float) -> Unit = { _, _ -> },
+    onSwapWindows: (WindowId, WindowId) -> Unit = { _, _ -> },
+    onSplitWindow: (WindowId, Orientation, LayoutArea, Float) -> Unit = { _, _, _, _ -> },
 ) {
     val density = LocalDensity.current
     val environment = remember(apps, appsLoading, catalogError, onLaunchApp, onRetryApps) {
@@ -121,6 +135,16 @@ internal fun TilingSurface(
         val currentAddWindowAt by rememberUpdatedState(onAddWindowAt)
         val currentCloseWindow by rememberUpdatedState(onCloseWindow)
         val tokens = Hypr.tokens
+        // Long-press drag on a tile header swaps two tiles; the menu offers the same by tapping.
+        var dragSource by remember { mutableStateOf<WindowId?>(null) }
+        var dragPosition by remember { mutableStateOf(Offset.Zero) }
+        var swapSource by remember(engine) { mutableStateOf<WindowId?>(null) }
+        val placedNow by rememberUpdatedState(placed)
+        fun tileUnder(point: Offset): WindowId? = placedNow.firstOrNull { item ->
+            val r = item.rect
+            point.x >= r.x && point.x < r.x + r.width && point.y >= r.y && point.y < r.y + r.height
+        }?.windowId
+        val dropTarget = dragSource?.let { source -> tileUnder(dragPosition)?.takeIf { it != source } }
         val colors = Hypr.colors
         val tileShape = Hypr.shapes.tile
         val activeBorder = remember(tokens, colors) { BorderStroke(tokens.border.activeDp.dp, tokens.activeBorderBrush(colors)) }
@@ -298,14 +322,22 @@ internal fun TilingSurface(
                 ) {
                     placed.forEach { placedWindow ->
                         key(placedWindow.windowId) {
-                            val isFocused = placedWindow.windowId == focusedId
+                            val id = placedWindow.windowId
+                            val isFocused = id == focusedId
+                            val highlighted = id == dropTarget || (swapSource != null && swapSource != id)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .graphicsLayer { alpha = if (id == dragSource || id == swapSource) .55f else 1f }
                                     .background((if (isFocused) colors.surfaceAlt else colors.surface).copy(alpha = tokens.alpha.tile), tileShape)
-                                    .border(if (isFocused) activeBorder else inactiveBorder, tileShape)
-                                    .testTag("tiling-window-${placedWindow.windowId.value}")
-                                    .clickable { onFocusWindow(placedWindow.windowId) },
+                                    .border(if (isFocused || highlighted) activeBorder else inactiveBorder, tileShape)
+                                    .then(if (id == dropTarget) Modifier.background(colors.accent.copy(alpha = .14f), tileShape) else Modifier)
+                                    .testTag("tiling-window-${id.value}")
+                                    .clickable {
+                                        val source = swapSource
+                                        if (source != null) { swapSource = null; if (source != id) onSwapWindows(source, id) }
+                                        else onFocusWindow(id)
+                                    },
                             ) {
                                 ModuleHost(
                                     windowId = placedWindow.windowId,
@@ -313,7 +345,28 @@ internal fun TilingSurface(
                                     registry = registry,
                                     onSelectModule = { moduleId -> onSelectModule(placedWindow.windowId, moduleId) },
                                     modifier = Modifier.fillMaxSize(),
+                                    headerModifier = Modifier.pointerInput(id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { start ->
+                                                val rect = placedNow.firstOrNull { it.windowId == id }?.rect ?: return@detectDragGesturesAfterLongPress
+                                                dragSource = id; dragPosition = Offset(rect.x + start.x, rect.y + start.y)
+                                            },
+                                            onDrag = { change, delta -> change.consume(); dragPosition += delta },
+                                            onDragEnd = {
+                                                val target = tileUnder(dragPosition)
+                                                if (target != null && target != id) onSwapWindows(id, target)
+                                                dragSource = null
+                                            },
+                                            onDragCancel = { dragSource = null },
+                                        )
+                                    },
                                     headerActions = {
+                                        TileMenu(
+                                            windowId = id,
+                                            canSwap = placed.size > 1,
+                                            onSplit = { orientation -> onSplitWindow(id, orientation, area, density.density) },
+                                            onSwap = { swapSource = id },
+                                        )
                                         if (isFocused) {
                                             Box(
                                                 modifier = Modifier
@@ -356,6 +409,17 @@ internal fun TilingSurface(
 
         }
 
+        swapSource?.let {
+            Surface(color = colors.surface, contentColor = colors.text, shape = Hypr.shapes.panel,
+                border = BorderStroke(tokens.border.activeDp.coerceAtLeast(1).dp, colors.accent),
+                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).testTag("tiling-swap-banner")) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
+                    Text("Коснитесь тайла для обмена", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.TextButton(onClick = { swapSource = null }) { Text("Отмена") }
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -364,6 +428,26 @@ internal fun TilingSurface(
                 .clickable { if (canAddWindow) onAddWindow(area, density.density) },
         ) {
             Icon(Icons.Default.Add, contentDescription = "Добавить окно", tint = Hypr.colors.text)
+        }
+    }
+}
+
+/** Per-tile actions: directed split and swap; the module picker stays on the header title. */
+@Composable
+private fun TileMenu(windowId: WindowId, canSwap: Boolean, onSplit: (Orientation) -> Unit, onSwap: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Box(Modifier.size(32.dp).clip(CircleShape).clickable { open = true }.testTag("tiling-tile-menu-${windowId.value}"),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Действия тайла", tint = Hypr.colors.textMuted, modifier = Modifier.size(16.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Разделить вправо") }, onClick = { open = false; onSplit(Orientation.HORIZONTAL) },
+                modifier = Modifier.testTag("tiling-split-right-${windowId.value}"))
+            DropdownMenuItem(text = { Text("Разделить вниз") }, onClick = { open = false; onSplit(Orientation.VERTICAL) },
+                modifier = Modifier.testTag("tiling-split-down-${windowId.value}"))
+            if (canSwap) DropdownMenuItem(text = { Text("Поменять местами…") }, onClick = { open = false; onSwap() },
+                modifier = Modifier.testTag("tiling-swap-${windowId.value}"))
         }
     }
 }

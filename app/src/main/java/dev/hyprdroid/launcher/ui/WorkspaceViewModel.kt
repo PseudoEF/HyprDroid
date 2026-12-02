@@ -33,6 +33,7 @@ import dev.hyprdroid.launcher.model.WorkspaceSettings
 import dev.hyprdroid.launcher.model.WorkspaceAppearance
 import dev.hyprdroid.launcher.model.WorkspaceMoveConflictException
 import dev.hyprdroid.launcher.workspaceengine.LayoutArea
+import dev.hyprdroid.launcher.workspaceengine.Orientation
 import dev.hyprdroid.launcher.workspaceengine.SplitId
 import dev.hyprdroid.launcher.workspaceengine.WorkspaceEngine
 import dev.hyprdroid.launcher.workspaceengine.WorkspaceWindow
@@ -54,6 +55,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TILING_UNASSIGNED_MODULE_ID = ModuleRegistry.UNASSIGNED
+/** Smallest half a manual split may create, in dp. */
+private const val MIN_SPLIT_DP = 96
 
 internal data class WorkspaceUiState(
     val settings: WorkspaceSettings? = null,
@@ -485,6 +488,35 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
         if (empty) hideTilingSession(workspaceId)
         else publishTiling(workspaceId, engine)
         return true
+    }
+
+    /** Moves content between two tiles; geometry and each window's state stay as they are. */
+    internal fun swapTilingWindows(workspaceId: Int, first: WindowId, second: WindowId) {
+        val engine = engines[workspaceId] ?: return
+        if (!engine.swapWindows(first, second)) return
+        engine.focusWindow(first)
+        save { engineStore.save(workspaceId.toString(), engine) }
+        publishTiling(workspaceId, engine)
+    }
+
+    /**
+     * Splits [target] in the chosen direction with an empty tile. Refused (with a message) when the
+     * tile cannot hold two halves of at least [MIN_SPLIT_DP] or the surface is full.
+     */
+    internal fun splitTilingWindow(workspaceId: Int, target: WindowId, orientation: Orientation, area: LayoutArea, densityScale: Float) {
+        val engine = engines[workspaceId] ?: return
+        val mins = engine.windowsById().mapValues { (_, window) -> tilingWindowMin(window, densityScale) }
+        val rect = engine.calculateLayout(area, mins).firstOrNull { it.windowId == target }?.rect ?: return
+        val extent = if (orientation == Orientation.HORIZONTAL) rect.width else rect.height
+        if (!engine.canAddWindow(area) || extent < 2 * MIN_SPLIT_DP * densityScale) {
+            showMessage("Тайл слишком мал для разделения. Увеличьте его или закройте соседний.")
+            return
+        }
+        val window = WorkspaceWindow(WindowId(UUID.randomUUID().toString()), TILING_UNASSIGNED_MODULE_ID, 0, 0)
+        if (!engine.splitWindow(target, orientation, SplitId(UUID.randomUUID().toString()), window)) return
+        engine.focusWindow(window.windowId)
+        save { engineStore.save(workspaceId.toString(), engine) }
+        publishTiling(workspaceId, engine)
     }
 
     internal fun focusTilingWindow(workspaceId: Int, windowId: WindowId) {

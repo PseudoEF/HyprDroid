@@ -154,6 +154,8 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 closeTilingWindow = { workspaceId, windowId -> model.closeTilingWindow(workspaceId, windowId) },
                 focusTilingWindow = { workspaceId, windowId -> model.focusTilingWindow(workspaceId, windowId) },
                 resizeTilingSplit = { workspaceId, splitId, ratio -> model.resizeTilingSplit(workspaceId, splitId, ratio) },
+                swapTilingWindows = { workspaceId, first, second -> model.swapTilingWindows(workspaceId, first, second) },
+                splitTilingWindow = { workspaceId, target, orientation, area, density -> model.splitTilingWindow(workspaceId, target, orientation, area, density) },
                 selectTilingModule = { workspaceId, windowId, moduleId -> model.setTilingModule(workspaceId, windowId, moduleId) },
             ), onBackdropState = { value, visible -> backdrop = value; desktopVisible = visible }, requestedScreen = requestedScreen, onRouteConsumed = onRouteConsumed,
                 themeDraft = themeDraft, onThemeDraft = { themeDraft = it },
@@ -206,6 +208,8 @@ internal data class ShellActions(
     internal val closeTilingWindow: (Int, WindowId) -> Unit,
     internal val focusTilingWindow: (Int, WindowId) -> Unit,
     internal val resizeTilingSplit: (Int, SplitId, Float) -> Unit,
+    internal val swapTilingWindows: (Int, WindowId, WindowId) -> Unit = { _, _, _ -> },
+    internal val splitTilingWindow: (Int, WindowId, dev.hyprdroid.launcher.workspaceengine.Orientation, dev.hyprdroid.launcher.workspaceengine.LayoutArea, Float) -> Unit = { _, _, _, _, _ -> },
     internal val selectTilingModule: (Int, WindowId, String) -> Unit,
 )
 
@@ -436,6 +440,8 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
                         onRemovePluginTile = { id -> actions.removePluginTile(page, id) },
                         onLayoutArea = { area -> actions.reflowTiling(page, area) },
                         onResizeSplit = { splitId, ratio -> actions.resizeTilingSplit(page, splitId, ratio) },
+                        onSwapWindows = { first, second -> actions.swapTilingWindows(page, first, second) },
+                        onSplitWindow = { target, orientation, area, density -> actions.splitTilingWindow(page, target, orientation, area, density) },
                     )
                 }
             }

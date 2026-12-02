@@ -244,6 +244,28 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
         return true
     }
 
+    /**
+     * Exchanges the positions of two windows. Windows keep their IDs, modules and tile state;
+     * split ratios, minimum sizes and focus stay attached to the tree, so only content moves.
+     */
+    fun swapWindows(first: WindowId, second: WindowId): Boolean {
+        if (first == second) return false
+        val a = locate(root, null, null, false, first) ?: return false
+        val b = locate(root, null, null, false, second) ?: return false
+        fun place(location: Location, windowId: WindowId) {
+            val leaf = LeafNode(windowId)
+            val parent = location.parent as? SplitNode
+            when {
+                parent == null -> root = leaf
+                location.isFirst -> parent.first = leaf
+                else -> parent.second = leaf
+            }
+        }
+        place(a, second)
+        place(b, first)
+        return true
+    }
+
     fun resizeSplit(splitId: SplitId, ratio: Float): Boolean {
         val split = findSplit(root, splitId) ?: return false
         if (ratio.isNaN() || ratio.isInfinite() || ratio < MIN_RATIO || ratio > MAX_RATIO) return false
