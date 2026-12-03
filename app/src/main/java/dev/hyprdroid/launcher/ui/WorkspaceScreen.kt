@@ -108,7 +108,8 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
     ShellTheme(themeDraft ?: state.shell?.theme?.tokens ?: HyprPresets.LEGACY_DEFAULT) {
         Box(Modifier.fillMaxSize()) {
             WallpaperLayer(if (themeWallpaper) null else state.shell?.wallpaperUri, backdrop.wallpaperScale, backdrop.wallpaperMotion, desktopVisible,
-                themeStyle = if (themeWallpaper) Hypr.tokens.wallpaper.style else null) { model.showMessage("Изображение недоступно. Показаны системные обои; выберите другой фон через меню.") }
+                themeStyle = if (themeWallpaper) Hypr.tokens.wallpaper.style else null,
+                themeAnimated = Hypr.tokens.wallpaper.animated, themeFps = Hypr.tokens.wallpaper.fps) { model.showMessage("Изображение недоступно. Показаны системные обои; выберите другой фон через меню.") }
             ShellHome(state, ShellActions(
                 launch = model::launch, pin = model::setPinned, favorite = model::setFavorite, dockPlaceBefore = model::placeFavoriteBefore,
                 selectWorkspace = model::selectWorkspace, gridLayout = model::setGridLayout,

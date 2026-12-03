@@ -59,6 +59,11 @@ accent = "#FF5C8A"         # остальные цвета берутся из b
 [theme.gaps]
 inner = 12
 
+[theme.wallpaper]
+style = "rain"             # rain | glow | grid | stars | solid
+animated = false           # по умолчанию статично: анимация расходует батарею
+fps = 12                   # 1–30, если animated = true
+
 [[workspace]]
 name = "term"               # необязательно, до 24 символов; пространств до 9
 apps = ["com.termux/.app.TermuxActivity"]

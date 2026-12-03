@@ -26,7 +26,7 @@ data class HyprTokens(
         id = id.takeIf { HyprLimits.ID.matches(it) } ?: throw IllegalArgumentException("Invalid theme id"),
         palette = palette.validated(), alpha = alpha.validated(), border = border.validated(),
         shape = shape.validated(), space = space.validated(), type = type.validated(),
-        motion = motion.validated(), terminal = terminal.validated(),
+        motion = motion.validated(), terminal = terminal.validated(), wallpaper = wallpaper.validated(),
     )
 
     /** Main readability pair; the appearance editor warns below [HyprLimits.MIN_TEXT_CONTRAST]. */
@@ -94,7 +94,14 @@ enum class IconTint { TEXT, ACCENT }
 /** Original procedural wallpaper drawn from the palette; shown only when the user picks "theme wallpaper". */
 enum class WallpaperStyle { NONE, SOLID, GLOW, GRID, RAIN, STARS }
 
-data class HyprWallpaper(val style: WallpaperStyle = WallpaperStyle.STARS)
+/**
+ * Theme wallpaper. Static by default: animation redraws the whole screen and costs battery, so it is
+ * opt-in with a user-chosen frame rate (VF-7 measurements).
+ */
+data class HyprWallpaper(val style: WallpaperStyle = WallpaperStyle.STARS, val animated: Boolean = false, val fps: Int = DEFAULT_FPS) {
+    fun validated() = copy(fps = fps.coerceIn(MIN_FPS, MAX_FPS))
+    companion object { const val DEFAULT_FPS = 12; const val MIN_FPS = 1; const val MAX_FPS = 30 }
+}
 
 data class HyprIcons(val shape: IconShape = IconShape.SYSTEM, val style: IconStyle = IconStyle.ORIGINAL, val tint: IconTint = IconTint.TEXT)
 

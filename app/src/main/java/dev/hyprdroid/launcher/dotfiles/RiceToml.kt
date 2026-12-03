@@ -146,7 +146,9 @@ internal object RiceToml {
         t.getOrCreateTable(listOf("icons")).apply {
             set(listOf("shape"), tokens.icons.shape.toml()); set(listOf("style"), tokens.icons.style.toml()); set(listOf("tint"), tokens.icons.tint.toml())
         }
-        t.getOrCreateTable(listOf("wallpaper")).set(listOf("style"), tokens.wallpaper.style.toml())
+        t.getOrCreateTable(listOf("wallpaper")).apply {
+            set(listOf("style"), tokens.wallpaper.style.toml()); set(listOf("animated"), tokens.wallpaper.animated); set(listOf("fps"), tokens.wallpaper.fps.toLong())
+        }
     }
 
     private fun Float.d(): Double = (this * 1000).toInt() / 1000.0
@@ -274,7 +276,10 @@ internal object RiceToml {
         val icons = section("icons", setOf("shape", "style", "tint"), base.icons) { a ->
             HyprIcons(r.enum(a, "shape", "theme.icons", base.icons.shape), r.enum(a, "style", "theme.icons", base.icons.style), r.enum(a, "tint", "theme.icons", base.icons.tint))
         }
-        val wallpaperStyle = section("wallpaper", setOf("style"), base.wallpaper) { a -> HyprWallpaper(r.enum(a, "style", "theme.wallpaper", base.wallpaper.style)) }
+        val wallpaperStyle = section("wallpaper", setOf("style", "animated", "fps"), base.wallpaper) { a ->
+            HyprWallpaper(r.enum(a, "style", "theme.wallpaper", base.wallpaper.style), r.bool(a, "animated", "theme.wallpaper") ?: base.wallpaper.animated,
+                r.int(a, "fps", "theme.wallpaper") ?: base.wallpaper.fps)
+        }
         val tokens = HyprTokens(base.id, palette, alpha, border, shape, space, type, motion, terminal, icons, wallpaperStyle).validated()
         if (tokens.textContrast < dev.hyprdroid.launcher.ui.theme.HyprLimits.MIN_TEXT_CONTRAST)
             r.warn("theme: низкий контраст текста (%.1f:1).".format(tokens.textContrast))

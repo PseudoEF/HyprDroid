@@ -44,7 +44,7 @@ private data class WallpaperContent(val bitmap: Bitmap? = null, val animated: Dr
 
 @Composable
 fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, motion: Boolean = true,
-    desktopVisible: Boolean = true, themeStyle: WallpaperStyle? = null, onFailure: () -> Unit) {
+    desktopVisible: Boolean = true, themeStyle: WallpaperStyle? = null, themeAnimated: Boolean = false, themeFps: Int = 12, onFailure: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val failure by rememberUpdatedState(onFailure)
     val content by produceState<WallpaperContent?>(null, uri) {
@@ -90,7 +90,7 @@ fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, mo
         if (playing) { animated?.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE; animated?.start() } else animated?.stop()
         onDispose { animated?.stop() }
     }
-    if (themeStyle != null) ProceduralWallpaper(themeStyle, animate = allowedInWindow)
+    if (themeStyle != null) ProceduralWallpaper(themeStyle, animate = themeAnimated && allowedInWindow, fps = themeFps)
     content?.bitmap?.let { Image(it.asImageBitmap(), null, contentScale = when (scale) {
         WallpaperScale.CROP -> ContentScale.Crop; WallpaperScale.FIT -> ContentScale.Fit; WallpaperScale.STRETCH -> ContentScale.FillBounds
     }, modifier = Modifier.fillMaxSize().testTag("static-wallpaper")) }

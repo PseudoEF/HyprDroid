@@ -33,8 +33,6 @@ internal fun particles(count: Int, seed: Long): List<Particle> {
     return List(count) { Particle(next(), next(), .4f + next() * .6f, next() * 2f * PI.toFloat(), next()) }
 }
 
-/** Frame interval of animated theme wallpapers: about 20 fps, enough for slow ambient motion. */
-internal const val WALLPAPER_FRAME_MS = 50L
 
 /**
  * Original HyprDroid wallpapers drawn from theme colours. They animate only while [animate] is true
@@ -42,14 +40,14 @@ internal const val WALLPAPER_FRAME_MS = 50L
  * the last frame stays still and no work is scheduled.
  */
 @Composable
-internal fun ProceduralWallpaper(style: WallpaperStyle, animate: Boolean) {
+internal fun ProceduralWallpaper(style: WallpaperStyle, animate: Boolean, fps: Int = 12) {
     val colors = Hypr.colors
     var seconds by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(animate, style) {
+    LaunchedEffect(animate, style, fps) {
         if (!animate) return@LaunchedEffect
         while (true) {
             seconds = (SystemClock.uptimeMillis() % 3_600_000L) / 1000f
-            delay(WALLPAPER_FRAME_MS)
+            delay(1000L / fps.coerceIn(1, 30))
         }
     }
     val rain = remember { particles(90, 7L) }

@@ -75,4 +75,15 @@ class ThemeIconsAndWallpaperTest {
         assertTrue(a.all { it.x in 0f..1f && it.y in 0f..1f && it.size in 0f..1f && it.speed in .4f..1f })
         assertEquals(dev.hyprdroid.launcher.ui.theme.WallpaperStyle.RAIN, HyprPresets.MONOLITH.wallpaper.style)
     }
+
+    @Test fun themeWallpapersAreStaticByDefaultAndFpsIsBounded() {
+        assertTrue(HyprPresets.ALL.none { it.wallpaper.animated })
+        val tokens = dev.hyprdroid.launcher.data.ThemeCodec.decode("""{"version":1,"base":"velvet","wallpaper":{"animated":true,"fps":99}}""")
+        assertTrue(tokens.wallpaper.animated)
+        assertEquals(30, tokens.wallpaper.fps)
+        assertEquals(1, dev.hyprdroid.launcher.ui.theme.HyprWallpaper(fps = 0).validated().fps)
+        val rice = dev.hyprdroid.launcher.dotfiles.RiceToml.read("schema = 1\n[meta]\nname = \"A\"\n[theme.wallpaper]\nanimated = true\nfps = 8\n").rice!!
+        assertEquals(8, rice.theme.wallpaper.fps)
+        assertEquals(rice, dev.hyprdroid.launcher.dotfiles.RiceToml.read(dev.hyprdroid.launcher.dotfiles.RiceToml.write(rice)).rice)
+    }
 }

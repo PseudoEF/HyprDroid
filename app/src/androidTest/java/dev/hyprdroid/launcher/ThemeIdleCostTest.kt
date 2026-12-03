@@ -36,11 +36,14 @@ class ThemeIdleCostTest {
             WorkspaceEngineStore(context).apply { save("0", WorkspaceEngine(), open = false) }
         }
         val rows = mutableListOf("style\tcpu_ms_per_min\tpss_kib")
-        val cases = listOf<WallpaperStyle?>(null) + WallpaperStyle.entries.filter { it != WallpaperStyle.NONE }
+        // (style, fps): fps 0 means a static theme wallpaper (the default); null style is the system wallpaper.
+        val cases = listOf<Pair<WallpaperStyle?, Int>>(null to 0, WallpaperStyle.RAIN to 0, WallpaperStyle.RAIN to 12, WallpaperStyle.RAIN to 30,
+            WallpaperStyle.GLOW to 12, WallpaperStyle.GRID to 12, WallpaperStyle.STARS to 12)
         try {
-            for (style in cases) {
+            for ((style, fps) in cases) {
                 runBlocking {
-                    shell.setTheme(HyprPresets.MONOLITH.copy(wallpaper = HyprWallpaper(style ?: WallpaperStyle.SOLID)), useThemeWallpaper = style != null)
+                    val wallpaper = HyprWallpaper(style ?: WallpaperStyle.SOLID, animated = fps > 0, fps = fps.coerceAtLeast(1))
+                    shell.setTheme(HyprPresets.MONOLITH.copy(wallpaper = wallpaper), useThemeWallpaper = style != null)
                 }
                 ActivityScenario.launch(MainActivity::class.java).use {
                     SystemClock.sleep(4_000) // first frames, catalogue and icon rendering settle
@@ -49,7 +52,7 @@ class ThemeIdleCostTest {
                     SystemClock.sleep(15_000)
                     val cpu = Process.getElapsedCpuTime() - cpuStart
                     val wall = SystemClock.elapsedRealtime() - wallStart
-                    rows += "${style?.name ?: "SYSTEM_WALLPAPER"}\t${cpu * 60_000 / wall}\t${Debug.getPss()}"
+                    rows += "${style?.name ?: "SYSTEM_WALLPAPER"}${if (fps > 0) "@${fps}fps" else " static"}\t${cpu * 60_000 / wall}\t${Debug.getPss()}"
                 }
             }
         } finally {

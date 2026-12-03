@@ -30,6 +30,7 @@ import dev.hyprdroid.launcher.ui.theme.IconShape
 import dev.hyprdroid.launcher.ui.theme.IconStyle
 import dev.hyprdroid.launcher.ui.theme.IconTint
 import dev.hyprdroid.launcher.ui.theme.WallpaperStyle
+import dev.hyprdroid.launcher.ui.theme.HyprWallpaper
 import dev.hyprdroid.launcher.ui.theme.WorkspaceTransition
 import dev.hyprdroid.launcher.ui.theme.contrastRatio
 import dev.hyprdroid.launcher.ui.theme.rgb
@@ -167,7 +168,15 @@ internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: 
                             modifier = Modifier.padding(end = 8.dp).testTag("theme-wallpaper-${style.name}"))
                     }
                 }
-                Text("Анимация идёт только на видимом рабочем столе и останавливается в энергосбережении, как у GIF. Ваши изображения сохраняются.",
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(draft.wallpaper.animated, { onChange(draft.copy(wallpaper = draft.wallpaper.copy(animated = it))) }, enabled = editable,
+                        modifier = Modifier.testTag("theme-wallpaper-animated"))
+                    Text("Анимировать обои темы", modifier = Modifier.padding(start = 12.dp))
+                }
+                if (draft.wallpaper.animated) IntSlider("Кадров в секунду", draft.wallpaper.fps, HyprWallpaper.MIN_FPS..HyprWallpaper.MAX_FPS, editable, "theme-wallpaper-fps") {
+                    onChange(draft.copy(wallpaper = draft.wallpaper.copy(fps = it)))
+                }
+                Text("Анимация перерисовывает весь экран и расходует батарею: чем меньше кадров, тем экономнее. Идёт только на видимом рабочем столе и останавливается в энергосбережении. Ваши изображения сохраняются.",
                     style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
 
                 Section("Переход между пространствами")
