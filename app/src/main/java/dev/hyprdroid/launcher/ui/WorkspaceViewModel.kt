@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.modules.ExternalV2TileModule
+
+import dev.hyprdroid.launcher.packages.AndroidPackages
+
 import dev.hyprdroid.launcher.R
 
 import android.app.Application
@@ -172,7 +176,12 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
 
     // ---------------------------------------------------------------- dotfiles (ADR 0004)
 
-    private fun availableModules(): Set<String> = BuiltInModules.registry.modules.map { it.id }.toSet() + ModuleRegistry.UNASSIGNED
+    /** Built-in modules plus Lua packages that are actually installed; others are reported as missing. */
+    private fun availableModules(): Set<String> {
+        val installed = runCatching { AndroidPackages.manager(getApplication()).installed().map { it.id }.toSet() }.getOrDefault(emptySet())
+        return BuiltInModules.registry.modules.filter { it !is ExternalV2TileModule || it.id in installed }.map { it.id }.toSet() +
+            ModuleRegistry.UNASSIGNED
+    }
 
     fun refreshDotfileBackup() {
         viewModelScope.launch { mutableState.update { it.copy(dotfileBackup = withContext(Dispatchers.IO) { dotfiles.hasBackup() }) } }

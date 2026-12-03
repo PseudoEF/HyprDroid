@@ -41,8 +41,8 @@ class TilingActionsTest {
             workspace.selectWorkspace(0)
             ShellRepository(context).setPresentation(ShellPresentation(desktopMode = DesktopMode.CLEAN))
             val engine = WorkspaceEngine()
-            engine.addFirstWindow(WorkspaceWindow(WindowId("top"), "hyprdroid.clock"))
-            engine.splitWindow(WindowId("top"), Orientation.VERTICAL, SplitId("s"), WorkspaceWindow(WindowId("bottom"), "hyprdroid.system"))
+            engine.addFirstWindow(WorkspaceWindow(WindowId("top"), "hyprdroid.apps"))
+            engine.splitWindow(WindowId("top"), Orientation.VERTICAL, SplitId("s"), WorkspaceWindow(WindowId("bottom"), "hyprdroid.command"))
             store.save("0", engine, open = true)
         }
         val scenario = ActivityScenario.launch(MainActivity::class.java)

@@ -57,9 +57,12 @@ class DroidFetchTest {
     }
 
     @Test
-    fun helpIncludesDroidFetch() {
-        val result = CommandProcessor().execute("help")
-        assertTrue(result is CommandResult.Output)
-        assertTrue((result as CommandResult.Output).text.contains("droidfetch"))
+    fun helpIncludesDroidFetchOnlyWhenTheExtraIsWired() {
+        val withExtra = CommandProcessor(droidfetch = { "" }).execute("help") as CommandResult.Output
+        assertTrue(withExtra.text.contains("droidfetch"))
+        // Public builds are a clean base: no DroidFetch provider, no command and no help line.
+        val clean = CommandProcessor()
+        assertFalse((clean.execute("help") as CommandResult.Output).text.contains("droidfetch"))
+        assertTrue((clean.execute("droidfetch") as CommandResult.Output).text.contains("help"))
     }
 }

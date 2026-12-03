@@ -71,7 +71,7 @@ apps = ["com.termux/.app.TermuxActivity"]
 [workspace.tiling.layout]
 split = "vertical"
 ratio = 0.5
-first = { module = "hyprdroid.clock" }
+first = { module = "clock-tile" }
 second = { module = "hyprdroid.command" }
 ```
 

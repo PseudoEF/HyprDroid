@@ -38,7 +38,9 @@ class CommandProcessorTest {
         assertTrue(text.contains("clear"))
         assertTrue(text.contains("modules"))
         assertTrue(text.contains("date"))
-        assertTrue(text.contains("droidfetch"))
+        assertFalse("DroidFetch is a developer extra", text.contains("droidfetch"))
+        assertFalse("lua v1 commands are a developer extra", text.contains("lua help"))
+        assertTrue(text.contains("hypr help"))
         assertTrue(text.contains("demo install"))
         assertFalse(text.contains("root"))
     }

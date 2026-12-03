@@ -2,6 +2,7 @@ package dev.hyprdroid.launcher.modules
 
 import dev.hyprdroid.launcher.ui.tr
 
+import dev.hyprdroid.launcher.BuildConfig
 import dev.hyprdroid.launcher.R
 
 import dev.hyprdroid.launcher.ui.theme.rgb
@@ -107,11 +108,11 @@ internal object CommandPanelModule : TileModule {
         val processor = remember(registry, context, tilePort, extension) {
             CommandProcessor(
                 modules = { registry?.modules?.map { ModuleSummary(it.id, it.title) }.orEmpty() },
-                droidfetch = { DroidFetchFormatter.format(DroidFetchSystem.read(context)) },
+                droidfetch = if (BuildConfig.BUILTIN_EXTRAS) ({ DroidFetchFormatter.format(DroidFetchSystem.read(context)) }) else null,
                 history = history,
                 extension = extension,
                 tileCommands = tilePort?.let { port ->
-                    TileCommands(port, authorizeExternal = { id ->
+                    TileCommands(port, allowSample = BuildConfig.BUILTIN_EXTRAS, authorizeExternal = { id ->
                         val manager = AndroidPackages.manager(context)
                         if (id == dev.hyprdroid.launcher.packages.HELLO_TILE_ID) manager.verifiedHelloTile()
                         else manager.verifiedV2Tile(id)
@@ -122,10 +123,10 @@ internal object CommandPanelModule : TileModule {
                 packageCommands = PackageCommands(migrateState = { id ->
                     dev.hyprdroid.launcher.data.WorkspaceEngineStore(context).migrateFixtureState(id)
                 }) { AndroidPackages.manager(context) },
-                luaPluginCommands = LuaPluginCommands(
+                luaPluginCommands = if (BuildConfig.BUILTIN_EXTRAS) LuaPluginCommands(
                     runPlugin = { AndroidLuaPlugins.run(context, it) },
                     showWindow = { pluginWindow = it },
-                ),
+                ) else null,
             )
         }
         val listState = rememberLazyListState()

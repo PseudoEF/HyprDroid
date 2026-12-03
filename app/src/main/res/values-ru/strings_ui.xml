@@ -422,7 +422,7 @@
     <string name="ui_fmt_pin_to">Закрепить в «%1$s»</string>
     <string name="ui_fmt_workspaces_hint">Добавить, переименовать, переставить и удалить (до %1$d)</string>
     <string name="ui_fmt_edit_hint">Добавить, убрать и перетащить приложения «%1$s»</string>
-    <string name="ui_fmt_tiling_hint">Тайловая поверхность в «%1$s»: часы, монитор, приложения, терминал</string>
+    <string name="ui_fmt_tiling_hint">Тайловая поверхность в «%1$s»: приложения, терминал и установленные модули</string>
     <string name="mod_apps">Приложения</string>
     <string name="mod_search_and_launch">Поиск и запуск</string>
     <string name="mod_catalog_unavailable">Каталог недоступен</string>

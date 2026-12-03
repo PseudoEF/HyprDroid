@@ -17,12 +17,12 @@
 
 ## What it does
 
-- **Tiling home screen.** Split the desktop into tiles — clock, system monitor, app launcher, terminal, DroidFetch. Resize with two fingers, swap tiles by long-pressing a header and dragging, split right or down from the tile menu. Gaps and focus borders follow your theme.
+- **Tiling home screen.** Split the desktop into tiles — app launcher, terminal and modules installed from the signed GitHub catalog (clock, battery). Resize with two fingers, swap tiles by long-pressing a header and dragging, split right or down from the tile menu. Gaps and focus borders follow your theme.
 - **Named workspaces.** 1–9 workspaces with their own apps and tile layouts. Swipe between them, add with `+`, long-press a workspace to rename, move or delete it. Slide, fade or instant transitions.
 - **Deep theming without code.** Palette, accent, corner radii, gaps, border width and gradient, tile opacity, fonts (system or bundled JetBrains Mono), themed icons (shape and monochrome style) and original procedural wallpapers — with live preview and one-step undo.
 - **Dotfiles.** Export your whole setup to a human-readable `hyprdroid.toml`, keep it in Git, share it. Importing shows a preview and a report (missing apps, modules), applies atomically per store and can be undone. Files are data only: nothing is ever executed or installed. → [Dotfiles guide](docs/user/DOTFILES.md)
 - **Panels and quick settings.** Left and right side panels with clock, battery, Android widgets, app shortcuts and quick-setting tiles; optional panels over other apps; a pull-down shade.
-- **Built-in terminal.** Safe shell-like commands (`help`, `droidfetch`, `hypr search`, `hypr install`, `hypr tile add` …) — not a Linux shell, and it never runs arbitrary programs.
+- **Built-in terminal.** Safe shell-like commands (`help`, `hypr search`, `hypr install clock-tile`, `hypr tile add` …) — not a Linux shell, and it never runs arbitrary programs.
 - **Signed modules.** `.hyp` tile packages with Ed25519 signatures and SHA-256 checks, rendered through a sandboxed, isolated-process Lua runtime. → [SDK](https://github.com/PseudoEF/HyprDroid-SDK), [official packages](https://github.com/PseudoEF/HyprDroid-Packages)
 
 ## Try a rice in 30 seconds

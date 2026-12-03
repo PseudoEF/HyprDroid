@@ -43,8 +43,8 @@ class ThemeShowcaseTest {
         apps.forEach { shell.setFavorite(it, true) }
         val clock = WindowId("showcase-clock"); val system = WindowId("showcase-system"); val terminal = WindowId("showcase-terminal")
         val engine = WorkspaceEngine()
-        engine.addFirstWindow(WorkspaceWindow(clock, "hyprdroid.clock"))
-        engine.splitWindow(clock, Orientation.VERTICAL, SplitId("showcase-rows"), WorkspaceWindow(system, "hyprdroid.system"))
+        engine.addFirstWindow(WorkspaceWindow(clock, "hyprdroid.apps"))
+        engine.splitWindow(clock, Orientation.VERTICAL, SplitId("showcase-rows"), WorkspaceWindow(system, "hyprdroid.command"))
         engine.splitWindow(system, Orientation.HORIZONTAL, SplitId("showcase-cols"), WorkspaceWindow(terminal, "hyprdroid.command"))
         engine.focusWindow(terminal)
         val store = WorkspaceEngineStore(context)
@@ -62,7 +62,7 @@ class ThemeShowcaseTest {
                 try {
                     compose.waitUntil(15_000) { compose.onAllNodesWithTag("tiling-window-showcase-terminal").fetchSemanticsNodes().isNotEmpty() }
                     compose.waitForIdle()
-                    Thread.sleep(1_500) // first values of the clock/system monitor and themed icons
+                    Thread.sleep(1_500) // first app catalogue frame and themed icons
                     captureShellScreen("vf-showcase-${preset.id}")
                     assertTrue(runBlocking { shell.settings.first().theme.tokens == preset })
                 } finally { scenario.close() }

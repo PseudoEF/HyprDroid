@@ -25,6 +25,8 @@ internal val LocalTileCommandPort = staticCompositionLocalOf<TileCommandPort?> {
 
 internal class TileCommands(
     private val port: TileCommandPort,
+    /** The bundled DroidFetch Lua v1 sample tile is a developer extra. */
+    private val allowSample: Boolean = true,
     private val authorizeExternal: (String) -> Unit = {},
     private val authorize: () -> Unit,
 ) {
@@ -39,7 +41,7 @@ internal class TileCommands(
         return when (args[0]) {
             "add" -> {
                 val external = allowsExternalTile(id)
-                if (id != DROIDFETCH_SAMPLE_ID && !external) {
+                if ((id != DROIDFETCH_SAMPLE_ID || !allowSample) && !external) {
                     return CommandResult.Output(tr(R.string.msg_the_package_is_not_allowed_to_run_in_a_t), failed = true)
                 }
                 CommandResult.Stream(listOf(CommandEvent.Operation {

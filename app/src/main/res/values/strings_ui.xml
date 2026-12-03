@@ -422,7 +422,7 @@
     <string name="ui_fmt_pin_to">Pin to “%1$s”</string>
     <string name="ui_fmt_workspaces_hint">Add, rename, reorder and delete (up to %1$d)</string>
     <string name="ui_fmt_edit_hint">Add, remove and drag apps of “%1$s”</string>
-    <string name="ui_fmt_tiling_hint">Tiling surface in “%1$s”: clock, monitor, apps, terminal</string>
+    <string name="ui_fmt_tiling_hint">Tiling surface in “%1$s”: apps, terminal and installed modules</string>
     <string name="mod_apps">Apps</string>
     <string name="mod_search_and_launch">Search and launch</string>
     <string name="mod_catalog_unavailable">Catalog unavailable</string>

@@ -36,7 +36,7 @@ open = true
 [workspace.tiling.layout]
 split = "vertical"
 ratio = 0.55
-first = { module = "hyprdroid.clock" }
+first = { module = "clock-tile" }
 second = { module = "hyprdroid.command" }
 
 [[workspace]]

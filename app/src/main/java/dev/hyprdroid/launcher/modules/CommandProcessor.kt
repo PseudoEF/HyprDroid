@@ -32,7 +32,8 @@ internal val LocalTerminalExtension = staticCompositionLocalOf<((List<String>) -
 internal class CommandProcessor(
     private val modules: () -> List<ModuleSummary> = { emptyList() },
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
-    private val droidfetch: () -> String = { "DroidFetch unavailable" },
+    /** Developer extra; null in public builds, where `droidfetch` is an unknown command. */
+    private val droidfetch: (() -> String)? = null,
     private val packageCommands: PackageCommands? = null,
     private val luaPluginCommands: LuaPluginCommands? = null,
     private val history: TerminalHistory? = null,
@@ -88,13 +89,13 @@ internal class CommandProcessor(
                     tr(R.string.msg_history_clear_show_or_clear_command_hist),
                     tr(R.string.msg_modules_list_modules),
                     tr(R.string.msg_date_current_date_and_time),
-                    tr(R.string.msg_droidfetch_ascii_device_info),
-                ).let { if (allowDemo) it + tr(R.string.msg_demo_install_simulated_streaming_install) else it }.plus(listOf(
-                    tr(R.string.msg_hypr_help_package_manager),
-                    tr(R.string.msg_lua_help_built_in_lua_modules),
-                )).joinToString("\n"),
+                ).let { if (droidfetch != null) it + tr(R.string.msg_droidfetch_ascii_device_info) else it }
+                    .let { if (allowDemo) it + tr(R.string.msg_demo_install_simulated_streaming_install) else it }
+                    .plus(tr(R.string.msg_hypr_help_package_manager))
+                    .let { if (luaPluginCommands != null) it + tr(R.string.msg_lua_help_built_in_lua_modules) else it }
+                    .joinToString("\n"),
             )
-            "droidfetch" -> CommandResult.Output(droidfetch())
+            "droidfetch" -> droidfetch?.let { CommandResult.Output(it()) } ?: unknown(raw)
             "clear" -> CommandResult.Clear
             "modules" -> {
                 val items = modules()

@@ -40,6 +40,9 @@ android {
         buildConfigField("boolean", "EXTERNAL_LUA", "false")
         buildConfigField("boolean", "V2_FIXTURE_LUA", "false")
         buildConfigField("boolean", "V2_OFFICIAL_LUA", "false")
+        // Public builds ship a clean base: only Apps and Commands. Kotlin extras (clock, system
+        // monitor, DroidFetch and the bundled Lua v1 sample) stay in developer/experimental builds.
+        buildConfigField("boolean", "BUILTIN_EXTRAS", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // UI tests read Russian labels; the listener sets the app language before the run.
         testInstrumentationRunnerArguments["listener"] = "dev.hyprdroid.launcher.RussianLocaleListener"
@@ -72,6 +75,7 @@ android {
             matchingFallbacks += "debug"
             signingConfig = developerSigning
             buildConfigField("boolean", "DISTRIBUTION", "false")
+            buildConfigField("boolean", "BUILTIN_EXTRAS", "true")
         }
         create("experimental") {
             initWith(getByName("debug"))
@@ -80,6 +84,7 @@ android {
             ndk.abiFilters += listOf("arm64-v8a", "x86_64")
             buildConfigField("boolean", "DISTRIBUTION", "false")
             buildConfigField("boolean", "EXTERNAL_LUA", "true")
+            buildConfigField("boolean", "BUILTIN_EXTRAS", "true")
         }
     }
     require(!v2OfficialLua || externalLuaOnMain && !v2FixtureLua && !testExperimental)

@@ -47,7 +47,9 @@ class DotfileRoundTripTest {
         val apps = LauncherCatalog(context).load().map { it.componentId }
         val plan = planRice(read.rice!!.copy(desktop = read.rice!!.desktop.copy(wallpaperMotion = false)), read.warnings, apps,
             BuiltInModules.registry.modules.map { it.id }.toSet())
-        assertTrue("built-in modules only: ${plan.report.missingModules}", plan.report.missingModules.isEmpty())
+        // Clean base: the rice's clock and battery tiles are GitHub packages, not installed here.
+        // They stay in the layout and the preview lists them with an install hint.
+        assertEquals(listOf("battery-tile", "clock-tile"), plan.report.missingModules)
         runBlocking { service.apply(plan) }
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
