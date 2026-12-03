@@ -26,7 +26,10 @@ elif [ "${HYPRDROID_UI_SUITE:-all}" = perf ]; then
 elif [ "${HYPRDROID_UI_SUITE:-all}" = quicksettings ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.QuickSettingsUiTest,dev.hyprdroid.launcher.QuickSettingsStateTest,dev.hyprdroid.launcher.OverlaySidebarTest --no-daemon --stacktrace
 else
-  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.notClass=dev.hyprdroid.launcher.ThemeIdleCostTest,dev.hyprdroid.launcher.UpgradePersistenceTest,dev.hyprdroid.launcher.WidgetProcessRestoreTest --no-daemon --stacktrace || ui_status=$?
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.notClass=dev.hyprdroid.launcher.ThemeIdleCostTest,dev.hyprdroid.launcher.UpgradePersistenceTest,dev.hyprdroid.launcher.WidgetProcessRestoreTest,dev.hyprdroid.launcher.LocalizationTest --no-daemon --stacktrace || ui_status=$?
+  # LocalizationTest flips the process-wide app language; run it in its own instrumentation
+  # process so the expectations other tests compute in-process keep a consistent locale.
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.LocalizationTest --no-daemon --stacktrace || ui_status=$?
 fi
 # A separate pair of instrumentation invocations proves restoration after a real process death.
 # Shell binding permission is limited to this isolated emulator fixture, never product code.
