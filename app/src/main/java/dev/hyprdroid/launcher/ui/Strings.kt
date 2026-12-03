@@ -30,7 +30,8 @@ object HyprStrings {
     }
 
     private fun currentLocales(context: Context): LocaleList {
-        if (Build.VERSION.SDK_INT >= 33) {
+        // Isolated processes may not reach system services; fall back to the configuration.
+        if (Build.VERSION.SDK_INT >= 33) runCatching {
             val manager = context.getSystemService(LocaleManager::class.java)
             val app = manager?.applicationLocales
             if (app != null && !app.isEmpty) return app
