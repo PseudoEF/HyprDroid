@@ -71,7 +71,12 @@ class EditorSidebarTest {
             compose.onNodeWithText("Редактировать", substring = false).performClick()
             compose.onNodeWithText("Добавить ярлык").performClick()
             for (app in apps.take(2)) compose.onNodeWithTag("sidebar-choice-app:${app.componentId}").performScrollTo().performClick()
-            compose.waitUntil(5_000) { runBlocking { shell.settings.first().sidebar.size == 2 } }
+            try {
+                compose.waitUntil(5_000) { runBlocking { shell.settings.first().sidebar.size == 2 } }
+            } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+                throw AssertionError("Two picked shortcuts must be stored; picked ${apps.take(2).map { it.componentId }}, " +
+                    "stored ${runBlocking { shell.settings.first().sidebar.map { it.id } }}", e)
+            }
             compose.onNodeWithText("К панели").performClick()
             val second = "app:${apps[1].componentId}"
             compose.onNodeWithTag("sidebar-item-$second").performClick()
