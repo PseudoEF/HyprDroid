@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.overlay
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.app.*
 import android.content.*
 import android.content.res.Configuration
@@ -63,12 +67,13 @@ class OverlaySidebarService : Service() {
     private val appOps by lazy { getSystemService(AppOpsManager::class.java) }
     private val permissionListener = AppOpsManager.OnOpChangedListener { _, packageName ->
         if (packageName == this.packageName) Handler(mainLooper).post {
-            if (!Settings.canDrawOverlays(this)) { OverlaySession.failed("Разрешение overlay отозвано"); stopSelf() }
+            if (!Settings.canDrawOverlays(this)) { OverlaySession.failed(tr(R.string.ui_overlay_permission_was_revoked)); stopSelf() }
         }
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
+        dev.hyprdroid.launcher.ui.HyprStrings.init(this)
         instance = this
         // Service contexts are not display-associated. Bind a display before creating the visual context.
         windowContext = if (Build.VERSION.SDK_INT >= 30) {
@@ -91,13 +96,14 @@ class OverlaySidebarService : Service() {
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         try {
             val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Экспериментальная Sidebar", NotificationManager.IMPORTANCE_LOW))
-            val home = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.ui_experimental_sidebar), NotificationManager.IMPORTANCE_LOW))
+            val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
+            val home = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val stop = PendingIntent.getService(this, 1, Intent(this, javaClass).setAction(STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_menu_view)
-                .setContentTitle("HyprDroid · Панели поверх приложений")
-                .setContentText("Боковые зоны активны. Нажмите, чтобы открыть HyprDroid.")
-                .setContentIntent(home).setOngoing(true).addAction(Notification.Action.Builder(null, "Отключить", stop).build()).build()
+                .setContentTitle(tr(R.string.ui_hyprdroid_panels_over_apps))
+                .setContentText(tr(R.string.ui_edge_zones_are_active_tap_to_open_hyprdr))
+                .setContentIntent(home).setOngoing(true).addAction(Notification.Action.Builder(null, tr(R.string.ui_turn_off), stop).build()).build()
             if (Build.VERSION.SDK_INT >= 34) startForeground(62, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(62, notification)
             OverlaySession.running(true)
@@ -108,9 +114,9 @@ class OverlaySidebarService : Service() {
                         if (openSide?.let { !panels[it].scope.apps } == true) openSide = null
                         if (!overlay.enabled || PanelSide.entries.none { panels[it].scope.apps }) stopSelf() else refreshVisibility()
                     }
-                } catch (_: java.io.IOException) { OverlaySession.failed("Не удалось прочитать overlay-настройки"); stopSelf() }
+                } catch (_: java.io.IOException) { OverlaySession.failed(tr(R.string.ui_could_not_read_overlay_settings_2)); stopSelf() }
             }
-        } catch (_: RuntimeException) { OverlaySession.failed("Не удалось запустить foreground-службу Sidebar"); stopSelf() }
+        } catch (_: RuntimeException) { OverlaySession.failed(tr(R.string.ui_could_not_start_the_sidebar_foreground_s)); stopSelf() }
         return START_NOT_STICKY
     }
     private fun dp(value: Int) = (value * windowContext.resources.displayMetrics.density).toInt()
@@ -146,7 +152,7 @@ class OverlaySidebarService : Service() {
                 val content = ComposeView(windowContext).apply {
                     setContent {
                         val state by model.state.collectAsState()
-                        ShellTheme {
+                        ShellTheme(state.shell?.theme?.tokens ?: dev.hyprdroid.launcher.ui.theme.HyprPresets.LEGACY_DEFAULT) {
                             Box(Modifier.fillMaxSize()) {
                                 CompositionLocalProvider(LocalGlobalWidgetSurface provides true) {
                                 ModularSidebar(state, ::closePanel, { closePanel(); model.launchSidebar(it) }, model::setSidebarItem,
@@ -176,7 +182,7 @@ class OverlaySidebarService : Service() {
             rendered = state(side)
             view.alpha = 0f; view.animate().alpha(1f).setDuration(180).start(); view.requestFocus()
         } catch (_: RuntimeException) {
-            removeWindow(); OverlaySession.failed("Android не разрешил показать overlay-панель"); stopSelf()
+            removeWindow(); OverlaySession.failed(tr(R.string.ui_android_did_not_allow_the_overlay_panel)); stopSelf()
         }
     }
     private fun addHandle(side: PanelSide) {
@@ -203,7 +209,7 @@ class OverlaySidebarService : Service() {
         removeWindow()
         scope.launch {
             try { repository.setOverlay(repository.settings.first().overlay.copy(enabled = false)) }
-            catch (_: java.io.IOException) { OverlaySession.failed("Панель остановлена; не удалось сохранить отключение") }
+            catch (_: java.io.IOException) { OverlaySession.failed(tr(R.string.ui_panel_stopped_could_not_save_the_off_sta)) }
             finally { stopSelf() }
         }
     }
@@ -217,6 +223,7 @@ class OverlaySidebarService : Service() {
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        dev.hyprdroid.launcher.ui.HyprStrings.init(this)
         // Density/insets/display size may change without touching the stored settings.
         openSide = null; rendered = null; refreshVisibility()
     }

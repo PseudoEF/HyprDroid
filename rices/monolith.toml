@@ -1,0 +1,58 @@
+# Monolith — minimal monochrome rice for HyprDroid.
+# Import: Appearance → Dotfiles → Import. Data only: nothing is executed or installed.
+
+schema = 1
+
+[meta]
+name = "Monolith"
+author = "HyprDroid"
+description = "Monochrome, thin borders, a big light clock and quiet rain."
+
+[theme]
+base = "monolith"
+wallpaper_enabled = true
+
+[theme.wallpaper]
+style = "rain"
+
+[desktop]
+mode = "clean"
+dock = "auto"
+sidebar_button = false
+wallpaper_motion = true
+
+[dock]
+# Activities are matched by package on your device; missing apps are listed before applying.
+apps = ["com.android.chrome/.Main", "org.telegram.messenger/.DefaultIcon", "com.termux/.app.TermuxActivity"]
+
+[[workspace]]
+name = "main"
+layout = "grid"
+apps = []
+
+[workspace.tiling]
+open = true
+
+[workspace.tiling.layout]
+split = "vertical"
+ratio = 0.55
+first = { module = "clock-tile" }
+second = { module = "hyprdroid.command" }
+
+[[workspace]]
+name = "web"
+layout = "list"
+apps = []
+
+[[workspace]]
+name = "notes"
+apps = []
+
+[panels.left]
+modules = ["CLOCK", "DATE", "BATTERY"]
+
+[panels.right]
+modules = ["QS_WIFI", "QS_BLUETOOTH", "QS_DND", "QUICK_LAUNCH"]
+
+[quick_settings]
+tiles = ["QS_WIFI", "QS_BLUETOOTH", "QS_DND", "QS_TORCH", "QS_BRIGHTNESS", "QS_SETTINGS"]

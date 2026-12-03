@@ -4,6 +4,13 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.util.UUID
+import kotlin.math.ceil
+import kotlin.math.sqrt
+
+/** Orientation for one leaf rect: taller than wide is split top/bottom, otherwise left/right. */
+internal fun orientationFor(rect: LayoutRect): Orientation =
+    if (rect.height > rect.width) Orientation.VERTICAL else Orientation.HORIZONTAL
 
 /** In-memory placement engine for internal workspace modules. Pure Kotlin, no Android dependencies. */
 internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTree()) {
@@ -17,6 +24,35 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
         const val ENGINE_SCHEMA_VERSION = 1
         const val MIN_RATIO = 0.05f
         const val MAX_RATIO = 0.95f
+    }
+
+    /** All internal windows with module manifests; the UI layer derives minimum sizes from them. */
+    fun windowsById(): Map<WindowId, WorkspaceWindow> = windows
+
+    /** Allocates a globally unique window id using UUID to prevent collisions. */
+    fun nextWindowId(): WindowId = WindowId(UUID.randomUUID().toString())
+
+    /** Allocates a globally unique split id using UUID to prevent collisions. */
+    fun nextSplitId(): SplitId = SplitId(UUID.randomUUID().toString())
+
+    /** Independent copy for immutable publishing; mutations never leak back into a published snapshot. */
+    internal fun snapshot(): WorkspaceEngine {
+        val copy = WorkspaceEngine()
+        copy.root = root?.let { copyNode(it) }
+        copy.focusedWindowId = focusedWindowId
+        windows.forEach { entry -> copy.windows[entry.key] = entry.value }
+        return copy
+    }
+
+    private fun copyNode(node: LayoutNode): LayoutNode = when (node) {
+        is LeafNode -> LeafNode(node.windowId)
+        is SplitNode -> SplitNode(
+            id = SplitId(node.id.value),
+            orientation = node.orientation,
+            ratio = node.ratio,
+            first = copyNode(node.first),
+            second = copyNode(node.second),
+        )
     }
 
     /** Creates the first window of a workspace; an engine that already owns a tree rejects this. */
@@ -49,6 +85,123 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
         return true
     }
 
+    /**
+     * Adaptive split: the immediate orientation follows the current rect of the selected leaf
+     * (taller than wide -> top/bottom, otherwise left/right), then the tree is rebalanced for the
+     * new window count and the portrait/landscape aspect of [area].
+     */
+    fun addWindowAdaptive(
+        windowId: WindowId,
+        splitId: SplitId,
+        secondWindow: WorkspaceWindow,
+        area: LayoutArea,
+        mins: Map<WindowId, WindowMin>,
+    ): Boolean {
+        val orientation = splitOrientation(windowId, area, mins) ?: return false
+        if (!splitWindow(windowId, orientation, splitId, secondWindow)) return false
+        reflow(area)
+        return true
+    }
+
+    /** Orientation for the selected leaf: taller than wide is split top/bottom, otherwise left/right. */
+    fun splitOrientation(windowId: WindowId, area: LayoutArea, mins: Map<WindowId, WindowMin>): Orientation? =
+        calculateLayout(area, mins).firstOrNull { it.windowId == windowId }?.let { orientationFor(it.rect) }
+
+    /**
+     * Rebuilds the split topology for the current leaf count and the orientation of [area]. Every
+     * existing SplitNode is reused together with its id and ratio, so the tree, user-resized
+     * dividers, window order and window state survive the adaptive pass.
+     */
+    internal fun reflow(area: LayoutArea): Boolean {
+        if (area.widthPx <= 0 || area.heightPx <= 0) return false
+        val leaves = collectLeaves(root)
+        if (leaves.size <= 1) return false
+        val splits = collectSplits(root)
+        if (splits.size != leaves.size - 1) return false
+        val before = serialize()
+        val portrait = area.heightPx >= area.widthPx
+        val grouped = mutableListOf<List<LeafNode>>()
+        var offset = 0
+        targetGroups(leaves.size, portrait).forEach { size ->
+            grouped += leaves.subList(offset, offset + size)
+            offset += size
+        }
+        val builder = AdaptiveTreeBuilder(splits)
+        root = if (portrait) builder.rows(grouped) else builder.columns(grouped)
+        return serialize() != before
+    }
+
+    /** Whether the next adaptive layout still gives every window at least one pixel in both axes. */
+    fun canAddWindow(area: LayoutArea): Boolean {
+        if (area.widthPx < 1 || area.heightPx < 1) return false
+        val next = leaves().size + 1
+        if (next <= 1) return true
+        val portrait = area.heightPx >= area.widthPx
+        val groups = targetGroups(next, portrait)
+        val rows = if (portrait) groups.size else (groups.maxOrNull() ?: 1)
+        val columns = if (portrait) (groups.maxOrNull() ?: 1) else groups.size
+        return area.widthPx / columns >= 1 && area.heightPx / rows >= 1
+    }
+
+    private fun collectLeaves(node: LayoutNode?): List<LeafNode> = when (node) {
+        null -> emptyList()
+        is LeafNode -> listOf(node)
+        is SplitNode -> collectLeaves(node.first) + collectLeaves(node.second)
+    }
+
+    private fun collectSplits(node: LayoutNode?): List<SplitNode> = when (node) {
+        null -> emptyList()
+        is LeafNode -> emptyList()
+        is SplitNode -> listOf(node) + collectSplits(node.first) + collectSplits(node.second)
+    }
+
+    private fun targetGroups(count: Int, portrait: Boolean): List<Int> = when (count) {
+        2 -> listOf(1, 1)
+        3 -> listOf(1, 2)
+        4 -> listOf(2, 2)
+        5 -> listOf(2, 3)
+        6 -> if (portrait) listOf(2, 2, 2) else listOf(3, 3)
+        else -> {
+            val columns = if (portrait) sqrt(count.toDouble()).toInt().coerceAtLeast(1)
+                else ceil(sqrt(count.toDouble())).toInt().coerceAtLeast(1)
+            val rows = ceil(count.toDouble() / columns).toInt().coerceAtLeast(1)
+            val base = count / rows
+            val extra = count % rows
+            List(rows) { index -> base + if (index < extra) 1 else 0 }
+        }
+    }
+
+    /** Reuses the existing split nodes in pre-order so ids and ratios are never replaced. */
+    private class AdaptiveTreeBuilder(private val splits: List<SplitNode>) {
+        private var index = 0
+
+        private fun next(orientation: Orientation): SplitNode = splits[index++].also { it.orientation = orientation }
+
+        fun line(items: List<LeafNode>, orientation: Orientation): LayoutNode {
+            if (items.size == 1) return items.single()
+            val split = next(orientation)
+            split.first = items.first()
+            split.second = line(items.drop(1), orientation)
+            return split
+        }
+
+        fun rows(groups: List<List<LeafNode>>): LayoutNode {
+            if (groups.size == 1) return line(groups.single(), Orientation.HORIZONTAL)
+            val split = next(Orientation.VERTICAL)
+            split.first = line(groups.first(), Orientation.HORIZONTAL)
+            split.second = rows(groups.drop(1))
+            return split
+        }
+
+        fun columns(groups: List<List<LeafNode>>): LayoutNode {
+            if (groups.size == 1) return line(groups.single(), Orientation.VERTICAL)
+            val split = next(Orientation.HORIZONTAL)
+            split.first = line(groups.first(), Orientation.VERTICAL)
+            split.second = columns(groups.drop(1))
+            return split
+        }
+    }
+
     /** Removes a window and collapses the parent split; the focused window is cleared when lost. */
     fun removeWindow(windowId: WindowId): Boolean {
         val found = locate(root, null, null, false, windowId) ?: return false
@@ -76,6 +229,40 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
     fun focusWindow(windowId: WindowId): Boolean {
         if (!windows.containsKey(windowId)) return false
         focusedWindowId = windowId
+        return true
+    }
+
+    /**
+     * Rebinds one window to another module without touching the split tree, ratios or focus.
+     * The UI keeps minimum sizes as they are, so switching content never changes tile geometry.
+     */
+    fun setWindowModule(windowId: WindowId, moduleId: String): Boolean {
+        if (moduleId.isBlank()) return false
+        val existing = windows[windowId] ?: return false
+        if (existing.moduleId == moduleId) return true
+        windows[windowId] = existing.copy(moduleId = moduleId)
+        return true
+    }
+
+    /**
+     * Exchanges the positions of two windows. Windows keep their IDs, modules and tile state;
+     * split ratios, minimum sizes and focus stay attached to the tree, so only content moves.
+     */
+    fun swapWindows(first: WindowId, second: WindowId): Boolean {
+        if (first == second) return false
+        val a = locate(root, null, null, false, first) ?: return false
+        val b = locate(root, null, null, false, second) ?: return false
+        fun place(location: Location, windowId: WindowId) {
+            val leaf = LeafNode(windowId)
+            val parent = location.parent as? SplitNode
+            when {
+                parent == null -> root = leaf
+                location.isFirst -> parent.first = leaf
+                else -> parent.second = leaf
+            }
+        }
+        place(a, second)
+        place(b, first)
         return true
     }
 
@@ -107,29 +294,86 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
             }
             else {
                 val split = node as SplitNode
-                val constrainedAxis = if (split.orientation == Orientation.HORIZONTAL) 0 else 1
-                val firstMin = minExtent(split.first, constrainedAxis, mins)
-                val secondMin = minExtent(split.second, constrainedAxis, mins)
-                val available = if (split.orientation == Orientation.HORIZONTAL) rect.width else rect.height
-                val firstSize: Int
-                val secondSize: Int
-                if (firstMin + secondMin <= available.toLong()) {
-                    firstSize = maxOf((available * split.ratio).toInt(), firstMin.toInt()).coerceAtMost(available - secondMin.toInt())
-                }
-                else {
-                    firstSize = firstMin.coerceAtMost(available.toLong()).toInt()
-                }
-                secondSize = available - firstSize
-                val firstRect = if (split.orientation == Orientation.HORIZONTAL) LayoutRect(x = rect.x, y = rect.y, width = firstSize, height = rect.height)
-                else LayoutRect(x = rect.x, y = rect.y, width = rect.width, height = firstSize)
-                val secondRect = if (split.orientation == Orientation.HORIZONTAL) LayoutRect(x = rect.x + firstSize, y = rect.y, width = secondSize, height = rect.height)
-                else LayoutRect(x = rect.x, y = rect.y + firstSize, width = rect.width, height = secondSize)
+                val (firstRect, secondRect) = splitChildren(split, rect, mins)
                 walk(split.first, firstRect)
                 walk(split.second, secondRect)
             }
         }
         walk(root, LayoutRect(x = 0, y = 0, width = width, height = height))
         return result
+    }
+
+    /** Splits of the tree with the rect boundaries that the layout pass used; the UI layer renders dividers from them. */
+    internal fun splitsWithRects(root: LayoutNode?, area: LayoutRect, mins: Map<WindowId, WindowMin>): List<SplitPlacement> {
+        val placements = mutableListOf<SplitPlacement>()
+        fun walk(node: LayoutNode?, rect: LayoutRect) {
+            if (node == null) return
+            if (node is SplitNode) {
+                val split = node
+                val (firstRect, secondRect) = splitChildren(split, rect, mins)
+                placements += SplitPlacement(split, firstRect, secondRect)
+                walk(split.first, firstRect)
+                walk(split.second, secondRect)
+            }
+        }
+        walk(root, area)
+        return placements
+    }
+
+    /**
+     * Ratio range for one already placed split that keeps both subtrees at their minimum sizes.
+     * Returns null when the minimums cannot all fit, so callers keep the engine's own ratio limits.
+     */
+    internal fun splitRatioBounds(placement: SplitPlacement, mins: Map<WindowId, WindowMin>): ClosedFloatingPointRange<Float>? {
+        val horizontal = placement.split.orientation == Orientation.HORIZONTAL
+        val available = if (horizontal) placement.firstRect.width + placement.secondRect.width
+            else placement.firstRect.height + placement.secondRect.height
+        if (available <= 0) return null
+        val axis = if (horizontal) 0 else 1
+        val firstMin = minExtent(placement.split.first, axis, mins)
+        val secondMin = minExtent(placement.split.second, axis, mins)
+        if (firstMin + secondMin > available) return null
+        val minVisible = if (available >= 2) 1 else 0
+        val lower = maxOf(MIN_RATIO, minVisible.toFloat() / available, firstMin.toFloat() / available)
+        val upper = minOf(MAX_RATIO, 1f - minVisible.toFloat() / available, 1f - secondMin.toFloat() / available)
+        if (lower > upper) return null
+        return lower..upper
+    }
+
+    private fun splitChildren(split: SplitNode, rect: LayoutRect, mins: Map<WindowId, WindowMin>): Pair<LayoutRect, LayoutRect> {
+        val constrainedAxis = if (split.orientation == Orientation.HORIZONTAL) 0 else 1
+        val firstMin = minExtent(split.first, constrainedAxis, mins)
+        val secondMin = minExtent(split.second, constrainedAxis, mins)
+        val available = if (split.orientation == Orientation.HORIZONTAL) rect.width else rect.height
+        val minVisible = if (available >= 2) 1 else 0
+        val firstSize: Int
+        val secondSize: Int
+        if (firstMin + secondMin <= available.toLong()) {
+            firstSize = maxOf((available * split.ratio).toInt(), firstMin.toInt())
+                .coerceAtMost(available - secondMin.toInt())
+                .coerceIn(minVisible, available - minVisible)
+        }
+        else {
+            // Minimums cannot all fit: share the area by ratio so every window stays visible instead of starving one child.
+            firstSize = (available * split.ratio).toInt().coerceIn(minVisible, available - minVisible)
+        }
+        secondSize = available - firstSize
+        val firstRect = if (split.orientation == Orientation.HORIZONTAL) LayoutRect(x = rect.x, y = rect.y, width = firstSize, height = rect.height) else LayoutRect(x = rect.x, y = rect.y, width = rect.width, height = firstSize)
+        val secondRect = if (split.orientation == Orientation.HORIZONTAL) LayoutRect(x = rect.x + firstSize, y = rect.y, width = secondSize, height = rect.height) else LayoutRect(x = rect.x, y = rect.y + firstSize, width = rect.width, height = secondSize)
+        return firstRect to secondRect
+    }
+
+    internal data class SplitPlacement(val split: SplitNode, val firstRect: LayoutRect, val secondRect: LayoutRect)
+
+    /**
+     * Whether one more window can be added next to the window owning [windowId] without producing an
+     * invisible region. Minimum sizes stay soft constraints: when they cannot be satisfied the layout
+     * shares the area by ratio, so only the absence of room for two visible regions rejects the split.
+     */
+    fun canSplit(windowId: WindowId, orientation: Orientation, area: LayoutArea): Boolean {
+        locate(root, null, null, false, windowId) ?: return false
+        val available = if (orientation == Orientation.HORIZONTAL) area.widthPx else area.heightPx
+        return available >= 2
     }
 
     private fun minExtent(node: LayoutNode?, axis: Int, mins: Map<WindowId, WindowMin>): Long {
@@ -169,6 +413,8 @@ internal class WorkspaceEngine(private val initial: WorkspaceTree = WorkspaceTre
     }
 
     fun deserialize(raw: String): WorkspaceEngine {
+        knownLeafIds.clear()
+        knownSplitIds.clear()
         val document = try { JSONObject(raw) } catch (error: JSONException) { throw IOException("Invalid workspace engine state", error) }
         val version = document.optInt("version", -1)
         if (version != ENGINE_SCHEMA_VERSION) throw IOException("Unsupported workspace engine schema version: $version")

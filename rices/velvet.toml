@@ -1,0 +1,50 @@
+# Velvet — soft purple glass for HyprDroid.
+# Import: Appearance → Dotfiles → Import. Data only: nothing is executed or installed.
+
+schema = 1
+
+[meta]
+name = "Velvet"
+author = "HyprDroid"
+description = "Translucent tiles over a slow glow, gradient focus border, round icons."
+
+[theme]
+base = "velvet"
+wallpaper_enabled = true
+
+[theme.wallpaper]
+style = "glow"
+
+[desktop]
+mode = "clean"
+dock = "always"
+
+[dock]
+apps = ["com.spotify.music/.MainActivity", "org.telegram.messenger/.DefaultIcon", "com.google.android.apps.photos/.home.HomeActivity", "com.android.chrome/.Main"]
+
+[[workspace]]
+name = "home"
+apps = []
+
+[workspace.tiling]
+open = true
+
+[workspace.tiling.layout]
+split = "vertical"
+ratio = 0.42
+first = { module = "clock-tile" }
+second = { split = "horizontal", ratio = 0.5, first = { module = "battery-tile" }, second = { module = "hyprdroid.apps" } }
+
+[[workspace]]
+name = "media"
+apps = []
+
+[[workspace]]
+name = "chat"
+apps = []
+
+[panels.left]
+modules = ["CLOCK", "DATE", "BATTERY", "QS_BRIGHTNESS", "QS_VOLUME"]
+
+[panels.right]
+modules = ["QUICK_LAUNCH", "SYSTEM_STATUS"]

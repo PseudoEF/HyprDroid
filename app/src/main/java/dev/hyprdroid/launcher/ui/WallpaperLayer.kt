@@ -1,5 +1,6 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.*
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -25,6 +26,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.hyprdroid.launcher.data.AnimatedWallpaperFiles
 import dev.hyprdroid.launcher.model.WallpaperScale
+import dev.hyprdroid.launcher.ui.theme.WallpaperStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +44,7 @@ private data class WallpaperContent(val bitmap: Bitmap? = null, val animated: Dr
 
 @Composable
 fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, motion: Boolean = true,
-    desktopVisible: Boolean = true, onFailure: () -> Unit) {
+    desktopVisible: Boolean = true, themeStyle: WallpaperStyle? = null, themeAnimated: Boolean = false, themeFps: Int = 12, onFailure: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val failure by rememberUpdatedState(onFailure)
     val content by produceState<WallpaperContent?>(null, uri) {
@@ -88,6 +90,7 @@ fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, mo
         if (playing) { animated?.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE; animated?.start() } else animated?.stop()
         onDispose { animated?.stop() }
     }
+    if (themeStyle != null) ProceduralWallpaper(themeStyle, animate = themeAnimated && allowedInWindow, fps = themeFps)
     content?.bitmap?.let { Image(it.asImageBitmap(), null, contentScale = when (scale) {
         WallpaperScale.CROP -> ContentScale.Crop; WallpaperScale.FIT -> ContentScale.Fit; WallpaperScale.STRETCH -> ContentScale.FillBounds
     }, modifier = Modifier.fillMaxSize().testTag("static-wallpaper")) }
@@ -111,6 +114,6 @@ fun WallpaperLayer(uri: String?, scale: WallpaperScale = WallpaperScale.CROP, mo
             } })
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-        Mocha.Base.copy(alpha = .22f), Mocha.Base.copy(alpha = .08f), Mocha.Base.copy(alpha = .45f),
+        Hypr.colors.background.copy(alpha = .22f), Hypr.colors.background.copy(alpha = .08f), Hypr.colors.background.copy(alpha = .45f),
     ))))
 }

@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -50,25 +53,25 @@ internal fun QuickSettingsEditor(onClose: () -> Unit) {
             topbar = qs
             val initial = when(placement) { 0 -> PanelSettings(modules = qs.topbar); 1 -> shell.panels.left; else -> shell.panels.right }
             draft = initial; previous = initial; dirty = false
-        } catch (_: Exception) { error = "Не удалось прочитать настройки. Исходные данные не изменены." }
+        } catch (_: Exception) { error = tr(R.string.ui_could_not_read_settings_the_original_dat) }
     }
     if (closing || pendingPlacement != null) AlertDialog(onDismissRequest = { closing = false; pendingPlacement = null },
-        title = { Text("Отменить несохранённые изменения?") },
+        title = { Text(tr(R.string.ui_discard_unsaved_changes)) },
         confirmButton = { TextButton(onClick = {
             val next = pendingPlacement; closing = false; pendingPlacement = null; dirty = false
             if (next != null) placement = next else onClose()
-        }) { Text("Отменить изменения") } }, dismissButton = { TextButton(onClick = { closing = false; pendingPlacement = null }) { Text("Продолжить редактирование") } })
-    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("quick-settings-editor"), color = Mocha.Base, contentColor = Mocha.Text) {
+        }) { Text(tr(R.string.ui_discard_changes)) } }, dismissButton = { TextButton(onClick = { closing = false; pendingPlacement = null }) { Text(tr(R.string.ui_keep_editing)) } })
+    Surface(Modifier.fillMaxSize().blockHomeBehind().testTag("quick-settings-editor"), color = Hypr.colors.background, contentColor = Hypr.colors.text) {
         Column(Modifier.safeDrawingPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth().sidebarClosingGesture(onClose = { requestClose() })) {
-                Text("Редактор Quick Settings", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { requestClose() }, enabled = !saving) { Text("Закрыть") }
+                Text(tr(R.string.ui_quick_settings_editor), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { requestClose() }, enabled = !saving) { Text(tr(R.string.ui_close)) }
             }
-            Row { listOf("Верх", "Слева", "Справа").forEachIndexed { index, name ->
+            Row { listOf(tr(R.string.ui_top), tr(R.string.ui_left_2), tr(R.string.ui_right_2)).forEachIndexed { index, name ->
                 TextButton(onClick = { requestPlacement(index) }, enabled = !saving) { Text(if (placement == index) "[$name]" else name) }
             } }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Выберите размещение. Порядок и включение меняются только после сохранения. Боковые панели сохраняют собственные Home/Overlay-настройки.")
+                Text(tr(R.string.ui_choose_a_placement_order_and_visibility))
                 val value = draft
                 if (value != null) {
                     val selected = value.modules.filter { QuickTile.fromModule(it) != null }
@@ -81,24 +84,24 @@ internal fun QuickSettingsEditor(onClose: () -> Unit) {
                             }, enabled = !saving, modifier = Modifier.testTag("quick-enable-${tile.moduleId}"))
                             Column(Modifier.weight(1f)) {
                                 Text(tile.title, style = MaterialTheme.typography.bodyMedium)
-                                if (tile == QuickTile.BRIGHTNESS || tile == QuickTile.VOLUME) Text("Отдельный ползунок", style = MaterialTheme.typography.labelSmall, color = Mocha.Subtext)
+                                if (tile == QuickTile.BRIGHTNESS || tile == QuickTile.VOLUME) Text(tr(R.string.ui_separate_slider), style = MaterialTheme.typography.labelSmall, color = Hypr.colors.textMuted)
                             }
                             fun move(delta: Int) {
                                 val order = selected.toMutableList().apply { add(index + delta, removeAt(index)) }
                                 draft = value.withQuickModules(order); dirty = true
                             }
-                            IconButton(onClick = { move(-1) }, enabled = !saving && index > 0, modifier = Modifier.testTag("module-up-${tile.moduleId}")) { Icon(Icons.Default.KeyboardArrowUp, "Выше ${tile.title}") }
-                            IconButton(onClick = { move(1) }, enabled = !saving && index >= 0 && index < selected.lastIndex, modifier = Modifier.testTag("module-down-${tile.moduleId}")) { Icon(Icons.Default.KeyboardArrowDown, "Ниже ${tile.title}") }
+                            IconButton(onClick = { move(-1) }, enabled = !saving && index > 0, modifier = Modifier.testTag("module-up-${tile.moduleId}")) { Icon(Icons.Default.KeyboardArrowUp, tr(R.string.ui_fmt_move_up, tile.title)) }
+                            IconButton(onClick = { move(1) }, enabled = !saving && index >= 0 && index < selected.lastIndex, modifier = Modifier.testTag("module-down-${tile.moduleId}")) { Icon(Icons.Default.KeyboardArrowDown, tr(R.string.ui_fmt_move_down, tile.title)) }
                         }
                     }
-                    TextButton(onClick = { preview = !preview }) { Text(if (preview) "Скрыть предпросмотр" else "Предпросмотр") }
+                    TextButton(onClick = { preview = !preview }) { Text(if (preview) tr(R.string.ui_hide_preview) else tr(R.string.ui_preview)) }
                     if (preview) QuickSettingsContent(selected, interactive = false)
                 }
-                TextButton(onClick = { access = !access }) { Text("Разрешения и ограничения Android") }
+                TextButton(onClick = { access = !access }) { Text(tr(R.string.ui_android_permissions_and_limits)) }
                 if (access) {
-                    TextButton(onClick = { controller.writeAccess() }) { Text("Разрешить яркость и автоповорот") }
-                    if (Build.VERSION.SDK_INT >= 31) TextButton(onClick = { controller.permission(true) }) { Text("Разрешить чтение состояния Bluetooth") }
-                    Text("Wi-Fi и DND используют системный интерфейс. Яркость — оценка HLG по Settings.System; процент Android и текущая адаптивная яркость не гарантируются публичным API. CAMERA — только для фонарика.")
+                    TextButton(onClick = { controller.writeAccess() }) { Text(tr(R.string.ui_allow_brightness_and_auto_rotate)) }
+                    if (Build.VERSION.SDK_INT >= 31) TextButton(onClick = { controller.permission(true) }) { Text(tr(R.string.ui_allow_reading_the_bluetooth_state)) }
+                    Text(tr(R.string.ui_wi_fi_and_dnd_use_the_system_interface_b))
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -107,9 +110,9 @@ internal fun QuickSettingsEditor(onClose: () -> Unit) {
                     if (placement == 0) repository.setQuickSettings(requireNotNull(topbar).copy(topbar = value.modules))
                     else repository.setPanel(if (placement == 1) PanelSide.LEFT else PanelSide.RIGHT, value, previous)
                     previous = value; dirty = false
-                } catch (_: Exception) { error = "Сохранение не выполнено. Черновик оставлен для повторной попытки." }
+                } catch (_: Exception) { error = tr(R.string.ui_saving_failed_the_draft_is_kept_for_anot) }
                 finally { saving = false }
-            } }, enabled = draft != null && dirty && !saving, modifier = Modifier.fillMaxWidth().testTag("quick-settings-save")) { Text(if (saving) "Сохранение…" else "Сохранить размещение") }
+            } }, enabled = draft != null && dirty && !saving, modifier = Modifier.fillMaxWidth().testTag("quick-settings-save")) { Text(if (saving) tr(R.string.ui_saving) else tr(R.string.ui_save_placement)) }
         }
     }
 }

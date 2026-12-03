@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -50,16 +53,16 @@ internal fun QuickSettingsTile(tile: QuickTile, interactive: Boolean = true, onE
     val state = states[tile] ?: QuickTileState()
     ShellSurface(Modifier.fillMaxWidth().testTag("quick-tile-${tile.name}")) {
         Column(Modifier.fillMaxWidth().combinedClickable(enabled = interactive,
-            onClickLabel = tile.title, onLongClickLabel = "Настройки ${tile.title}",
+            onClickLabel = tile.title, onLongClickLabel = tr(R.string.ui_fmt_settings_of, tile.title),
             onLongClick = { if (controller.settings(tile)) onExternal() },
             onClick = { if (controller.tap(tile)) onExternal() })
-            .semantics { stateDescription = state.detail; role = Role.Button }
+            .semantics { stateDescription = state.detail.ifBlank { tr(R.string.model_checking) }; role = Role.Button }
             .heightIn(min = 84.dp).padding(12.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tile.glyph, color = if (state.active == true) Mocha.Mauve else Mocha.Subtext, modifier = Modifier.clearAndSetSemantics {})
+                Text(tile.glyph, color = if (state.active == true) Hypr.colors.accent else Hypr.colors.textMuted, modifier = Modifier.clearAndSetSemantics {})
                 Text(tile.title, style = MaterialTheme.typography.labelLarge)
             }
-            Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+            Text(state.detail.ifBlank { tr(R.string.model_checking) }, style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
         }
     }
 }
@@ -74,20 +77,20 @@ internal fun QuickSettingsSlider(tile: QuickTile, interactive: Boolean = true, o
         Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).combinedClickable(enabled = interactive,
                 onClick = { if (controller.tap(tile)) onExternal() },
-                onLongClickLabel = "Настройки ${tile.title}", onLongClick = { if (controller.settings(tile)) onExternal() }), verticalAlignment = Alignment.CenterVertically) {
+                onLongClickLabel = tr(R.string.ui_fmt_settings_of, tile.title), onLongClick = { if (controller.settings(tile)) onExternal() }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(tile.title, style = MaterialTheme.typography.labelLarge)
-                    Text(state.detail, style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                    Text(state.detail.ifBlank { tr(R.string.model_checking) }, style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 }
                 IconButton(onClick = { if (controller.settings(tile)) onExternal() }, enabled = interactive) {
-                    Icon(Icons.Default.Settings, "Системные настройки ${tile.title}")
+                    Icon(Icons.Default.Settings, tr(R.string.ui_fmt_system_settings_of, tile.title))
                 }
             }
             ShellSlider(state.value ?: 0f, {}, enabled = interactive && state.adjustable,
                 onCommit = { controller.adjust(tile, it) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("quick-slider-${tile.name}").semantics { contentDescription = tile.title })
-            if (tile == QuickTile.BRIGHTNESS) SettingsDetails("О шкале яркости") {
-                Text("Оценка API · шкала Android может отличаться", style = MaterialTheme.typography.labelSmall, color = Mocha.Subtext)
+            if (tile == QuickTile.BRIGHTNESS) SettingsDetails(tr(R.string.ui_about_the_brightness_scale)) {
+                Text(tr(R.string.ui_api_estimate_android_s_scale_may_differ), style = MaterialTheme.typography.labelSmall, color = Hypr.colors.textMuted)
             }
         }
     }
@@ -104,7 +107,7 @@ internal fun QuickSettingsContent(modules: List<String>, interactive: Boolean = 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { id -> Box(Modifier.weight(1f)) {
                         QuickTile.fromModule(id)?.let { QuickSettingsTile(it, interactive, onExternal) }
-                            ?: Text("Недоступный модуль", Modifier.padding(12.dp))
+                            ?: Text(tr(R.string.ui_unavailable_module), Modifier.padding(12.dp))
                     } }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }

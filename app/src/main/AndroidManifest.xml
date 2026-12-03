@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
@@ -20,7 +21,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:allowBackup="false" android:label="HyprDroid" android:theme="@style/Theme.HyprDroid" android:supportsRtl="true">
+    <application android:name=".HyprDroidApplication" android:allowBackup="false" android:label="HyprDroid" android:localeConfig="@xml/locales_config" android:theme="@style/Theme.HyprDroid" android:supportsRtl="true">
+        <service android:name=".plugins.LuaPluginService" android:exported="false" android:isolatedProcess="true" />
         <service android:name=".power.PowerDialogService" android:label="@string/power_service_label" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/power_accessibility" />
@@ -29,11 +31,15 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled side panels over apps with notification stop action" />
         </service>
         <activity android:name=".quicksettings.TilePermissionActivity" android:exported="false" />
-        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".MainActivity" android:enabled="true" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

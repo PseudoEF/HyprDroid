@@ -5,6 +5,13 @@ plugins {
 }
 val distribution = providers.environmentVariable("HYPRDROID_DISTRIBUTION").orNull == "true"
 // Local builds stay ahead of v0.6 (8); distributed codes must be allocated by CI.
+val externalLuaOnMain = providers.gradleProperty("externalLuaOnMain").orNull == "true"
+val v2OfficialLua = providers.gradleProperty("v2OfficialLua").orNull == "true"
+val v2FixtureLua = providers.gradleProperty("v2FixtureLua").orNull == "true"
+val testDeveloper = providers.gradleProperty("testDeveloper").orNull == "true"
+val testExperimental = providers.gradleProperty("testExperimental").orNull == "true"
+val coreApplicationId = "dev.hyprdroid.launcher"
+val experimentalApplicationId = "$coreApplicationId.experimental"
 val buildCode = requireNotNull(providers.gradleProperty("buildVersionCode").orElse("17").get().toLongOrNull()) { "Invalid versionCode" }
 require(buildCode in 1..2_100_000_000L) { "buildVersionCode must be within Android's supported range" }
 val buildName = providers.gradleProperty("buildVersionName").orElse("0.9.0").get()
@@ -22,7 +29,7 @@ android {
     namespace = "dev.hyprdroid.launcher"
     compileSdk = 35
     defaultConfig {
-        applicationId = "dev.hyprdroid.launcher"
+        applicationId = coreApplicationId
         minSdk = 29
         targetSdk = 35
         versionCode = buildCode.toInt()
@@ -30,9 +37,85 @@ android {
         buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
         buildConfigField("String", "BUILD_RUN_ID", "\"$buildRun\"")
         buildConfigField("boolean", "DISTRIBUTION", distribution.toString())
+        buildConfigField("boolean", "EXTERNAL_LUA", "false")
+        buildConfigField("boolean", "V2_FIXTURE_LUA", "false")
+        buildConfigField("boolean", "V2_OFFICIAL_LUA", "false")
+        // Public builds ship a clean base: only Apps and Commands. Kotlin extras (clock, system
+        // monitor, DroidFetch and the bundled Lua v1 sample) stay in developer/experimental builds.
+        buildConfigField("boolean", "BUILTIN_EXTRAS", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // UI tests read Russian labels; the listener sets the app language before the run.
+        testInstrumentationRunnerArguments["listener"] = "dev.hyprdroid.launcher.RussianLocaleListener"
     }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true; buildConfig = true; aidl = true }
+    sourceSets["androidTest"].assets.srcDir("src/test/resources/external")
+    if (externalLuaOnMain || testExperimental) sourceSets["androidTest"].java.srcDir("src/externalLuaAndroidTest/java")
+    require(!testDeveloper || !testExperimental && !distribution)
+    if (testDeveloper) sourceSets["androidTest"].java.srcDir("src/developerAndroidTest/java")
+    testBuildType = when {
+        testDeveloper -> "developer"
+        testExperimental -> "experimental"
+        else -> "debug"
+    }
+    val developerKey = providers.environmentVariable("HYPRDROID_DEVELOPER_KEYSTORE_FILE").orNull
+    val developerSigning = developerKey?.let { path ->
+        signingConfigs.create("developer") {
+            storeFile = file(path)
+            require(storeFile!!.isFile) { "Developer keystore is missing" }
+            storeType = "PKCS12"
+            storePassword = requireNotNull(System.getenv("HYPRDROID_DEVELOPER_KEYSTORE_PASSWORD"))
+            keyAlias = "hyprdroid-developer"
+            keyPassword = storePassword
+        }
+    }
+    buildTypes {
+        create("developer") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".developer"
+            matchingFallbacks += "debug"
+            signingConfig = developerSigning
+            buildConfigField("boolean", "DISTRIBUTION", "false")
+            buildConfigField("boolean", "BUILTIN_EXTRAS", "true")
+        }
+        create("experimental") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".experimental"
+            matchingFallbacks += "debug"
+            ndk.abiFilters += listOf("arm64-v8a", "x86_64")
+            buildConfigField("boolean", "DISTRIBUTION", "false")
+            buildConfigField("boolean", "EXTERNAL_LUA", "true")
+            buildConfigField("boolean", "BUILTIN_EXTRAS", "true")
+        }
+    }
+    // Distributed APKs are never debuggable: adb run-as could otherwise read the app's data.
+    // Local and test builds keep debugging; developer/experimental were initialized above.
+    buildTypes.getByName("debug").isDebuggable = !distribution
+    require(!v2OfficialLua || externalLuaOnMain && !v2FixtureLua && !testExperimental)
+    if (v2OfficialLua) buildTypes.getByName("debug").buildConfigField("boolean", "V2_OFFICIAL_LUA", "true")
+    if (v2FixtureLua && (externalLuaOnMain || testExperimental)) {
+        val fixtureVariant = if (testExperimental) "experimental" else "debug"
+        buildTypes.getByName(fixtureVariant).buildConfigField("boolean", "V2_FIXTURE_LUA", "true")
+        sourceSets[fixtureVariant].assets.srcDir("src/v2Fixtures/assets")
+    }
+    // Showcase rices from the repository root are test fixtures for the dotfile round trip.
+    sourceSets["androidTest"].assets.srcDir("../rices")
+    sourceSets["experimental"].java.srcDir("src/externalLua/java")
+    sourceSets["experimental"].aidl.srcDir("src/externalLua/aidl")
+    sourceSets["release"].java.srcDir("src/noExternalLua/java")
+    sourceSets["developer"].java.srcDir("src/noExternalLua/java")
+    if (externalLuaOnMain) {
+        buildTypes.getByName("debug") {
+            ndk.abiFilters += listOf("arm64-v8a", "x86_64")
+            buildConfigField("boolean", "EXTERNAL_LUA", "true")
+        }
+        sourceSets["debug"].apply {
+            java.srcDir("src/externalLua/java")
+            aidl.srcDir("src/externalLua/aidl")
+            manifest.srcFile("src/externalLua/AndroidManifest.xml")
+        }
+    } else {
+        sourceSets["debug"].java.srcDir("src/noExternalLua/java")
+    }
     if (distribution) {
         signingConfigs.getByName("debug") {
             storeFile = file(requireNotNull(System.getenv("HYPRDROID_KEYSTORE_FILE")) { "Persistent signing key is required" })
@@ -43,26 +126,49 @@ android {
             keyPassword = storePassword
         }
     }
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/buildInfoAssets"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
 }
-val generateBuildIdentity = tasks.register("generateBuildIdentity") {
-    val output = layout.buildDirectory.file("generated/buildInfoAssets/build-info.json")
-    inputs.properties(mapOf("versionCode" to buildCode, "versionName" to buildName, "commit" to buildCommit, "runId" to buildRun, "distribution" to distribution))
-    outputs.file(output)
-    doLast {
-        output.get().asFile.apply {
+abstract class GenerateBuildIdentity : DefaultTask() {
+    @get:Input abstract val identity: Property<String>
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun generate() {
+        output.file("build-info.json").get().asFile.apply {
             parentFile.mkdirs()
-            writeText("""{"applicationId":"dev.hyprdroid.launcher","versionCode":$buildCode,"versionName":"$buildName","commit":"$buildCommit","runId":"$buildRun","distribution":$distribution}""")
+            writeText(identity.get())
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn(generateBuildIdentity) }
+
+androidComponents {
+    beforeVariants(selector().withBuildType("experimental")) { variant ->
+        variant.enable = !distribution
+    }
+    beforeVariants(selector().withBuildType("developer")) { variant ->
+        variant.enable = !distribution
+    }
+    onVariants { variant ->
+        val experimental = variant.buildType == "experimental"
+        val id = when (variant.buildType) {
+            "developer" -> "$coreApplicationId.developer"
+            "experimental" -> experimentalApplicationId
+            else -> coreApplicationId
+        }
+        val variantName = variant.name.replaceFirstChar { it.uppercaseChar() }
+        val task = tasks.register<GenerateBuildIdentity>("generate${variantName}BuildIdentity") {
+            output.set(layout.buildDirectory.dir("generated/buildInfoAssets/${variant.name}"))
+            identity.set("""{"applicationId":"$id","versionCode":$buildCode,"versionName":"$buildName","commit":"$buildCommit","runId":"$buildRun","distribution":${distribution && !experimental}}""")
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, GenerateBuildIdentity::output)
+    }
+}
 dependencies {
+    add("experimentalImplementation", project(":external-lua-native"))
+    if (externalLuaOnMain) debugImplementation(project(":external-lua-native"))
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.9.3")
@@ -70,6 +176,10 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+    implementation("com.google.code.gson:gson:2.13.2")
+    implementation("org.luaj:luaj-jse:3.0.1")
+    implementation("org.tomlj:tomlj:2.2.0") // Apache-2.0, bundles ANTLR runtime (BSD-3); dotfiles parser and writer
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")

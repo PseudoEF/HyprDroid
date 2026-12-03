@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -11,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -51,7 +53,7 @@ private data class PanelModuleKey(val id: String) : java.io.Serializable
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ModularSidebar(
+internal fun ModularSidebar(
     state: WorkspaceUiState, onClose: () -> Unit, onLaunch: (WorkspaceItem.AppShortcut) -> Unit,
     onPin: (WorkspaceItem.AppShortcut, Boolean) -> Unit, onRemove: (String) -> Unit,
     onReorder: (String, Int) -> Unit, onPlaceBefore: (String, String?, () -> Unit) -> Unit,
@@ -94,7 +96,7 @@ fun ModularSidebar(
                 }
                 moduleEditing = false; editorError = null
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { editorError = "Не удалось сохранить. Черновик оставлен; повторите попытку." }
+            catch (_: Exception) { editorError = tr(R.string.ui_could_not_save_the_draft_is_kept_please) }
             finally { savingModules = false }
         }
     }
@@ -105,7 +107,7 @@ fun ModularSidebar(
     val modules = state.shell?.panels?.get(side)?.modules.orEmpty()
     val androidWidgets = state.shell?.panels?.get(side)?.widgets.orEmpty().associateBy { it.moduleId }
     val tag = if (side == PanelSide.RIGHT) "sidebar" else "left-panel"
-    val closeLabel = if (side == PanelSide.RIGHT) "Закрыть Sidebar" else "Закрыть левую панель"
+    val closeLabel = if (side == PanelSide.RIGHT) tr(R.string.ui_close_sidebar) else tr(R.string.ui_close_left_panel)
     val closeSign = if (side == PanelSide.RIGHT) 1f else -1f
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -127,41 +129,41 @@ fun ModularSidebar(
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("$tag-overlay")) {
         val heightLimit = maxHeight * .8f
         val panelWidth = ((maxWidth - 24.dp).coerceAtLeast(1.dp) * (if (moduleEditing) editorDraft.widthPercent else state.shell?.panels?.get(side)?.widthPercent ?: 80) / 100f).coerceAtMost(600.dp)
-        Box(Modifier.fillMaxSize().background(Mocha.Base.copy(alpha = .45f)).testTag("$tag-scrim")
+        Box(Modifier.fillMaxSize().background(Hypr.colors.background.copy(alpha = .45f)).testTag("$tag-scrim")
             .clickable(onClickLabel = closeLabel, onClick = dismiss))
-        Surface(color = Mocha.Mantle.copy(alpha = .97f), contentColor = Mocha.Text,
-            shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Mocha.Mauve.copy(alpha = .45f)),
+        Surface(color = Hypr.colors.surface.copy(alpha = .97f), contentColor = Hypr.colors.text,
+            shape = Hypr.shapes.sheet, border = BorderStroke(1.dp, Hypr.colors.accent.copy(alpha = .45f)),
             modifier = Modifier.align(if (side == PanelSide.RIGHT) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft).safeDrawingPadding().padding(12.dp)
                 .width(panelWidth).heightIn(max = heightLimit)
                 .animateContentSize(tween(180)).then(panelModifier).testTag(tag)
                 .sidebarClosingGesture(enabled = !editing && !moduleEditing && drag.draggedId == null, sign = closeSign, onClose = dismiss)) {
             Column(Modifier.padding(12.dp)) {
                 Row(Modifier.testTag("$tag-header").sidebarClosingGesture(sign = closeSign, onClose = dismiss), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (side == PanelSide.RIGHT) "Sidebar" else "Левая панель", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(if (side == PanelSide.RIGHT) "Sidebar" else tr(R.string.ui_left_panel), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = dismiss) { Icon(Icons.Default.Close, closeLabel) }
                 }
-                onStopOverlay?.let { stop -> TextButton(onClick = stop, modifier = Modifier.testTag("stop-overlay")) { Text("Отключить overlay") } }
+                onStopOverlay?.let { stop -> TextButton(onClick = stop, modifier = Modifier.testTag("stop-overlay")) { Text(tr(R.string.ui_turn_off_overlay)) } }
                 if (moduleEditing) {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("inline-panel-editor")) {
-                        Text("Предпросмотр · изменения не сохранены", style = MaterialTheme.typography.labelSmall)
+                        Text(tr(R.string.ui_preview_changes_not_saved), style = MaterialTheme.typography.labelSmall)
                         PanelWidthControl(editorDraft, !savingModules) { editorDraft = it }
                         PanelModuleEditor(editorDraft, { editorDraft = it }, !savingModules, initialModule, inlinePreview = true)
                     }
-                    editorError?.let { Text(it, color = Mocha.Red) }
+                    editorError?.let { Text(it, color = Hypr.colors.error) }
                     FlowRow {
-                        Button(onClick = ::saveModules, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-save")) { Text("Сохранить") }
-                        TextButton(onClick = { moduleEditing = false }, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-cancel")) { Text("Отмена") }
+                        Button(onClick = ::saveModules, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-save")) { Text(tr(R.string.ui_save)) }
+                        TextButton(onClick = { moduleEditing = false }, enabled = !savingModules, modifier = Modifier.testTag("inline-panel-cancel")) { Text(tr(R.string.ui_cancel)) }
                     }
                 } else {
                 if (allowPanelEditing) TextButton(onClick = { editModules() }, enabled = enabled && !editing,
-                    modifier = Modifier.testTag("edit-panel-modules")) { Text("Редактировать панель") }
-                if (LocalGlobalWidgetSurface.current && androidWidgets.isNotEmpty()) Text("Android может ограничивать действия виджетов в overlay. Привязка и настройка доступны в Home.", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
+                    modifier = Modifier.testTag("edit-panel-modules")) { Text(tr(R.string.ui_edit_panel)) }
+                if (LocalGlobalWidgetSurface.current && androidWidgets.isNotEmpty()) Text(tr(R.string.ui_android_may_restrict_widget_actions_in_t), style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
                 if ("QUICK_LAUNCH" in modules && side == PanelSide.RIGHT) FlowRow {
-                    TextButton(onClick = { editing = !editing; adding = false }, enabled = enabled) { Text(if (editing) "Готово" else "Редактировать") }
-                    if (editing) TextButton(onClick = { adding = !adding }, enabled = enabled) { Text(if (adding) "К панели" else "Добавить ярлык") }
+                    TextButton(onClick = { editing = !editing; adding = false }, enabled = enabled) { Text(if (editing) tr(R.string.ui_done) else tr(R.string.ui_edit)) }
+                    if (editing) TextButton(onClick = { adding = !adding }, enabled = enabled) { Text(if (adding) tr(R.string.ui_back_to_panel) else tr(R.string.ui_add_shortcut)) }
                 }
-                if (editing && !adding) Text("Удерживайте для переноса · касание открывает действия", style = MaterialTheme.typography.bodySmall, color = Mocha.Subtext)
-                if (!enabled) Text("Хранилище панели недоступно. Повторите чтение через меню оболочки.")
+                if (editing && !adding) Text(tr(R.string.ui_hold_to_move_tap_opens_actions), style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
+                if (!enabled) Text(tr(R.string.ui_panel_storage_unavailable_retry_reading))
                 LazyVerticalGrid(columns = GridCells.Adaptive(80.dp), state = grid,
                     userScrollEnabled = drag.draggedId == null,
                     modifier = Modifier.weight(1f, fill = false).testTag(if (adding) "sidebar-picker" else "sidebar-items")
@@ -170,34 +172,34 @@ fun ModularSidebar(
                     for (module in modules) {
                     if (module == "QUICK_LAUNCH" && side == PanelSide.RIGHT) {
                         item(key = SidebarChrome.TITLE, span = { GridItemSpan(maxLineSpan) }) {
-                            Text("Quick Launch", style = MaterialTheme.typography.labelLarge, color = Mocha.Subtext, modifier = Modifier.testTag("sidebar-quick-launch"))
+                            Text("Quick Launch", style = MaterialTheme.typography.labelLarge, color = Hypr.colors.textMuted, modifier = Modifier.testTag("sidebar-quick-launch"))
                         }
                         if (adding) {
                             item(key = SidebarChrome.SEARCH, span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
                                     OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,
-                                        label = { Text("Поиск ярлыков") }, modifier = Modifier.fillMaxWidth())
-                                    Text("Ярлыки Android доступны домашнему экрану HyprDroid.", style = MaterialTheme.typography.bodySmall)
+                                        label = { Text(tr(R.string.ui_search_shortcuts)) }, modifier = Modifier.fillMaxWidth())
+                                    Text(tr(R.string.ui_android_shortcuts_are_available_to_the_h), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             val candidates = state.sidebarEntries.filter { it.app.label.contains(search, ignoreCase = true) }
-                            if (candidates.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text(if (state.loadingApps) "Загрузка…" else "Доступных ярлыков нет") }
+                            if (candidates.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text(if (state.loadingApps) tr(R.string.ui_loading) else tr(R.string.ui_no_shortcuts_available)) }
                             items(candidates, key = { it.item.id }) { entry ->
                                 AppTile(entry.app, entry.app.componentId, { onPin(entry.item, storedItems.none { it.id == entry.item.id }) }, emptyList(),
                                     selected = storedItems.any { it.id == entry.item.id }, iconSizeDp = 40, tileMinHeightDp = 88,
                                     modifier = Modifier.testTag("sidebar-choice-${entry.item.id}"))
                             }
                         } else {
-                            if (drag.items.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text("Панель пуста. Нажмите «Редактировать», чтобы добавить приложения или ярлыки.") }
+                            if (drag.items.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.ui_the_panel_is_empty_tap_edit_to_add_apps)) }
                             itemsIndexed(drag.items, key = { _, item -> item.id }) { index, item ->
                                 val shortcut = item as? WorkspaceItem.AppShortcut
                                 val dragging = drag.draggedId == item.id
                                 val actions = listOf(
-                                    AppMenuAction("Выше", enabled && index > 0) { onReorder(item.id, -1) },
-                                    AppMenuAction("Ниже", enabled && index < drag.items.lastIndex) { onReorder(item.id, 1) },
-                                    AppMenuAction("Убрать из Sidebar", enabled) { onRemove(item.id) },
+                                    AppMenuAction(tr(R.string.ui_up), enabled && index > 0) { onReorder(item.id, -1) },
+                                    AppMenuAction(tr(R.string.ui_down), enabled && index < drag.items.lastIndex) { onReorder(item.id, 1) },
+                                    AppMenuAction(tr(R.string.ui_remove_from_sidebar), enabled) { onRemove(item.id) },
                                 )
-                                AppTile(entries[item.id]?.app, if (item is WorkspaceItem.WidgetPlaceholder) item.title else "Ярлык недоступен",
+                                AppTile(entries[item.id]?.app, if (item is WorkspaceItem.WidgetPlaceholder) item.title else tr(R.string.ui_shortcut_unavailable),
                                     { if (!editing && shortcut != null) onLaunch(shortcut) }, actions,
                                     iconSizeDp = 40, tileMinHeightDp = 88, dragEditing = editing, editorMenuOnTap = true, selected = dragging,
                                     modifier = Modifier.fillMaxWidth().zIndex(if (dragging) 1f else 0f)
@@ -216,7 +218,7 @@ fun ModularSidebar(
                             onEdit = if (allowPanelEditing) ({ editModules(module) }) else null, interactive = allowPanelEditing) } ?: dev.hyprdroid.launcher.model.QuickTile.fromModule(module)?.let { QuickSettingsTile(it, interactive = allowPanelEditing, onExternal = onClose) } ?: PanelStatusModule(module)
                     }
                     }
-                    if (modules.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text("Модули скрыты. Настройте их через меню верхней панели.") }
+                    if (modules.isEmpty()) item(key = SidebarChrome.EMPTY, span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.ui_modules_are_hidden_set_them_up_from_the)) }
                 }
                 }
             }

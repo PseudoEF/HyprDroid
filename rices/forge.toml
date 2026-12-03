@@ -1,0 +1,60 @@
+# Forge — terminal / industrial rice for HyprDroid.
+# Import: Appearance → Dotfiles → Import. Data only: nothing is executed or installed.
+
+schema = 1
+
+[meta]
+name = "Forge"
+author = "HyprDroid"
+description = "JetBrains Mono everywhere, square tiles, orange accent icons and a scrolling grid."
+
+[theme]
+base = "forge"
+wallpaper_enabled = true
+
+[theme.wallpaper]
+style = "grid"
+
+[desktop]
+mode = "clean"
+dock = "always"
+drawer_dock = "shown"
+
+[dock]
+apps = ["com.termux/.app.TermuxActivity", "com.android.chrome/.Main", "com.google.android.GoogleCamera/com.android.camera.CameraLauncher"]
+
+[[workspace]]
+name = "ops"
+apps = []
+
+[workspace.tiling]
+open = true
+
+[workspace.tiling.layout]
+split = "horizontal"
+ratio = 0.5
+first = { split = "vertical", ratio = 0.4, first = { module = "clock-tile" }, second = { module = "battery-tile" } }
+second = { split = "vertical", ratio = 0.45, first = { module = "hyprdroid.apps" }, second = { module = "hyprdroid.command" } }
+
+[[workspace]]
+name = "term"
+apps = []
+
+[workspace.tiling]
+open = true
+
+[workspace.tiling.layout]
+module = "hyprdroid.command"
+
+[[workspace]]
+name = "misc"
+apps = []
+
+[panels.left]
+modules = ["SYSTEM_STATUS", "BATTERY"]
+
+[panels.right]
+modules = ["QS_WIFI", "QS_BLUETOOTH", "QS_TORCH", "QS_ROTATION", "QUICK_LAUNCH"]
+
+[quick_settings]
+tiles = ["QS_WIFI", "QS_BLUETOOTH", "QS_TORCH", "QS_DND", "QS_ROTATION", "QS_VOLUME", "QS_BRIGHTNESS", "QS_SETTINGS"]

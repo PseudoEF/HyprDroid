@@ -1,5 +1,14 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.ui.theme.WorkspaceTransition
+import dev.hyprdroid.launcher.power.PowerDialogService
+import dev.hyprdroid.launcher.data.IconRender
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,7 +41,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hyprdroid.launcher.model.WORKSPACE_COUNT
+import dev.hyprdroid.launcher.BuildConfig
+import dev.hyprdroid.launcher.packages.DROIDFETCH_SAMPLE_ID
+import dev.hyprdroid.launcher.packages.allowsExternalTile
+import dev.hyprdroid.launcher.modules.LocalExternalTileVisible
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.hyprdroid.launcher.model.MAX_WORKSPACES
 import dev.hyprdroid.launcher.model.WorkspaceAppearance
 import dev.hyprdroid.launcher.model.WorkspaceItem
 import dev.hyprdroid.launcher.model.ShellPresentation
@@ -40,13 +54,17 @@ import dev.hyprdroid.launcher.model.DesktopMode
 import dev.hyprdroid.launcher.model.DockVisibility
 import dev.hyprdroid.launcher.model.PanelSide
 import dev.hyprdroid.launcher.model.PanelsSettings
+import dev.hyprdroid.launcher.workspaceengine.LayoutArea
+import dev.hyprdroid.launcher.workspaceengine.SplitId
+import dev.hyprdroid.launcher.workspaceengine.WindowId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
-fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {}) {
+internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {}) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -64,17 +82,46 @@ fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String? = null, 
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); model.clearMessage() }
     }
-    ShellTheme {
+    var themeDraft by remember { mutableStateOf<HyprTokens?>(null) }
+    var wallpaperDraft by remember { mutableStateOf<Boolean?>(null) }
+    // Dotfiles: SAF pickers grant access to one chosen file only.
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/toml")) { uri ->
+        if (uri != null) model.exportDotfile(uri, "HyprDroid · " + (state.shell?.theme?.tokens?.id ?: "rice"))
+    }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.readDotfile(uri) }
+    LaunchedEffect(Unit) { model.refreshDotfileBackup() }
+    // An import preview shows the file's theme through the same draft as the appearance editor.
+    var importPreview by remember { mutableStateOf(false) }
+    LaunchedEffect(state.dotfileImport) {
+        val plan = state.dotfileImport
+        if (plan != null) { themeDraft = plan.rice.theme; wallpaperDraft = plan.rice.themeWallpaper; importPreview = true }
+        else if (importPreview) { themeDraft = null; wallpaperDraft = null; importPreview = false }
+    }
+    val effectiveTheme = themeDraft ?: state.shell?.theme?.tokens
+    // App icons follow the stored theme and the live draft; the delay coalesces slider and chip changes.
+    LaunchedEffect(effectiveTheme?.let { IconRender.of(it) }) {
+        if (effectiveTheme == null) return@LaunchedEffect
+        delay(250)
+        model.previewIcons(effectiveTheme)
+    }
+    // Wait for the stored theme so a Monolith home never flashes the legacy palette.
+    if (state.shell == null && !state.shellError) return
+    val themeWallpaper = wallpaperDraft ?: state.shell?.themeWallpaper ?: false
+    ShellTheme(themeDraft ?: state.shell?.theme?.tokens ?: HyprPresets.LEGACY_DEFAULT) {
         Box(Modifier.fillMaxSize()) {
-            WallpaperLayer(state.shell?.wallpaperUri, backdrop.wallpaperScale, backdrop.wallpaperMotion, desktopVisible) { model.showMessage("Изображение недоступно. Показаны системные обои; выберите другой фон через меню.") }
+            WallpaperLayer(if (themeWallpaper) null else state.shell?.wallpaperUri, backdrop.wallpaperScale, backdrop.wallpaperMotion, desktopVisible,
+                themeStyle = if (themeWallpaper) Hypr.tokens.wallpaper.style else null,
+                themeAnimated = Hypr.tokens.wallpaper.animated, themeFps = Hypr.tokens.wallpaper.fps) { model.showMessage(tr(R.string.ui_image_unavailable_the_system_wallpaper_i)) }
             ShellHome(state, ShellActions(
                 launch = model::launch, pin = model::setPinned, favorite = model::setFavorite, dockPlaceBefore = model::placeFavoriteBefore,
                 selectWorkspace = model::selectWorkspace, gridLayout = model::setGridLayout,
+                addWorkspace = { onCreated -> model.addWorkspace("", onCreated) }, renameWorkspace = model::renameWorkspace,
+                moveWorkspace = model::moveWorkspace, deleteWorkspace = model::deleteWorkspace,
                 chooseWallpaper = {
                     try { photoPicker.launch(arrayOf("image/*")) }
-                    catch (_: RuntimeException) { model.showMessage("Системный выбор изображений недоступен.") }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_image_picker_unavailable)) }
                 }, systemWallpaper = model::useSystemWallpaper,
-                otherLauncher = { if (!openHomeSettings(context)) model.showMessage("Откройте настройки Android и выберите другой домашний экран.") },
+                otherLauncher = { if (!openHomeSettings(context)) model.showMessage(tr(R.string.ui_open_android_settings_and_choose_another)) },
                 retryApps = model::refreshApps, retryWorkspace = model::retryStorage, retryShell = model::retryShellStorage,
                 reorder = model::reorder, moveItem = model::moveItem, removeItem = model::removeItem,
                 appearance = model::setAppearance,
@@ -83,19 +130,58 @@ fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String? = null, 
                 sidebarLaunch = model::launchSidebar,
                 sidebarPlaceBefore = model::placeSidebarBefore,
                 presentation = model::setPresentation,
-                systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage("Системные настройки недоступны.") },
-            ), onBackdropState = { value, visible -> backdrop = value; desktopVisible = visible }, requestedScreen = requestedScreen, onRouteConsumed = onRouteConsumed)
+                exportDotfile = {
+                    try { exportPicker.launch("hyprdroid.toml") }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_file_picker_unavailable)) }
+                },
+                importDotfile = {
+                    try { importPicker.launch(arrayOf("*/*")) }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_file_picker_unavailable)) }
+                },
+                applyDotfile = model::applyDotfile, cancelDotfile = model::cancelDotfile, restoreDotfile = model::restoreDotfileBackup,
+                theme = model::setTheme,
+                restoreTheme = model::restorePreviousTheme,
+                systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage(tr(R.string.ui_system_settings_unavailable_2)) },
+                openTiling = model::openTilingSurface,
+                openTerminal = model::openTerminal,
+                closeTilingSurface = model::closeTilingSurface,
+                addTilingWindow = { workspaceId, area, density, target -> model.addTilingWindow(workspaceId, area, density, target) },
+                addPluginTile = { workspaceId, area, density ->
+                    model.tryAddTilingWindow(workspaceId, area, density, null, DROIDFETCH_SAMPLE_ID)
+                },
+                addExternalTile = { workspaceId, area, density, id ->
+                    if (allowsExternalTile(id)) model.tryAddTilingWindow(workspaceId, area, density, null, id)
+                    else null
+                },
+                removePluginTile = { workspaceId, id ->
+                    model.tryCloseTilingWindow(workspaceId, id, DROIDFETCH_SAMPLE_ID) ||
+                        model.tryCloseExternalTilingWindow(workspaceId, id)
+                },
+                reflowTiling = { workspaceId, area -> model.reflowTiling(workspaceId, area) },
+                closeTilingWindow = { workspaceId, windowId -> model.closeTilingWindow(workspaceId, windowId) },
+                focusTilingWindow = { workspaceId, windowId -> model.focusTilingWindow(workspaceId, windowId) },
+                resizeTilingSplit = { workspaceId, splitId, ratio -> model.resizeTilingSplit(workspaceId, splitId, ratio) },
+                swapTilingWindows = { workspaceId, first, second -> model.swapTilingWindows(workspaceId, first, second) },
+                splitTilingWindow = { workspaceId, target, orientation, area, density -> model.splitTilingWindow(workspaceId, target, orientation, area, density) },
+                selectTilingModule = { workspaceId, windowId, moduleId -> model.setTilingModule(workspaceId, windowId, moduleId) },
+            ), onBackdropState = { value, visible -> backdrop = value; desktopVisible = visible }, requestedScreen = requestedScreen, onRouteConsumed = onRouteConsumed,
+                themeDraft = themeDraft, onThemeDraft = { themeDraft = it },
+                wallpaperDraft = wallpaperDraft, onWallpaperDraft = { wallpaperDraft = it })
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().imePadding().padding(12.dp))
         }
     }
 }
 
-data class ShellActions(
+internal data class ShellActions(
     val launch: (String) -> Unit,
     val pin: (Int, String, Boolean) -> Unit,
     val favorite: (String, Boolean) -> Unit,
     val dockPlaceBefore: (String, String?) -> Unit,
     val selectWorkspace: (Int) -> Unit,
+    val addWorkspace: ((Int) -> Unit) -> Unit = {},
+    val renameWorkspace: (Int, String) -> Unit = { _, _ -> },
+    val moveWorkspace: (Int, Int) -> Unit = { _, _ -> },
+    val deleteWorkspace: (Int) -> Unit = {},
     val gridLayout: (Int, Boolean) -> Unit,
     val chooseWallpaper: () -> Unit,
     val systemWallpaper: () -> Unit,
@@ -115,13 +201,44 @@ data class ShellActions(
     val sidebarLaunch: (WorkspaceItem.AppShortcut) -> Unit,
     val sidebarPlaceBefore: (String, String?, () -> Unit) -> Unit,
     val presentation: (ShellPresentation, () -> Unit) -> Unit,
+    val theme: (HyprTokens, Boolean, () -> Unit) -> Unit = { _, _, done -> done() },
+    val exportDotfile: () -> Unit = {},
+    val importDotfile: () -> Unit = {},
+    val applyDotfile: () -> Unit = {},
+    val cancelDotfile: () -> Unit = {},
+    val restoreDotfile: () -> Unit = {},
+    val restoreTheme: (() -> Unit) -> Unit = { done -> done() },
+    val openTiling: (Int) -> Unit,
+    val openTerminal: (Int) -> Unit,
+    val closeTilingSurface: (Int) -> Unit,
+    internal val addTilingWindow: (Int, LayoutArea, Float, WindowId?) -> Unit,
+    internal val addPluginTile: (Int, LayoutArea, Float) -> WindowId?,
+    internal val addExternalTile: (Int, LayoutArea, Float, String) -> WindowId?,
+    internal val removePluginTile: (Int, WindowId) -> Boolean,
+    internal val reflowTiling: (Int, LayoutArea) -> Unit,
+    internal val closeTilingWindow: (Int, WindowId) -> Unit,
+    internal val focusTilingWindow: (Int, WindowId) -> Unit,
+    internal val resizeTilingSplit: (Int, SplitId, Float) -> Unit,
+    internal val swapTilingWindows: (Int, WindowId, WindowId) -> Unit = { _, _, _ -> },
+    internal val splitTilingWindow: (Int, WindowId, dev.hyprdroid.launcher.workspaceengine.Orientation, dev.hyprdroid.launcher.workspaceengine.LayoutArea, Float) -> Unit = { _, _, _, _, _ -> },
+    internal val selectTilingModule: (Int, WindowId, String) -> Unit,
 )
 
 @Composable
-fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (ShellPresentation, Boolean) -> Unit = { _, _ -> }, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {}) {
+internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (ShellPresentation, Boolean) -> Unit = { _, _ -> }, requestedScreen: String? = null, onRouteConsumed: () -> Unit = {},
+    themeDraft: HyprTokens? = null, onThemeDraft: (HyprTokens?) -> Unit = {},
+    wallpaperDraft: Boolean? = null, onWallpaperDraft: (Boolean?) -> Unit = {}) {
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var quickEditorOpen by rememberSaveable { mutableStateOf(false) }
     var powerOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var workspaceManagerOpen by rememberSaveable { mutableStateOf(false) }
+    var workspaceMenuId by remember { mutableStateOf<Int?>(null) }
+    var renameWorkspaceId by remember { mutableStateOf<Int?>(null) }
+    var deleteWorkspaceId by remember { mutableStateOf<Int?>(null) }
+    // With the optional power access granted, the button opens Android's power dialog directly;
+    // the explanation screen appears only for first-time setup or when Android refuses.
+    val openPower: () -> Unit = { if (!(PowerDialogService.available.value && PowerDialogService.showPowerDialog())) powerOpen = true }
     var dockEditorOpen by rememberSaveable { mutableStateOf(false) }
     // Construct the pager only after preferences load, so its initial page is the persisted one.
     if (state.settings == null) {
@@ -129,9 +246,9 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
         if (aboutOpen) { AboutScreen { aboutOpen = false }; return }
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Waybar(0, {}, listOf(
-                AppMenuAction("О приложении") { aboutOpen = true },
-                AppMenuAction("Повторить чтение пространств", onClick = actions.retryWorkspace),
-                AppMenuAction("Другой лаунчер", onClick = actions.otherLauncher),
+                AppMenuAction(tr(R.string.ui_about)) { aboutOpen = true },
+                AppMenuAction(tr(R.string.ui_reload_workspaces), onClick = actions.retryWorkspace),
+                AppMenuAction(tr(R.string.ui_other_launcher), onClick = actions.otherLauncher),
             ), Modifier.fillMaxWidth())
             if (!state.storageError) CircularProgressIndicator(Modifier.padding(32.dp))
         }
@@ -142,8 +259,17 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
         when (requestedScreen) { "quickEditor" -> quickEditorOpen = true }
         if (requestedScreen != null) onRouteConsumed()
     }
-    val pager = rememberPagerState(initialPage = settings.selectedWorkspace, pageCount = { WORKSPACE_COUNT })
+    val workspaceCount by rememberUpdatedState(settings.workspaces.size)
+    val pager = rememberPagerState(initialPage = settings.selectedIndex, pageCount = { workspaceCount })
     val scope = rememberCoroutineScope()
+    // Pages are positions; storage, tiling and actions use stable workspace IDs (ADR 0005).
+    val workspaceIds = settings.workspaces.map { it.id }
+    fun wid(page: Int): Int = workspaceIds.getOrElse(page) { workspaceIds.last() }
+    fun labelOf(id: Int): String = settings.workspaces.indexOfFirst { it.id == id }.let { index ->
+        if (index < 0) "?" else workspaceLabel(settings.workspaces[index], index)
+    }
+    val currentId = wid(pager.currentPage)
+    val tilingSession = state.tiling.sessionFor(currentId)
     val haptics = LocalHapticFeedback.current
     var editing by rememberSaveable { mutableStateOf(false) }
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +286,7 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
     var selectingWorkspace by rememberSaveable { mutableStateOf<Int?>(null) }
     var presentationPreview by remember { mutableStateOf<ShellPresentation?>(null) }
     var savingPresentation by remember { mutableStateOf(false) }
+    var savingTheme by remember { mutableStateOf(false) }
     var autoDockShown by remember { mutableStateOf(true) }
     var dockDragging by remember { mutableStateOf(false) }
     var dockPulse by remember { mutableIntStateOf(0) }
@@ -168,11 +295,26 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
     val classic = presentation.desktopMode == DesktopMode.CLASSIC
     val closePresentation = { presentationPreview = null; savingPresentation = false }
     val openPresentation = { if (state.shell != null && !state.shellError) { editing = false; presentationPreview = state.shell.presentation } }
+    val closeTheme = { onThemeDraft(null); onWallpaperDraft(null); savingTheme = false }
+    val openTheme = { if (state.shell != null && !state.shellError) {
+        editing = false; onThemeDraft(state.shell.theme.tokens); onWallpaperDraft(state.shell.themeWallpaper) } }
     val revealDock: () -> Unit = { autoDockShown = true; dockPulse++ }
     val appsById = remember(state.apps) { state.apps.associateBy { it.componentId } }
     val favorites = state.shell?.favorites.orEmpty()
     val workspaceReady = !state.storageError
     val shellReady = state.shell != null && !state.shellError
+    val idsNow by rememberUpdatedState(workspaceIds)
+    val workspaceEditing = WorkspaceEditing(
+        rename = { id, name -> if (workspaceReady) actions.renameWorkspace(id, name) },
+        move = { id, delta -> if (workspaceReady) actions.moveWorkspace(id, delta) },
+        delete = { id -> if (workspaceReady) actions.deleteWorkspace(id) },
+        add = {
+            if (workspaceReady && settings.workspaces.size < MAX_WORKSPACES) actions.addWorkspace { created ->
+                scope.launch { snapshotFlow { idsNow.indexOf(created) }.first { it >= 0 }.let { pager.animateScrollToPage(it) } }
+            }
+        },
+        hasContent = { id -> settings.byId(id)?.items?.isNotEmpty() == true || id in state.workspacesWithWindows },
+    )
     val enterEdit = {
         if (!classic) openPresentation()
         else if (workspaceReady) {
@@ -185,32 +327,32 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
     val launchApp: (String) -> Unit = { component -> drawerOpen = false; actions.launch(component) }
     val closeDrawer = { drawerOpen = false; selectingWorkspace = null }
     val itemMenu: (Int, WorkspaceItem) -> List<AppMenuAction> = { workspace, item ->
-        val items = settings.workspaces[workspace].items
+        val items = settings.byId(workspace)?.items.orEmpty()
         val index = items.indexOfFirst { it.id == item.id }
         buildList {
             if (index >= 0) {
-                add(AppMenuAction("Раньше", workspaceReady && index > 0) { actions.reorder(workspace, item.id, -1) })
-                add(AppMenuAction("Позже", workspaceReady && index < items.lastIndex) { actions.reorder(workspace, item.id, 1) })
-                repeat(WORKSPACE_COUNT) { target ->
-                    if (target != workspace) add(AppMenuAction("Переместить в пространство 0${target + 1}", workspaceReady) { actions.moveItem(workspace, target, item.id) })
+                add(AppMenuAction(tr(R.string.ui_earlier), workspaceReady && index > 0) { actions.reorder(workspace, item.id, -1) })
+                add(AppMenuAction(tr(R.string.ui_later), workspaceReady && index < items.lastIndex) { actions.reorder(workspace, item.id, 1) })
+                settings.workspaces.forEach { target ->
+                    if (target.id != workspace) add(AppMenuAction(tr(R.string.ui_fmt_move_to, labelOf(target.id)), workspaceReady) { actions.moveItem(workspace, target.id, item.id) })
                 }
             }
         }
     }
     val appMenuForWorkspace: (Int, String) -> List<AppMenuAction> = { workspace, component ->
-        val pinned = component in settings.workspaces[workspace].pinnedApps
+        val pinned = component in settings.byId(workspace)?.pinnedApps.orEmpty()
         listOf(
-            AppMenuAction(if (pinned) "Убрать из пространства" else "Закрепить в пространстве 0${workspace + 1}", workspaceReady) { actions.pin(workspace, component, !pinned) },
-            AppMenuAction(if (component in favorites) "Убрать из dock" else "Добавить в dock", shellReady) { actions.favorite(component, component !in favorites) },
+            AppMenuAction(if (pinned) tr(R.string.ui_remove_from_workspace) else tr(R.string.ui_fmt_pin_to, labelOf(workspace)), workspaceReady) { actions.pin(workspace, component, !pinned) },
+            AppMenuAction(if (component in favorites) tr(R.string.ui_remove_from_dock) else tr(R.string.ui_add_to_dock), shellReady) { actions.favorite(component, component !in favorites) },
         ) + itemMenu(workspace, WorkspaceItem.AppShortcut(component))
     }
     val appMenu: (String) -> List<AppMenuAction> = { component ->
-        appMenuForWorkspace(selectingWorkspace ?: pager.currentPage, component)
+        appMenuForWorkspace(selectingWorkspace ?: currentId, component)
     }
     LaunchedEffect(pager, workspaceReady) {
-        if (workspaceReady) snapshotFlow { pager.settledPage }.distinctUntilChanged().collect(actions.selectWorkspace)
+        if (workspaceReady) snapshotFlow { wid(pager.settledPage) }.distinctUntilChanged().collect(actions.selectWorkspace)
     }
-    val overlayOpen = dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || appearanceWorkspace != null || orderWorkspace != null
+    val overlayOpen = settingsOpen || workspaceManagerOpen || workspaceMenuId != null || dockEditorOpen || powerOpen || quickEditorOpen || shellMenuOpen || leftPanelOpen || overlaySettingsOpen || drawerOpen || controlOpen || sidebarOpen || aboutOpen || presentationPreview != null || themeDraft != null || state.dotfileImport != null || appearanceWorkspace != null || orderWorkspace != null
     SideEffect { onBackdropState(presentation, !overlayOpen && !editing) }
     DisposableEffect(Unit) { onDispose { onBackdropState(presentation, false) } }
     LaunchedEffect(panels) {
@@ -237,78 +379,138 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
             leftPanelOpen -> leftPanelOpen = false
             overlaySettingsOpen -> overlaySettingsOpen = false
             presentationPreview != null -> if (!savingPresentation) closePresentation()
+            state.dotfileImport != null -> if (!state.dotfileBusy) actions.cancelDotfile()
+            themeDraft != null -> if (!savingTheme) closeTheme()
             powerOpen -> powerOpen = false
             quickEditorOpen -> quickEditorOpen = false
             aboutOpen -> aboutOpen = false
+            settingsOpen -> settingsOpen = false
+            workspaceManagerOpen -> workspaceManagerOpen = false
             sidebarOpen -> sidebarOpen = false
             drawerOpen -> closeDrawer()
             controlOpen -> controlOpen = false
             appearanceWorkspace != null -> appearanceWorkspace = null
             orderWorkspace != null -> orderWorkspace = null
+            tilingSession != null -> actions.closeTilingSurface(currentId)
             else -> editing = false
         }
     }
+    val transition = Hypr.tokens.workspaceTransitionOrReduced()
+    val panelMenu = buildList {
+        val q = SettingsSection.QUICK
+        add(AppMenuAction(tr(R.string.ui_all_apps), section = q, onClick = openDrawer))
+        add(AppMenuAction("Quick Settings", section = q, onClick = openControl))
+        add(AppMenuAction("Sidebar", panels.right.scope.home, section = q) { sidebarOpen = true })
+        add(AppMenuAction(tr(R.string.ui_left_panel), panels.left.scope.home, section = q) { leftPanelOpen = true })
+        if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction(tr(R.string.ui_show_dock), section = q, onClick = revealDock))
+
+        val r = SettingsSection.RECOVERY
+        if (state.catalogError) add(AppMenuAction(tr(R.string.ui_refresh_apps), section = r, hint = tr(R.string.ui_reload_the_list_of_android_apps), onClick = actions.retryApps))
+        if (state.storageError) add(AppMenuAction(tr(R.string.ui_reload_workspaces), section = r, hint = tr(R.string.ui_data_is_not_changed_only_read_again), onClick = actions.retryWorkspace))
+        if (state.shellError) add(AppMenuAction(tr(R.string.ui_reload_panels_and_wallpaper), section = r, hint = tr(R.string.ui_data_is_not_changed_only_read_again), onClick = actions.retryShell))
+
+        val d = SettingsSection.DESKTOP
+        add(AppMenuAction(tr(R.string.ui_appearance_2), shellReady, d, tr(R.string.ui_theme_colors_icons_theme_wallpaper_fonts), openTheme))
+        add(AppMenuAction(tr(R.string.ui_desktop_and_panels), shellReady, d, tr(R.string.ui_clean_or_classic_dock_top_bar_buttons_si), openPresentation))
+        add(AppMenuAction(tr(R.string.ui_workspaces), workspaceReady, d, tr(R.string.ui_fmt_workspaces_hint, MAX_WORKSPACES)) { workspaceManagerOpen = true })
+        add(AppMenuAction(tr(R.string.ui_edit_workspace), workspaceReady, d, tr(R.string.ui_fmt_edit_hint, labelOf(currentId)), enterEdit))
+        add(AppMenuAction(tr(R.string.ui_workspace_view), workspaceReady, d, tr(R.string.ui_grid_or_list_icon_size_density_and_spaci)) { appearanceWorkspace = currentId })
+        add(AppMenuAction(tr(R.string.ui_item_order), workspaceReady, d, tr(R.string.ui_reorder_with_buttons_easy_without_draggi)) { orderWorkspace = currentId })
+
+        val w = SettingsSection.WALLPAPER
+        add(AppMenuAction(tr(R.string.ui_choose_image), shellReady, w, tr(R.string.ui_your_photo_or_gif_access_only_to_the_cho), actions.chooseWallpaper))
+        add(AppMenuAction(tr(R.string.ui_system_wallpaper), shellReady, w, tr(R.string.ui_android_wallpaper_including_live_ones), actions.systemWallpaper))
+
+        val p = SettingsSection.PANELS
+        add(AppMenuAction(tr(R.string.ui_customize_dock), shellReady, p, tr(R.string.ui_dock_apps_and_their_order)) { dockEditorOpen = true })
+        add(AppMenuAction(tr(R.string.ui_panel_settings), shellReady, p, tr(R.string.ui_left_and_right_panels_modules_widgets_ge)) { overlaySettingsOpen = true })
+        add(AppMenuAction(tr(R.string.ui_quick_settings_editor_2), section = p, hint = tr(R.string.ui_shade_tiles_and_their_order)) { quickEditorOpen = true })
+
+        val t = SettingsSection.TILES
+        add(AppMenuAction(tr(R.string.ui_tiling_window), shellReady, t, tr(R.string.ui_fmt_tiling_hint, labelOf(currentId))) { actions.openTiling(currentId) })
+        if (currentId !in state.workspacesWithWindows) {
+            add(AppMenuAction(tr(R.string.ui_terminal), shellReady, t, tr(R.string.ui_open_the_workspace_straight_into_the_hyp)) { actions.openTerminal(currentId) })
+        }
+
+        val y = SettingsSection.SYSTEM
+        add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), onClick = openPower))
+        add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), onClick = actions.otherLauncher))
+        add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate)) { aboutOpen = true })
+    }
     Box(Modifier.fillMaxSize().testTag("home-panel-root")
-        .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && panels.left.scope.home) { leftPanelOpen = true }
-        .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && panels.right.scope.home) { sidebarOpen = true }) {
+        .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }
+        .homePanelGesture(PanelSide.RIGHT, panels.right, !overlayOpen && !editing && !dockDragging && panels.right.scope.home) { sidebarOpen = true }) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Hypr.tokens.space.gapOuterDp.dp, vertical = 8.dp)
             .then(if (overlayOpen) Modifier.clearAndSetSemantics {} else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val panelMenu = buildList {
-            add(AppMenuAction("Рабочий стол и панели", shellReady, openPresentation))
-            add(AppMenuAction("О приложении") { aboutOpen = true })
-            add(AppMenuAction("Quick Settings · редактор") { quickEditorOpen = true })
-            add(AppMenuAction("Все приложения", onClick = openDrawer))
-            add(AppMenuAction("Quick Settings", onClick = openControl))
-            add(AppMenuAction("Настроить dock", shellReady) { dockEditorOpen = true })
-            add(AppMenuAction("Sidebar", panels.right.scope.home) { sidebarOpen = true })
-            add(AppMenuAction("Левая панель", panels.left.scope.home) { leftPanelOpen = true })
-            add(AppMenuAction("Настройки панелей", shellReady) { overlaySettingsOpen = true })
-            if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction("Показать dock", onClick = revealDock))
-            add(AppMenuAction("Редактировать пространство", workspaceReady, enterEdit))
-            add(AppMenuAction("Вид пространства", workspaceReady) { appearanceWorkspace = pager.currentPage })
-            add(AppMenuAction("Порядок элементов", workspaceReady) { orderWorkspace = pager.currentPage })
-            add(AppMenuAction("Выбрать изображение…", shellReady, actions.chooseWallpaper))
-            add(AppMenuAction("Системные обои", shellReady, actions.systemWallpaper))
-            add(AppMenuAction("Другой лаунчер", onClick = actions.otherLauncher))
-            if (state.catalogError) add(AppMenuAction("Обновить приложения", onClick = actions.retryApps))
-            if (state.storageError) add(AppMenuAction("Повторить чтение пространств", onClick = actions.retryWorkspace))
-            if (state.shellError) add(AppMenuAction("Повторить чтение панелей и обоев", onClick = actions.retryShell))
-        }
-        Waybar(pager.currentPage, { index -> scope.launch { pager.animateScrollToPage(index) }; Unit }, panelMenu, Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+        Waybar(pager.currentPage, labels = settings.workspaces.mapIndexed { index, workspace -> workspaceLabel(workspace, index) },
+            onWorkspaceLongPress = { index -> if (workspaceReady) workspaceMenuId = wid(index) },
+            onAddWorkspace = if (workspaceReady && settings.workspaces.size < MAX_WORKSPACES) workspaceEditing.add else null,
+            onSelect = { index -> scope.launch {
+                if (transition == WorkspaceTransition.NONE) pager.scrollToPage(index) else pager.animateScrollToPage(index)
+            }; Unit }, menuItems = panelMenu, modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             onDrawer = if (presentation.drawerTopbar.visible(presentation.desktopMode)) openDrawer else null,
             onSidebar = if (presentation.sidebarTopbar) ({ if (panels.right.scope.home) sidebarOpen = true else overlaySettingsOpen = true }) else null,
             onLeftPanel = { if (panels.left.scope.home) leftPanelOpen = true else overlaySettingsOpen = true },
-            onSettings = openPresentation, onMenuVisibilityChanged = { shellMenuOpen = it })
+            onSettings = openPresentation, onMenuVisibilityChanged = { shellMenuOpen = it }, onOpenMenu = { settingsOpen = true })
         Spacer(Modifier.height(12.dp))
         HorizontalPager(state = pager, modifier = Modifier.weight(1f).widthIn(max = 960.dp).fillMaxWidth().testTag("home-pager"),
-            userScrollEnabled = !overlayOpen && !dragging) { page ->
-            if (!classic) Box(Modifier.fillMaxSize().testTag("workspace-canvas-$page")) {
-                Box(Modifier.fillMaxSize().testTag("clean-workspace-$page")
+            userScrollEnabled = !overlayOpen && !dragging && !dockDragging) { page ->
+            val pageId = wid(page)
+            val pageTiling = state.tiling.sessionFor(pageId)
+            Box(Modifier.fillMaxSize().workspaceTransition(pager, page, transition)) {
+            if (pageTiling != null || !classic) Box(Modifier.fillMaxSize().testTag("workspace-canvas-$page")) {
+                if (!classic) Box(Modifier.fillMaxSize().testTag("clean-workspace-$page")
                     .homeBlankGestures(!overlayOpen, true, openPresentation, openDrawer, openControl, revealDock))
+                if (pageTiling != null) CompositionLocalProvider(LocalExternalTileVisible provides (page == pager.settledPage)) {
+                    TilingSurface(
+                        engine = pageTiling.engine,
+                        modifier = Modifier.fillMaxSize(),
+                        apps = state.apps,
+                        appsLoading = state.loadingApps,
+                        catalogError = state.catalogError,
+                        onLaunchApp = actions.launch,
+                        onRetryApps = actions.retryApps,
+                        onSelectModule = { windowId, moduleId -> actions.selectTilingModule(pageId, windowId, moduleId) },
+                        onFocusWindow = { windowId -> actions.focusTilingWindow(pageId, windowId) },
+                        onCloseWindow = { windowId -> actions.closeTilingWindow(pageId, windowId) },
+                        onAddWindow = { area, density -> actions.addTilingWindow(pageId, area, density, null) },
+                        onAddWindowAt = { id, area, density ->
+                            actions.addTilingWindow(pageId, area, density, id)
+                        },
+                        onAddPluginTile = { area, density -> actions.addPluginTile(pageId, area, density) },
+                        onAddExternalTile = { area, density, id -> actions.addExternalTile(pageId, area, density, id) },
+                        onRemovePluginTile = { id -> actions.removePluginTile(pageId, id) },
+                        onLayoutArea = { area -> actions.reflowTiling(pageId, area) },
+                        onResizeSplit = { splitId, ratio -> actions.resizeTilingSplit(pageId, splitId, ratio) },
+                        onSwapWindows = { first, second -> actions.swapTilingWindows(pageId, first, second) },
+                        onSplitWindow = { target, orientation, area, density -> actions.splitTilingWindow(pageId, target, orientation, area, density) },
+                    )
+                }
             }
             else WorkspaceCanvas(
-                settings.workspaces[page], appsById, editing && workspaceReady,
+                settings.workspaces.getOrElse(page) { settings.workspaces.last() }, appsById, editing && workspaceReady,
                 gesturesEnabled = !overlayOpen, onEdit = enterEdit, onSwipeUp = openDrawer, onSwipeDown = openControl,
                 onLaunch = launchApp,
-                onRemove = { if (workspaceReady) actions.removeItem(page, it) },
-                menu = { item -> if (item is WorkspaceItem.AppShortcut) appMenuForWorkspace(page, item.componentId) else
-                    listOf(AppMenuAction("Убрать элемент", workspaceReady) { actions.removeItem(page, item.id) }) + itemMenu(page, item) },
+                onRemove = { if (workspaceReady) actions.removeItem(pageId, it) },
+                menu = { item -> if (item is WorkspaceItem.AppShortcut) appMenuForWorkspace(pageId, item.componentId) else
+                    listOf(AppMenuAction(tr(R.string.ui_remove_item), workspaceReady) { actions.removeItem(pageId, item.id) }) + itemMenu(pageId, item) },
                 modifier = Modifier.fillMaxSize(),
-                onDrop = { id, before -> if (workspaceReady) actions.placeBefore(page, id, before) { dragRevision++ } },
+                onDrop = { id, before -> if (workspaceReady) actions.placeBefore(pageId, id, before) { dragRevision++ } },
                 onDragging = { dragging = it },
                 resetToken = dragRevision,
                 onBlankTap = revealDock,
             )
+            }
         }
         if (editing && classic && workspaceReady) {
             Spacer(Modifier.height(8.dp))
-            EditToolbar(pager.currentPage, settings.workspaces[pager.currentPage].appearance.gridLayout,
-                onAdd = { selectingWorkspace = pager.currentPage; drawerOpen = true },
-                onLayout = { actions.gridLayout(pager.currentPage, !settings.workspaces[pager.currentPage].appearance.gridLayout) }, onDone = { editing = false },
-                onOrder = { orderWorkspace = pager.currentPage }, onAppearance = { appearanceWorkspace = pager.currentPage },
+            EditToolbar(pager.currentPage, settings.workspaces.getOrElse(pager.currentPage) { settings.workspaces.last() }.appearance.gridLayout,
+                onAdd = { selectingWorkspace = currentId; drawerOpen = true },
+                onLayout = { actions.gridLayout(currentId, !settings.workspaces.getOrElse(pager.currentPage) { settings.workspaces.last() }.appearance.gridLayout) }, onDone = { editing = false },
+                onOrder = { orderWorkspace = currentId }, onAppearance = { appearanceWorkspace = currentId },
                 modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth())
         }
         AnimatedVisibility((favorites.isNotEmpty() || presentation.drawerDock.visible(presentation.desktopMode)) && presentation.dockVisibility != DockVisibility.HIDDEN &&
@@ -342,24 +544,44 @@ fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdropState: (
             menu = appMenu, onRetry = actions.retryApps)
     }
     AnimatedVisibility(visible = controlOpen, enter = slideInVertically { -it / 5 } + fadeIn(), exit = slideOutVertically { -it / 5 } + fadeOut()) {
-        ControlCenter(onClose = { controlOpen = false }, onEdit = { controlOpen = false; quickEditorOpen = true }, onPower = { controlOpen = false; powerOpen = true })
+        ControlCenter(onClose = { controlOpen = false }, onEdit = { controlOpen = false; quickEditorOpen = true }, onPower = { controlOpen = false; openPower() })
     }
     if (aboutOpen) AboutScreen { aboutOpen = false }
     if (quickEditorOpen) QuickSettingsEditor { quickEditorOpen = false }
+    if (settingsOpen) ShellSettingsScreen(panelMenu) { settingsOpen = false }
+    if (workspaceManagerOpen) WorkspaceManagerScreen(settings.workspaces, workspaceEditing) { workspaceManagerOpen = false }
+    workspaceMenuId?.let { id ->
+        WorkspaceQuickActions(settings.workspaces, id, workspaceEditing,
+            onRename = { workspaceMenuId = null; renameWorkspaceId = id },
+            onDelete = { workspaceMenuId = null; deleteWorkspaceId = id },
+            onManage = { workspaceMenuId = null; workspaceManagerOpen = true },
+            onDismiss = { workspaceMenuId = null })
+    }
+    WorkspaceDialogs(settings.workspaces, workspaceEditing, renameWorkspaceId, deleteWorkspaceId) { renameWorkspaceId = null; deleteWorkspaceId = null }
     if (powerOpen) PowerMenu { powerOpen = false }
     if (dockEditorOpen) DockEditor(state, actions.favorite, actions.dockPlaceBefore) { dockEditorOpen = false }
     if (overlaySettingsOpen) OverlaySettingsPanel { overlaySettingsOpen = false }
     presentationPreview?.let { draft -> ShellAppearancePanel(draft, savingPresentation,
         onChange = { presentationPreview = it }, onCancel = closePresentation,
         onApply = { savingPresentation = true; actions.presentation(draft, closePresentation) }) }
-    appearanceWorkspace?.let { id ->
-        val workspace = settings.workspaces[id]
+    val importPlan = state.dotfileImport
+    if (importPlan != null) DotfileImportPanel(importPlan, state.dotfileBusy, onApply = actions.applyDotfile, onCancel = actions.cancelDotfile)
+    else if (themeDraft != null && state.shell != null) ThemeEditorPanel(themeDraft, state.shell.theme, savingTheme,
+        dotfileBusy = state.dotfileBusy, canUndoImport = state.dotfileBackup,
+        onExport = actions.exportDotfile, onImport = { closeTheme(); actions.importDotfile() }, onUndoImport = { closeTheme(); actions.restoreDotfile() },
+        useThemeWallpaper = wallpaperDraft ?: state.shell.themeWallpaper, onUseThemeWallpaper = onWallpaperDraft,
+        onChange = onThemeDraft, onCancel = closeTheme,
+        onApply = { savingTheme = true; actions.theme(themeDraft, wallpaperDraft ?: state.shell.themeWallpaper, closeTheme) },
+        onRestorePrevious = { savingTheme = true; actions.restoreTheme(closeTheme) })
+    appearanceWorkspace?.let { id -> settings.byId(id) }?.let { workspace ->
+        val id = workspace.id
         WorkspaceAppearanceScreen(workspace, workspace.pinnedApps.firstOrNull()?.let { appsById[it] },
             onApply = { if (workspaceReady) actions.appearance(id, it); appearanceWorkspace = null },
             onClose = { appearanceWorkspace = null })
     }
-    orderWorkspace?.let { id ->
-        WorkspaceOrderScreen(settings.workspaces[id], appsById,
+    orderWorkspace?.let { id -> settings.byId(id) }?.let { workspace ->
+        val id = workspace.id
+        WorkspaceOrderScreen(workspace, appsById,
             onReorder = { item, delta -> if (workspaceReady) actions.reorder(id, item, delta) }, onClose = { orderWorkspace = null })
     }
     }

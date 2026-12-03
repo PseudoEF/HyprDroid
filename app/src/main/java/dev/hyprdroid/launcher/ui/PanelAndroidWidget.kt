@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Build
@@ -58,13 +61,13 @@ internal fun PanelAndroidWidget(widget: PanelWidget, onEdit: (() -> Unit)? = nul
     } }
     ShellSurface(Modifier.fillMaxWidth().testTag("android-widget-${widget.appWidgetId}")) {
         Column(Modifier.padding(8.dp)) {
-            Text(widget.title.ifBlank { "Android-виджет" }, style = MaterialTheme.typography.labelMedium, color = Mocha.Subtext,
+            Text(widget.title.ifBlank { tr(R.string.ui_android_widget) }, style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp).testTag("widget-title-${widget.appWidgetId}")
-                    .then(if (onEdit != null) Modifier.combinedClickable(onClick = {}, onLongClick = onEdit, onLongClickLabel = "Редактировать виджет") else Modifier))
+                    .then(if (onEdit != null) Modifier.combinedClickable(onClick = {}, onLongClick = onEdit, onLongClickLabel = tr(R.string.ui_edit_widget)) else Modifier))
             if (info == null || failed || hostError != null) {
-                Text(hostError ?: "Виджет недоступен: поставщик удалён/отключён или привязка отозвана. Запись сохранена.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { failed = false; session.retry() }) { Text("Повторить") }
-                Text("Удалить или добавить заново можно в настройках панелей Home.", style = MaterialTheme.typography.bodySmall)
+                Text(hostError ?: tr(R.string.ui_widget_unavailable_the_provider_was_remo), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { failed = false; session.retry() }) { Text(tr(R.string.ui_retry)) }
+                Text(tr(R.string.ui_you_can_remove_it_or_add_it_again_in_the), style = MaterialTheme.typography.bodySmall)
             } else if (active) {
                 val density = LocalDensity.current.density
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -80,7 +83,7 @@ internal fun PanelAndroidWidget(widget: PanelWidget, onEdit: (() -> Unit)? = nul
                     val width = fitted.width
                     val height = fitted.height
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (fitted.tooNarrow) Text("Панель уже минимальной ширины поставщика. Увеличьте ширину панели.", style = MaterialTheme.typography.bodySmall)
+                    if (fitted.tooNarrow) Text(tr(R.string.ui_the_panel_is_already_at_the_provider_s_m), style = MaterialTheme.typography.bodySmall)
                     Box {
                     key(widget.appWidgetId, generation, revision) {
                         AndroidView(factory = { visual ->
@@ -99,14 +102,14 @@ internal fun PanelAndroidWidget(widget: PanelWidget, onEdit: (() -> Unit)? = nul
                                 }
                             })
                     }
-                    if (!interactive) Box(Modifier.matchParentSize().clickable(onClickLabel = "Предпросмотр виджета", onClick = {}))
+                    if (!interactive) Box(Modifier.matchParentSize().clickable(onClickLabel = tr(R.string.ui_widget_preview), onClick = {}))
                     if (onResize != null && (horizontal || vertical)) Box(Modifier.align(Alignment.BottomEnd)) {
                         WidgetResizeHandle(widget, availableWidth, horizontal, vertical, onResize)
                     }
                     }
                     }
                 }
-            } else Text("Загрузка виджета…", style = MaterialTheme.typography.bodySmall)
+            } else Text(tr(R.string.ui_loading_widget), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

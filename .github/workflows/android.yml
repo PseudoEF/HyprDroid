@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      external_lua:
+        description: Enable the pinned Hello Tile test in the main HyprDroid APK
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -24,12 +29,23 @@ jobs:
       - name: Verify code without distribution credentials
         run: |
           python3 scripts/test_versions.py
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+          bash scripts/check-tokens.sh
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
       # PR builds are checks, never distributed with an ephemeral signing key.
   distribute:
-    if: github.event_name != 'pull_request'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' &&
+        (!inputs.external_lua || github.ref == 'refs/heads/feature/safe-external-lua-runtime' ||
+          github.ref == 'refs/heads/feature/lua-runtime-hardening' ||
+          github.ref == 'refs/heads/feature/plugin-api-v2' ||
+          github.ref == 'refs/heads/feature/official-v2-packages' ||
+          github.ref == 'refs/heads/feature/developer-edition' ||
+          github.ref == 'refs/heads/feature/clean-base' ||
+          github.ref == 'refs/heads/release/alpha-process'))
     needs: build
     permissions:
+      actions: read
       contents: write # Reserve immutable ci/debug/<versionCode> tags; never modify main.
     concurrency:
       group: hyprdroid-debug-distribution
@@ -39,7 +55,12 @@ jobs:
     env:
       HYPRDROID_DISTRIBUTION: 'true'
       HYPRDROID_BUILD_COMMIT: ${{ github.sha }}
-      HYPRDROID_KEYSTORE_PASSWORD: ${{ secrets.HYPRDROID_KEYSTORE_PASSWORD }}
+      # Clean base (owner decision 2026-12-03): public builds from main and the release branches always
+      # carry the isolated Lua runtime and the official signed catalog, so packages install from GitHub.
+      HYPRDROID_TEST_V2_OFFICIAL: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base') || (inputs.external_lua && (github.ref == 'refs/heads/feature/official-v2-packages' || github.ref == 'refs/heads/feature/developer-edition'))) && 'true' || 'false' }}
+      HYPRDROID_TEST_OFFICIAL_UPGRADE: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base') || (inputs.external_lua && github.ref == 'refs/heads/feature/developer-edition')) && 'true' || 'false' }}
+      HYPRDROID_TEST_V2_FIXTURES: ${{ (inputs.external_lua && github.ref == 'refs/heads/feature/plugin-api-v2') && 'true' || 'false' }}
+      HYPRDROID_TEST_EXTERNAL_LUA: ${{ (inputs.external_lua || (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base')) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,9 +74,13 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install native toolchain for the opt-in build
+        if: env.HYPRDROID_TEST_EXTERNAL_LUA == 'true'
+        run: sdkmanager 'ndk;28.2.13676358' 'cmake;3.22.1'
       - name: Restore persistent signing key; fail closed
         env:
           HYPRDROID_KEYSTORE_BASE64: ${{ secrets.HYPRDROID_KEYSTORE_BASE64 }}
+          HYPRDROID_KEYSTORE_PASSWORD: ${{ secrets.HYPRDROID_KEYSTORE_PASSWORD }}
         run: python3 scripts/restore-signing.py
       - name: Reserve two global monotonic version codes
         id: versions
@@ -63,7 +88,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 scripts/reserve-version-codes.py
+      - name: Fetch the signed 10185 upgrade baseline
+        if: env.HYPRDROID_TEST_V2_OFFICIAL == 'true' && env.HYPRDROID_TEST_OFFICIAL_UPGRADE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 45328873979 --name HyprDroid-debug-10185-run45328873979-attempt1 --dir .local/upgrade-10185
+      # The 10199 baseline is rebuilt from its pinned commit with the persistent key, so the check
+      # does not depend on an expiring CI artifact.
+      - name: Check out the official 10199 baseline for in-place upgrade
+        if: env.HYPRDROID_TEST_OFFICIAL_UPGRADE == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: d435279278f3132f27565affb8b58b47f83abb09
+          path: .local/upgrade-baseline-10199
+          persist-credentials: false
       - name: Check out the actual v0.9.0 baseline for in-place upgrade
+        if: env.HYPRDROID_TEST_V2_OFFICIAL != 'true'
         uses: actions/checkout@v4
         with:
           ref: b9ac974cd333b9ae59caea409424ff7e7fda0140
@@ -73,7 +113,11 @@ jobs:
         env:
           CODE_A: ${{ steps.versions.outputs.first }}
           CODE_B: ${{ steps.versions.outputs.second }}
+          HYPRDROID_KEYSTORE_PASSWORD: ${{ secrets.HYPRDROID_KEYSTORE_PASSWORD }}
         run: sh scripts/build-distribution.sh
+      - name: Remove temporary private key before emulator and artifact steps
+        if: always()
+        run: rm -f "$RUNNER_TEMP/hyprdroid-signing.p12"
       - name: Enable emulator hardware acceleration on CI host
         run: sudo chmod 666 /dev/kvm
       - name: Verify in-place update on Android 15
@@ -103,6 +147,3 @@ jobs:
           path: .local/upgrade-report/
           if-no-files-found: warn
           retention-days: 14
-      - name: Remove temporary private key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/hyprdroid-signing.p12"

@@ -1,8 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,7 +45,7 @@ internal fun HomePanelMarkers(panels: PanelsSettings) {
                 Box(Modifier.align(if (side == PanelSide.LEFT) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                     .absoluteOffset(x = (if (side == PanelSide.LEFT) value.insetDp else -value.insetDp).dp, y = top)
                     .requiredWidth(value.markerWidthDp.dp).requiredHeight(height)
-                    .background(Mocha.Mauve.copy(alpha = value.visibility.alpha / 255f), RoundedCornerShape(8.dp))
+                    .background(Hypr.colors.accent.copy(alpha = value.visibility.alpha / 255f), Hypr.shapes.chip)
                     .testTag("home-marker-${side.name}"))
             }
         }

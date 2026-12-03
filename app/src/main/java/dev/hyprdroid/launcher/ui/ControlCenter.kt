@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,10 +36,10 @@ fun ControlCenter(onClose: () -> Unit, onEdit: () -> Unit, onPower: (() -> Unit)
     val scroll = rememberScrollState()
     LaunchedEffect(repository) {
         try { repository.quickSettings.collect { configuration = it } }
-        catch (_: Exception) { error = "Не удалось прочитать плитки. Данные не изменены." }
+        catch (_: Exception) { error = tr(R.string.ui_could_not_read_tiles_data_was_not_change) }
     }
     Box(Modifier.fillMaxSize().testTag("control-center")) {
-        Box(Modifier.fillMaxSize().background(Mocha.Base.copy(alpha = .55f)).clickable(onClickLabel = "Закрыть Quick Settings", onClick = onClose).testTag("control-scrim"))
+        Box(Modifier.fillMaxSize().background(Hypr.colors.background.copy(alpha = .55f)).clickable(onClickLabel = tr(R.string.ui_close_quick_settings), onClick = onClose).testTag("control-scrim"))
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
             ShellSurface(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxWidth().heightIn(max = maxHeight * .85f)
                 .panelDismissGestures(PanelDismissDirection.UP, { !scroll.canScrollForward }, onClose).testTag("quick-shade-surface")) {
@@ -44,18 +47,18 @@ fun ControlCenter(onClose: () -> Unit, onEdit: () -> Unit, onPower: (() -> Unit)
                     Row(Modifier.fillMaxWidth().heightIn(min = 96.dp)
                         .panelDismissGestures(PanelDismissDirection.UP, onDismiss = onClose, header = true).testTag("control-dismiss-header"), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineMedium, color = Mocha.Lavender, modifier = Modifier.testTag("quick-time"))
+                            Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineMedium, color = Hypr.colors.accent2, modifier = Modifier.testTag("quick-time"))
                             Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(status.now)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("quick-date"))
-                            Text("Батарея · ${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}", style = MaterialTheme.typography.bodySmall)
+                            Text(tr(R.string.ui_fmt_battery, status.battery?.let { "$it%" } ?: tr(R.string.ui_unavailable), if (status.charging) tr(R.string.ui_charging) else ""), style = MaterialTheme.typography.bodySmall)
                         }
-                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = "Питание" }) { Text("⏻", color = Mocha.Mauve) } }
-                        IconButton(onClick = onEdit) { Icon(Icons.Default.Settings, "Настроить Quick Settings") }
-                        IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть Control Center") }
+                        onPower?.let { action -> IconButton(onClick = action, modifier = Modifier.testTag("power-open").semantics { contentDescription = tr(R.string.ui_power) }) { PowerGlyph(Hypr.colors.accent) } }
+                        IconButton(onClick = onEdit) { Icon(Icons.Default.Settings, tr(R.string.ui_customize_quick_settings)) }
+                        IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close_control_center)) }
                     }
                     Column(Modifier.weight(1f, fill = false).verticalScroll(scroll, enabled = scroll.maxValue > 0)) {
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         configuration?.let { saved ->
-                            if (saved.topbar.isEmpty()) Text("Плитки отключены. Добавьте их через настройки шторки.")
+                            if (saved.topbar.isEmpty()) Text(tr(R.string.ui_tiles_are_turned_off_add_them_in_the_sha))
                             QuickSettingsContent(saved.topbar, onExternal = onClose)
                         }
                     }

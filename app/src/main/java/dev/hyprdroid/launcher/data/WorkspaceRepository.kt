@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 private val Context.workspaceStore by preferencesDataStore(
     name = "workspaces",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-    produceMigrations = { listOf(WorkspaceV2Migration()) },
+    produceMigrations = { listOf(WorkspaceV2Migration(), WorkspaceV3Migration()) },
 )
 
 private fun workspaceStoreFor(context: Context): DataStore<Preferences> {
@@ -35,15 +35,33 @@ class WorkspaceRepository(private val store: DataStore<Preferences>) {
     suspend fun placeBefore(workspace: Int, id: String, before: String?) = update { it.placeBefore(workspace, id, before) }
     suspend fun moveItem(from: Int, to: Int, id: String) = update { it.moveItem(from, to, id) }
     suspend fun setAppearance(workspace: Int, appearance: WorkspaceAppearance) = update { it.withAppearance(workspace, appearance) }
-    suspend fun selectWorkspace(id: Int) {
-        require(id in 0 until WORKSPACE_COUNT)
-        update { it.copy(selectedWorkspace = id) }
+    /** Replaces app order and appearance of every workspace in one transaction (dotfile import). */
+    suspend fun replaceAll(values: List<Pair<List<String>, WorkspaceAppearance>>, names: List<String> = emptyList()) {
+        require(values.isNotEmpty() && values.size <= MAX_WORKSPACES && values.all { (apps, _) -> apps.all(::validComponent) })
+        require(names.all(::validWorkspaceName))
+        update { settings ->
+            // Imported layouts are keyed by position (engine/0…), so imported workspaces take IDs 0..n-1.
+            val imported = values.mapIndexed { index, (apps, appearance) ->
+                Workspace(index, apps.distinct().map { WorkspaceItem.AppShortcut(it) }, appearance.validated(), names.getOrElse(index) { "" }.trim())
+            }
+            settings.copy(workspaces = imported, selectedWorkspace = 0, nextId = maxOf(settings.nextId, imported.size))
+        }
     }
+
+    suspend fun selectWorkspace(id: Int) = update { if (it.has(id)) it.copy(selectedWorkspace = id) else it }
+    suspend fun addWorkspace(name: String = ""): Int {
+        var created = -1
+        update { settings -> settings.addWorkspace(name).also { created = settings.nextId } }
+        return created
+    }
+    suspend fun renameWorkspace(id: Int, name: String) = update { it.renameWorkspace(id, name) }
+    suspend fun moveWorkspace(id: Int, delta: Int) = update { it.moveWorkspace(id, delta) }
+    suspend fun deleteWorkspace(id: Int) = update { it.deleteWorkspace(id) }
     suspend fun setGridLayout(enabled: Boolean) = update {
-        it.withAppearance(it.selectedWorkspace, it.workspaces[it.selectedWorkspace].appearance.copy(gridLayout = enabled))
+        it.withAppearance(it.selectedWorkspace, it.workspaces[it.selectedIndex].appearance.copy(gridLayout = enabled))
     }
     suspend fun setGridLayout(workspace: Int, enabled: Boolean) = update {
-        it.withAppearance(workspace, it.workspaces[workspace].appearance.copy(gridLayout = enabled))
+        it.withAppearance(workspace, it.byId(workspace)!!.appearance.copy(gridLayout = enabled))
     }
 
     /** The transform runs in the caller's context, so keep JSON work off the main thread. */

@@ -3,6 +3,7 @@ package dev.hyprdroid.launcher.data
 import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.*
 import dev.hyprdroid.launcher.model.*
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
 import java.io.IOException
 import org.json.JSONObject
 
@@ -50,6 +51,8 @@ class ShellV3Migration(private val legacyWorkspace: Boolean) : DataMigration<Pre
         val existing = legacyWorkspace || currentData.asMap().isNotEmpty()
         return currentData.toMutablePreferences().also {
             ShellPresentationCodec.write(it, ShellPresentation(if (existing) DesktopMode.CLASSIC else DesktopMode.CLEAN))
+            // Fresh installations start with the default style; existing ones keep Mocha (no document).
+            if (!existing) it[stringPreferencesKey(ThemeCodec.KEY)] = ThemeCodec.encode(HyprPresets.FRESH_INSTALL_DEFAULT)
         }.toPreferences()
     }
     override suspend fun cleanUp() = Unit

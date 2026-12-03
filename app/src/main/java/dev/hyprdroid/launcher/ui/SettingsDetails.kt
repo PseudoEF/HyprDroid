@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
@@ -13,7 +15,7 @@ import androidx.compose.ui.semantics.stateDescription
 internal fun SettingsDetails(title: String, content: @Composable () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(Modifier.animateContentSize()) {
-        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.semantics { stateDescription = if (expanded) "Развёрнуто" else "Свёрнуто" }) {
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.semantics { stateDescription = if (expanded) tr(R.string.ui_expanded) else tr(R.string.ui_collapsed) }) {
             Text("$title ${if (expanded) "▴" else "▾"}")
         }
         if (expanded) content()

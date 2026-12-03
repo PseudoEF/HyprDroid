@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,7 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun AppDrawer(
+internal fun AppDrawer(
     state: WorkspaceUiState, selectingWorkspace: Int?, onClose: () -> Unit,
     onLaunch: (String) -> Unit, onPin: (String, Boolean) -> Unit,
     menu: (String) -> List<AppMenuAction>, onRetry: () -> Unit,
@@ -37,32 +40,33 @@ fun AppDrawer(
     val filtered = remember(state.apps, search) {
         state.apps.filter { it.label.contains(search, ignoreCase = true) || it.componentId.contains(search, ignoreCase = true) }
     }
-    val pinned = selectingWorkspace?.let { state.settings?.workspaces?.get(it)?.pinnedApps }.orEmpty()
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize()
+    val pinned = selectingWorkspace?.let { state.settings?.byId(it)?.pinnedApps }.orEmpty()
+    val selectingLabel = selectingWorkspace?.let { id -> state.settings?.workspaces?.indexOfFirst { it.id == id }?.takeIf { it >= 0 }?.let { index -> workspaceLabel(state.settings.workspaces[index], index) } }
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize()
         .panelDismissGestures(PanelDismissDirection.DOWN, { !gridState.canScrollBackward && !imeVisible }, dismiss).testTag("app-drawer")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 960.dp).fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)
                 .panelDismissGestures(PanelDismissDirection.DOWN, onDismiss = dismiss, header = true).testTag("drawer-dismiss-header"), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (selectingWorkspace == null) "Приложения" else "Закрепить · 0${selectingWorkspace + 1}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = dismiss) { Icon(Icons.Default.Close, if (selectingWorkspace == null) "Закрыть приложения" else "Готово, вернуться к пространству") }
+                Text(if (selectingWorkspace == null) tr(R.string.ui_apps) else tr(R.string.ui_fmt_pin_to_short, selectingLabel ?: ""), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = dismiss) { Icon(Icons.Default.Close, if (selectingWorkspace == null) tr(R.string.ui_close_apps) else tr(R.string.ui_done_back_to_workspace)) }
             }
             OutlinedTextField(
                 value = search, onValueChange = { search = it }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus(force = true) }),
                 leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = if (search.isNotEmpty()) ({ IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "Очистить поиск") } }) else null,
-                placeholder = { Text("Поиск приложений") }, shape = MaterialTheme.shapes.extraLarge,
+                trailingIcon = if (search.isNotEmpty()) ({ IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, tr(R.string.ui_clear_search)) } }) else null,
+                placeholder = { Text(tr(R.string.ui_search_apps)) }, shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth().testTag("app-search"),
             )
             if (state.loadingApps) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
             if (state.catalogError) {
-                Text("Не удалось обновить каталог", Modifier.padding(top = 12.dp), color = Mocha.Red)
-                TextButton(onClick = onRetry) { Text("Повторить") }
+                Text(tr(R.string.ui_could_not_refresh_the_app_list), Modifier.padding(top = 12.dp), color = Hypr.colors.error)
+                TextButton(onClick = onRetry) { Text(tr(R.string.ui_retry)) }
             }
             if (filtered.isEmpty() && !state.loadingApps) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(if (search.isBlank()) "Нет доступных приложений" else "Ничего не найдено", color = Mocha.Subtext)
+                    Text(if (search.isBlank()) tr(R.string.ui_no_apps_available) else tr(R.string.ui_nothing_found), color = Hypr.colors.textMuted)
                 }
             } else {
                 LazyVerticalGrid(

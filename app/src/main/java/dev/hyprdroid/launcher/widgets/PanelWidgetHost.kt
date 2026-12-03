@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.widgets
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.appwidget.*
 import android.content.*
 import android.os.*
@@ -70,7 +74,7 @@ class PanelWidgetHost private constructor(private val context: Context) {
     }
     fun retry() {
         try { host.startListening(); failure.value = null }
-        catch (_: RuntimeException) { failure.value = "Android не разрешил получать обновления виджетов" }
+        catch (_: RuntimeException) { failure.value = tr(R.string.msg_android_did_not_allow_receiving_widget_u) }
         changed()
     }
     suspend fun cleanup(repository: ShellRepository) = operations.withLock {
@@ -78,14 +82,14 @@ class PanelWidgetHost private constructor(private val context: Context) {
         val saved = repository.settings.first()
         val used = (saved.panels.left.widgets + saved.panels.right.widgets).map { it.appWidgetId }.toSet() + listOfNotNull(saved.pendingWidget?.widget?.appWidgetId)
         try { host.appWidgetIds.filter { it !in used }.forEach { host.deleteAppWidgetId(it) } }
-        catch (_: RuntimeException) { failure.value = "Не удалось освободить удалённые виджеты; повторим при открытии Home" }
+        catch (_: RuntimeException) { failure.value = tr(R.string.msg_could_not_release_removed_widgets_will_r) }
     }
     fun delete(id: Int) { host.deleteAppWidgetId(id); changed() }
 
     private class SafeWidgetView(context: Context) : AppWidgetHostView(context) {
         override fun getErrorView(): View = TextView(context).apply {
-            text = "Не удалось показать Android-виджет. Проверьте поставщика или добавьте виджет заново."
-            setTextColor(0xffcdd6f4.toInt()); setPadding(16, 16, 16, 16)
+            text = tr(R.string.msg_could_not_show_the_android_widget_check)
+            setTextColor(0xffcdd6f4.toInt()); setPadding(16, 16, 16, 16) // token-exempt: Android View error label outside Compose
         }
         override fun updateAppWidget(remoteViews: RemoteViews?) {
             try { super.updateAppWidget(remoteViews) }

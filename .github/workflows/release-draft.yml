@@ -1,0 +1,36 @@
+name: Release draft
+# Turns an already tested distribution APK into a private draft pre-release.
+# Publishing the draft is a manual decision of the project owner.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful android.yml run whose APK was tested on a device
+        required: true
+      tag:
+        description: Release tag, for example v1.0.0-alpha.1
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;34.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the tested APK and create a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: python3 scripts/release-draft.py

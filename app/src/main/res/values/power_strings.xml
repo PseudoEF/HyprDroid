@@ -1,4 +1,4 @@
 <resources>
-    <string name="power_service_label">HyprDroid · системное меню питания</string>
-    <string name="power_service_description">Только открытие системного меню питания по вашему нажатию. Служба не читает содержимое экранов, не следит за приложениями и не управляет окнами. Доступ необязателен; его можно отключить в любое время.</string>
+    <string name="power_service_label">HyprDroid · system power menu</string>
+    <string name="power_service_description">Only opens the system power menu when you tap the button. The service does not read screen content, track apps or control windows. Access is optional and can be turned off at any time.</string>
 </resources>

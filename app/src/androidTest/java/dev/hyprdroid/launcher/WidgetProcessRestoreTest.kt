@@ -103,7 +103,7 @@ class WidgetProcessRestoreTest {
                 }
                 captureShellScreen("v072-gif-after-process-restart")
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-                compose.onNodeWithText("Левая панель", substring = false).performClick()
+                compose.onNodeWithText("Левая панель", substring = false).performScrollTo().performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("left-panel").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("sidebar-items").performScrollToIndex(saved.modules.lastIndex)
                 val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

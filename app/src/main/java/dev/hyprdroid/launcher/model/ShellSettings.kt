@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.model
 
+import dev.hyprdroid.launcher.ui.theme.HyprPresets
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
+
 const val MAX_DOCK_APPS = 4
 
 enum class DesktopMode { CLEAN, CLASSIC }
@@ -28,6 +31,12 @@ data class ShellPresentation(
     val wallpaperMotion: Boolean = true,
 )
 
+/**
+ * Stored appearance. A missing document means the legacy Mocha look; an unreadable one is
+ * rendered as Mocha but never overwritten ([readable] = false blocks saving).
+ */
+data class ThemeSetting(val tokens: HyprTokens = HyprPresets.LEGACY_DEFAULT, val readable: Boolean = true, val hasPrevious: Boolean = false)
+
 /** Presentation is independent of workspace contents and quick-launch records. */
 data class ShellSettings(
     val favorites: Set<String> = emptySet(),
@@ -38,6 +47,9 @@ data class ShellSettings(
     val panelConfiguration: PanelsSettings? = null,
     val pendingWidget: PendingPanelWidget? = null,
     val favoriteOrder: List<String> = emptyList(),
+    val theme: ThemeSetting = ThemeSetting(),
+    /** The theme's procedural wallpaper replaces image/system wallpaper only while this is true. */
+    val themeWallpaper: Boolean = false,
 ) {
     val dockComponents: List<String> get() = favoriteOrder.filter { it in favorites } + (favorites - favoriteOrder.toSet()).sorted()
     // Lazy migration preserves the existing overlay switch, geometry and enabled right modules.

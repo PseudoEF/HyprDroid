@@ -31,8 +31,19 @@ class UpgradePersistenceTest {
     @Test fun verifyInPlaceUpgrade(): Unit = runBlocking {
         val arguments = InstrumentationRegistry.getArguments()
         val phase = arguments.getString("phase")
-        assumeTrue("Run explicitly with seed/verify on an isolated emulator", phase == "seed" || phase == "verify")
+        assumeTrue("Run explicitly with seed/verify/digest on an isolated emulator", phase == "seed" || phase == "verify" || phase == "digest")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        if (phase == "digest") {
+            // Distributed APKs are not debuggable, so the update check hashes DataStore here instead
+            // of with adb run-as. Only reads files; never opens DataStore.
+            val lines = listOf("workspaces", "shell").map { name ->
+                val file = File(context.filesDir, "datastore/$name.preferences_pb")
+                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+                "$digest  files/datastore/${file.name}"
+            }
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("datastore", lines.joinToString(";")) })
+            return@runBlocking
+        }
         val identity = readBuildIdentity(context)
         assertEquals(arguments.getString("expectedCode")!!.toLong(), identity.versionCode)
         assertEquals(arguments.getString("expectedName"), identity.versionName)
@@ -140,7 +151,7 @@ class UpgradePersistenceTest {
             try {
                 compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Меню оболочки").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-                compose.onNodeWithText("О приложении", substring = false).performClick()
+                compose.onNodeWithText("О приложении", substring = false).performScrollTo().performClick()
                 compose.onNodeWithTag("about-version-name").assertTextEquals(identity.versionName)
                 compose.onNodeWithTag("about-version-code").assertTextEquals(identity.versionCode.toString())
                 compose.onNodeWithTag("about-commit").assertTextEquals(identity.commit)
@@ -150,7 +161,7 @@ class UpgradePersistenceTest {
                 UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
                 compose.onNodeWithTag("about-screen").assertDoesNotExist()
                 compose.onNodeWithContentDescription("Меню оболочки").performClick()
-                compose.onNodeWithText("Левая панель", substring = false).performClick()
+                compose.onNodeWithText("Левая панель", substring = false).performScrollTo().performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("left-panel").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("sidebar-items").performScrollToIndex(3)
                 assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).wait(

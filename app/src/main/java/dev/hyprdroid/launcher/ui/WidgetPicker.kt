@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Process
 import androidx.activity.compose.BackHandler
@@ -40,23 +43,23 @@ internal fun WidgetPicker(onChoose: (AppWidgetProviderInfo) -> Unit, onClose: ()
         }
     }
     BackHandler(onBack = onClose)
-    Surface(color = Mocha.Base, contentColor = Mocha.Text, modifier = Modifier.fillMaxSize().testTag("widget-picker")) {
+    Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().testTag("widget-picker")) {
         Column(Modifier.safeDrawingPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Android-виджеты", style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = onClose) { Text("Назад") }
+                Text(tr(R.string.ui_android_widgets), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = onClose) { Text(tr(R.string.ui_back)) }
             }
-            OutlinedTextField(query, { query = it }, label = { Text("Поиск виджетов") }, singleLine = true,
+            OutlinedTextField(query, { query = it }, label = { Text(tr(R.string.ui_search_widgets)) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("widget-search"))
-            Text("Android запросит разрешение на привязку и настройку, если они нужны поставщику.", style = MaterialTheme.typography.bodySmall)
+            Text(tr(R.string.ui_android_will_ask_for_permission_to_bind), style = MaterialTheme.typography.bodySmall)
             if (choices == null) CircularProgressIndicator()
             val matching = choices.orEmpty().filter { it.label.contains(query, true) || it.app.contains(query, true) }
-            if (choices != null && matching.isEmpty()) Text(if (failed) "Список виджетов недоступен" else "Виджеты не найдены")
+            if (choices != null && matching.isEmpty()) Text(if (failed) tr(R.string.ui_widget_list_unavailable) else tr(R.string.ui_no_widgets_found))
             LazyColumn(Modifier.weight(1f)) {
                 items(matching, key = { it.info.provider.flattenToString() }) { choice ->
                     ListItem(headlineContent = { Text(choice.label) }, supportingContent = { Text(choice.app) },
                         leadingContent = { choice.icon?.let { Image(it.asImageBitmap(), null, Modifier.size(48.dp)) } },
-                        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Добавить ${choice.label}") { onChoose(choice.info) }
+                        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = tr(R.string.ui_fmt_add_widget, choice.label)) { onChoose(choice.info) }
                             .testTag("widget-provider-${choice.info.provider.flattenToString()}"))
                 }
             }
@@ -70,14 +73,14 @@ internal fun WidgetSizeControls(widget: PanelWidget, enabled: Boolean, onChange:
     val session = remember { PanelWidgetHost.get(context) }
     val revision by session.revision.collectAsState()
     val info = remember(widget.appWidgetId, revision) { session.info(widget.appWidgetId) }
-    Text("Размер виджета · ограничения поставщика учитываются при показе", style = MaterialTheme.typography.bodySmall)
-    Text("Ширина: ${widget.widthPercent}%")
+    Text(tr(R.string.ui_widget_size_provider_limits_are_applied), style = MaterialTheme.typography.bodySmall)
+    Text(tr(R.string.ui_fmt_width_percent, widget.widthPercent))
     ShellSlider(widget.widthPercent.toFloat(), { onChange(widget.copy(widthPercent = it.toInt())) }, valueRange = 25f..100f,
         enabled = enabled && info != null && info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
         modifier = Modifier.testTag("widget-width-${widget.appWidgetId}"))
-    Text("Высота: ${widget.heightDp} dp")
+    Text(tr(R.string.ui_fmt_height_dp, widget.heightDp))
     ShellSlider(widget.heightDp.toFloat(), { onChange(widget.copy(heightDp = it.toInt())) }, valueRange = 64f..600f,
         enabled = enabled && info != null && info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
         modifier = Modifier.testTag("widget-height-${widget.appWidgetId}"))
-    if (info == null) Text("Поставщик или привязка недоступны. Можно удалить эту запись и добавить виджет заново.", color = Mocha.Subtext)
+    if (info == null) Text(tr(R.string.ui_provider_or_binding_unavailable_you_can), color = Hypr.colors.textMuted)
 }

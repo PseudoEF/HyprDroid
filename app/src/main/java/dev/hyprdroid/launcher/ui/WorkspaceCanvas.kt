@@ -1,5 +1,8 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
+import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -8,7 +11,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
@@ -54,8 +56,8 @@ fun WorkspaceCanvas(
     DragAutoScroll(drag, with(LocalDensity.current) { 64.dp.toPx() })
     Box(
         modifier.testTag("workspace-canvas-${workspace.id}")
-            .then(if (editing) Modifier.border(BorderStroke(1.dp, Mocha.Mauve.copy(alpha = .6f)), RoundedCornerShape(24.dp)) else Modifier)
-            .semantics { customActions = listOf(CustomAccessibilityAction("Редактировать пространство") { onEdit(); true }) }
+            .then(if (editing) Modifier.border(BorderStroke(1.dp, Hypr.colors.accent.copy(alpha = .6f)), Hypr.shapes.sheet) else Modifier)
+            .semantics { customActions = listOf(CustomAccessibilityAction(tr(R.string.ui_edit_workspace)) { onEdit(); true }) }
             .homeBlankGestures(gesturesEnabled, !editing, onEdit, onSwipeUp, onSwipeDown, onBlankTap),
     ) {
         LazyVerticalGrid(
@@ -69,7 +71,7 @@ fun WorkspaceCanvas(
                 val app = item as? WorkspaceItem.AppShortcut
                 val dragging = drag.draggedId == item.id
                 AppTile(
-                    app = app?.let { apps[it.componentId] }, component = app?.componentId ?: "Элемент новой версии",
+                    app = app?.let { apps[it.componentId] }, component = app?.componentId ?: tr(R.string.ui_item_from_a_newer_version),
                     onClick = { if (app != null && !editing) onLaunch(app.componentId) }, menu = menu(item),
                     list = !appearance.gridLayout, iconSizeDp = appearance.iconSizeDp,
                     selected = dragging, dragEditing = editing,

@@ -1,118 +1,67 @@
-# HyprDroid Mobile
+# HyprDroid
 
-HyprDroid — экспериментальная Android HOME-оболочка, вдохновлённая Hyprland. Рабочие пространства, компактные панели и настраиваемый фон адаптированы для сенсорного экрана. Root, Shizuku, ADB и разблокировка загрузчика для использования не требуются.
+**Hyprland philosophy, built for Android.** A touch-first, riceable home screen with tiling widgets, named workspaces and shareable dotfiles. No root, open source.
 
-Минимальная версия Android — **10 (API 29)**. Версия интерфейса в этой ветке — **0.7.2 — Minimal UI & Animated Wallpapers**. Проект находится на ранней стадии; сведения о проверенных сборках и ограничениях тестирования находятся в [руководстве по сборке](docs/BUILD.md).
+[Русская версия](README.ru.md)
 
-## Возможности
+<p>
+  <img src="docs/images/alpha/monolith.png" width="24%" alt="Monolith rice: monochrome tiles, light clock, monochrome icons, rain wallpaper">
+  <img src="docs/images/alpha/velvet.png" width="24%" alt="Velvet rice: translucent purple tiles, gradient focus border, glow wallpaper">
+  <img src="docs/images/alpha/forge.png" width="24%" alt="Forge rice: JetBrains Mono, square tiles, orange accent icons, grid wallpaper">
+  <img src="docs/images/alpha/mocha.png" width="24%" alt="Mocha rice: the classic HyprDroid look with a starfield">
+</p>
 
-- Три независимых рабочих пространства с сохранением закреплений и переключением свайпами.
-- Компактная панель в стиле Waybar: индикаторы пространств, часы и меню.
-- Dock до четырёх избранных приложений, общий для пространств.
-- Полноэкранный drawer с поиском, прокруткой, настоящими иконками и запуском приложений текущего профиля.
-- Редактирование пространства и контекстные меню приложений вместо постоянных кнопок на домашнем экране.
-- Системные/живые обои, выбранное статичное изображение или локальный GIF; масштабирование и остановка анимации вне Home. Начальная палитра Catppuccin Mocha.
-- DataStore сохраняет закрепления, выбранное пространство, Grid/List, dock и фон между перезапусками.
-- Обновление каталога приложений, обработка удаления пакетов и ошибок хранения/запуска.
-- Жесты свободной области: вверх — drawer, вниз — Control Center с часами, датой, батареей и переходами в настройки Android.
-- Сохраняемый порядок иконок, перестановка и атомарный перенос между пространствами через контекстные действия.
-- Независимые Grid/List, размер иконок, плотность сетки и интервалы каждого workspace.
-- Перетаскивание иконок в редакторе: удержание, анимация перестановки, автопрокрутка и сохранение при отпускании.
-- Правая Sidebar с сохраняемым порядком приложений и доступных публичных Android-ярлыков.
-- Независимая левая панель с часами, датой и батареей. Обе панели поддерживают Home/поверх приложений/везде, настройки маркера и сенсорной зоны, видимость и порядок модулей.
-- Стандартные Android-виджеты в обеих панелях: несколько экземпляров, системная привязка/настройка, размер и порядок; [инструкция и ограничения overlay](docs/UPDATING.md#v07--стандартные-android-виджеты).
-- Компактные категории настроек панелей, отдельная ширина панели и предпросмотр. Встроенный редактор открывается кнопкой панели или удержанием заголовка виджета; размер, порядок и удаление сохраняются явно.
-- Экспериментальные панели поверх других приложений: добровольное включение и отдельное разрешение Android; [обновление и включение](docs/UPDATING.md#universal-panels-поверх-первого-v062). Основной лаунчер работает без этого разрешения.
-- Clean скрывает иконки workspace, сохраняя закрепления; Classic показывает их и поддерживает drag-and-drop. Новая установка получает Clean, существующая — Classic.
-- Предпросмотр режима и панелей с отменой, три варианта видимости dock, модули Sidebar Quick Launch и System Status.
-- Настраиваемые [Quick Settings](docs/QUICK_SETTINGS.md) в шторке Home и обеих панелях: восемь плиток, порядок, предпросмотр и публичные системные действия.
+*The same layout in four rices — Monolith, Velvet, Forge and Mocha. Every look is data: one token system, no hard-coded themes. Screenshots come from the CI emulator (Android 17).*
 
-Рабочие профили, собственный Widget Engine, перенос между пространствами перетаскиванием и импорт dotfiles пока не реализованы. Сроки будущих этапов не установлены; см. [ROADMAP](docs/ROADMAP.md).
+> **Status: pre-alpha.** Tested on the author's Pixel 9 and on Android 15/17 emulators in CI; expect rough edges. The interface is currently in Russian — English localization is planned. See [Known limitations](#known-limitations).
 
-## Управление
+## What it does
 
-- **Пространства:** горизонтальный свайп по рабочему полю или нажатие индикатора верхней панели.
-- **Все приложения:** свайп вверх по свободной области или пункт меню верхней панели. Кнопки Drawer в Topbar/Dock отключаемы; в режиме «Авто» скрыты в Clean.
-- **Control Center:** свайп вниз по свободной области или пункт меню панели. Это экран HyprDroid; кнопки открывают стандартные настройки, не заменяя SystemUI.
-- **Обратный жест:** drawer закрывается свайпом вниз, Control Center — вверх. В содержимом жест закрывает панель только при начале у границы прокрутки (верх drawer, низ Control Center). По заголовку панель можно закрыть в любой позиции списка. Поиск, кнопки X и Back остаются доступны.
-- **Режим и панели:** «Рабочий стол и панели» в меню верхнего бара. Изменения сразу видны на фоне; «Сохранить» записывает их, Back или «Отмена» возвращает прежний вид. Clean скрывает иконки всех пространств, а Classic возвращает их без потери порядка.
-- **Редактор Classic:** долгое нажатие пустой области либо «Редактировать пространство» в меню. Доступны добавление, удаление, Grid/List и drag-and-drop. «Готово» или Back закрывает редактор. Долгое нажатие фона в Clean открывает настройки режима.
-- **Dock:** «Всегда», «Автоматически скрывать» или «Скрыт» в настройках оформления. Автоматический dock исчезает через 3,5 секунды; касание пустого фона, смена workspace, возврат на HOME или «Показать dock» в меню возвращают его. Пустой dock без кнопки Drawer не рисуется. Свайп вверх и меню «Все приложения» доступны независимо от кнопок и режима dock.
-- **Меню приложения:** долгое нажатие иконки. Позволяет закрепить/убрать приложение в текущем пространстве и добавить/убрать его из dock. Обычное нажатие запускает приложение.
-- **Добавление в редакторе:** drawer открывается в режиме выбора закреплений; нажатие отмечает приложение. Одно приложение можно закрепить на нескольких пространствах. Снятие закрепления не удаляет установленное приложение.
-- **Обои:** пункты «Выбрать изображение…» и «Системные обои» в меню панели. Доступ предоставляется только к выбранному файлу.
-- **Порядок:** «Раньше/Позже» в контекстном меню или «Порядок элементов» в меню панели/редакторе. На отдельном экране используются кнопки со стрелками.
-- **Перетаскивание:** в редакторе удерживайте иконку, переместите её к новой позиции и отпустите. У верхней/нижней границы рабочая область прокручивается автоматически. Вне редактора удержание открывает меню, обычное нажатие запускает приложение.
-- **Панели:** кнопки верхнего бара или свайп от выбранной боковой зоны к центру. Слева — часы, дата и батарея; справа — Sidebar с Quick Launch/System Status. Закрытие — к соответствующему краю, X, Back или нажатие вне панели. В меню «Настройки панелей» независимо задаются режимы, геометрия, видимость и порядок модулей. Скрытый маркер оставляет сенсорную зону активной; скрытие Quick Launch не удаляет ярлыки. Панели занимают около 80% ширины телефона, имеют высоту по содержимому и затемняют фон.
-- **AI и Lens:** выберите доступную Activity или публичный ярлык в поиске Sidebar. Ярлыки LauncherApps доступны при назначении HyprDroid домашним экраном; состав зависит от установленных приложений. Скрытые Intent, гарантированная поддержка конкретного ассистента и запуск удалённых ярлыков не предполагаются.
-- **Перенос:** «Переместить в пространство 0N» в меню закреплённого приложения. Если приложение уже есть в цели, сохраняется одно закрепление на прежнем месте.
-- **Вид:** «Вид пространства» в меню панели либо «Вид» редактора. Размер иконок, плотность и интервалы сохраняются только для выбранного пространства после «Применить»; Back отменяет черновик.
+- **Tiling home screen.** Split the desktop into tiles — app launcher, terminal and modules installed from the signed GitHub catalog (clock, battery). Resize with two fingers, swap tiles by long-pressing a header and dragging, split right or down from the tile menu. Gaps and focus borders follow your theme.
+- **Named workspaces.** 1–9 workspaces with their own apps and tile layouts. Swipe between them, add with `+`, long-press a workspace to rename, move or delete it. Slide, fade or instant transitions.
+- **Deep theming without code.** Palette, accent, corner radii, gaps, border width and gradient, tile opacity, fonts (system or bundled JetBrains Mono), themed icons (shape and monochrome style) and original procedural wallpapers — with live preview and one-step undo.
+- **Dotfiles.** Export your whole setup to a human-readable `hyprdroid.toml`, keep it in Git, share it. Importing shows a preview and a report (missing apps, modules), applies atomically per store and can be undone. Files are data only: nothing is ever executed or installed. → [Dotfiles guide](docs/user/DOTFILES.md)
+- **Panels and quick settings.** Left and right side panels with clock, battery, Android widgets, app shortcuts and quick-setting tiles; optional panels over other apps; a pull-down shade.
+- **Built-in terminal.** Safe shell-like commands (`help`, `hypr search`, `hypr install clock-tile`, `hypr tile add` …) — not a Linux shell, and it never runs arbitrary programs.
+- **Signed modules.** `.hyp` tile packages with Ed25519 signatures and SHA-256 checks, rendered through a sandboxed, isolated-process Lua runtime. → [SDK](https://github.com/PseudoEF/HyprDroid-SDK), [official packages](https://github.com/PseudoEF/HyprDroid-Packages)
 
-При первом запуске пространства и избранное пусты. Системный статус-бар временно показывается жестом от верхнего края; системная навигация остаётся доступной.
+## Try a rice in 30 seconds
 
-Жесты drawer, Control Center и переключения workspace начинаются на свободной области вне боковых зон панелей; касания иконок, кнопок, dock и прокрутка drawer сохраняют своё поведение. В редакторе вертикальные жесты отключены. Данные workspace v0.3 автоматически переходят на схему v2 с сохранением закреплений и прежней раскладки; у v0.3 не было сохранённого порядка, поэтому начальный порядок определяется компонентами. Dock и обои не мигрируются и сохраняются отдельно.
+1. Install HyprDroid and pick it as your home app.
+2. Download one of the rices: [`monolith.toml`](rices/monolith.toml), [`velvet.toml`](rices/velvet.toml), [`forge.toml`](rices/forge.toml).
+3. Open **⋮ → Settings → Appearance → Dotfiles → Import** (*Настройки → Оформление → Dotfiles → Импорт*), choose the file, check the preview, tap **Apply** (*Применить*).
+4. Didn't like it? **Undo import** (*Откатить импорт*) brings your previous setup back.
 
-## Интерфейс
-
-| Домашний экран | Все приложения | Редактор |
+| Settings | Imported rice | Tile actions |
 | --- | --- | --- |
-| <img src="docs/images/mobile-shell-home.png" width="220" alt="Домашний экран v0.3"> | <img src="docs/images/mobile-shell-drawer.png" width="220" alt="App drawer v0.3"> | <img src="docs/images/mobile-shell-edit.png" width="220" alt="Редактор пространства v0.3"> |
+| <img src="docs/images/alpha/shell-settings.png" width="220" alt="Settings screen grouped by section"> | <img src="docs/images/alpha/dotfile-velvet-applied.png" width="220" alt="Velvet rice applied from a dotfile"> | <img src="docs/images/alpha/w1-tiling-actions.png" width="220" alt="Tiles after split and swap"> |
 
-Снимки с эмулятора Android 15; показаны стандартные приложения и обои эмулятора.
+## Install
 
-Новые экраны v0.4:
+- **Download:** public Alpha APKs will be published on the Releases page. Until then, signed test builds are produced by [CI](https://github.com/PseudoEF/HyprDroid/actions/workflows/android.yml) (artifact `HyprDroid-debug-<versionCode>`).
+- Android 10 (API 29) or newer. No root, Shizuku, ADB or unlocked bootloader.
+- After installing, press Home and choose HyprDroid. You can switch back to any launcher in Android settings or from **⋮ → Settings → System → Other launcher** (*Система → Другой лаунчер*).
+- Updates install over the previous version and keep your data. → [Updating and signing](docs/UPDATING.md)
 
-| Control Center | Порядок | Вид пространства |
-| --- | --- | --- |
-| <img src="docs/images/v04-control-center.png" width="220" alt="Control Center v0.4"> | <img src="docs/images/v04-order.png" width="220" alt="Порядок элементов v0.4"> | <img src="docs/images/v04-appearance.png" width="220" alt="Настройки пространства v0.4"> |
+## Known limitations
 
-## Установка APK и смена лаунчера
+- **Tiling is for HyprDroid's own tiles.** Android does not let a launcher place or resize other apps' windows without privileged APIs; HyprDroid does not fake it.
+- **The system status bar cannot be replaced.** The top bar lives on the home screen only.
+- **Quick settings use public Android APIs.** Wi-Fi and Bluetooth tiles open the system panel where Android requires it instead of pretending to toggle.
+- **Optional permissions are opt-in:** panels over other apps (display over other apps) and the power menu shortcut (a minimal accessibility service with no event access). The launcher works without both.
+- **Running your own Lua packages** is limited to the separate Developer Edition and currently disabled while the runtime gate is closed. → [Developer Edition](docs/DEVELOPER_EDITION.md)
+- Work profiles are not supported yet; the UI is Russian-only for now.
 
-1. Откройте [Android debug APK в GitHub Actions](https://github.com/PseudoEF/HyprDroid/actions/workflows/android.yml) и выберите успешный запуск нужной ветки/коммита.
-2. В **Artifacts** доверенного запуска публикации скачайте **HyprDroid-debug-<versionCode>-run<runId>-attempt<attempt>** и извлеките `HyprDroid-0.7.2-<versionCode>.apk`. PR-проверки не публикуют APK со случайной подписью. Для скачивания может потребоваться вход в GitHub; artifact хранится 14 дней.
-3. Откройте APK на Android 10 или новее, при запросе разрешите установку из выбранного источника.
-4. Выберите HyprDroid в системных настройках домашнего экрана.
+## Roadmap
 
-Это debug-сборка, не стабильный релиз. Сохраните установленный системный лаунчер. Чтобы вернуться к нему, откройте **меню верхней панели → Другой лаунчер**, либо **Настройки Android → Приложения → Приложения по умолчанию → Главный экран**. Названия пунктов зависят от устройства.
+Visual foundation, dotfiles, tiling actions and named workspaces are done. Next: polishing settings UX, side-panel content, measurements on real devices and the public Alpha. → [ROADMAP](docs/ROADMAP.md)
 
-**Обновление:** откройте новый APK поверх установленного; подпись v0.5.2 сохранена, данные мигрируют без сброса, существующий пользователь получает Classic. В **меню → О приложении** доступны версия, versionCode, коммит и сертификат. CI APK до v0.5.2 использовали разные debug-ключи: переход с иной подписи может потребовать ручной переустановки с потерей данных. Приложение ничего не удаляет автоматически. Подробности — в [инструкции обновления](docs/UPDATING.md).
+## For module and theme authors
 
-## Сборка из исходников
+- Themes and setups: [dotfile format (ADR 0004)](docs/adr/0004-dotfiles.md), [design tokens (ADR 0003)](docs/adr/0003-design-tokens.md).
+- Tile modules: [HyprDroid SDK](https://github.com/PseudoEF/HyprDroid-SDK) (`hyp` CLI: create, validate, test, build, sign, preview), [Plugin API v2](docs/adr/0002-plugin-api-v2.md).
+- Architecture and constraints: [technical description](docs/PROJECT.md), [build guide](docs/BUILD.md).
 
-Нужны JDK 17 и Android SDK с пакетами `platform-tools`, `platforms;android-35`, `build-tools;34.0.0`. Укажите SDK через `ANDROID_HOME` или `sdk.dir` в локальном `local.properties`, который не следует коммитить.
+## License
 
-```sh
-git clone https://github.com/PseudoEF/HyprDroid.git
-cd HyprDroid
-./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
-```
-
-В Windows используйте `gradlew.bat`. Wrapper загружает Gradle 8.9 с проверкой SHA-256; нужен доступ к серверам Gradle, Google Maven и Maven Central. APK: `app/build/outputs/apk/debug/app-debug.apk`. В Android Studio выберите Gradle JDK 17.
-
-## Ограничения Android
-
-Обычный HOME-лаунчер без привилегированных оконных API не может произвольно перемещать, изменять размеры или встраивать окна сторонних приложений. Раскладки HyprDroid относятся к его собственным компонентам. Desktop Mode, TOML и управление чужими окнами не входят в v0.4.
-
-## Документация
-
-- [Техническое описание](docs/PROJECT.md)
-- [Дорожная карта](docs/ROADMAP.md)
-- [Сборка и тестирование](docs/BUILD.md)
-- [Обновление APK, подпись и диагностика версии](docs/UPDATING.md)
-- [История изменений](CHANGELOG.md)
-
-## Лицензия
-
-Лицензия проекта пока не выбрана; файл `LICENSE` отсутствует. Репозиторий не заявляет условия какой-либо открытой лицензии.
-
-### Quick Settings v0.8
-
-Единая шторка из прежнего Control Center (свайп вниз Home) и настраиваемые боковые модули: Wi-Fi, Bluetooth, фонарик, «Не беспокоить», яркость, громкость, автоповорот и настройки. Действия используют публичные API либо системный интерфейс. Необязательные разрешения запрашиваются только при выборе соответствующей функции. Размещение, порядок и ограничения — в [QUICK_SETTINGS](docs/QUICK_SETTINGS.md).
-
-### Power Menu и Home TopBar v0.9
-
-Quick Settings открывает собственное меню питания; системный Power Dialog требует отдельного добровольного доступа Accessibility без чтения экранов. TopBar остаётся только на Home: публичные API Android17 не позволяют заменить системную строку состояния в других приложениях. Глобальный док удалён; независимые боковые overlay-панели сохранены. [Исследование API и ограничения](docs/TOPBAR_POWER.md).
-
-### Жесты и dock
-
-Панели по умолчанию открываются свайпом; Tap + Swipe и порог движения выбираются отдельно для каждой стороны. Иконки dock переставляются удержанием и перетаскиванием, порядок сохраняется. Меню «Настроить dock» позволяет добавлять/удалять приложения и менять порядок кнопками. [Управление и совместимость](docs/PANEL_DOCK_UX.md).
+HyprDroid Core is licensed under the [GNU GPL v3.0](LICENSE). Bundled third-party components keep their licenses (JetBrains Mono — SIL OFL 1.1, tomlj — Apache-2.0, ANTLR runtime — BSD-3, LuaJ — MIT; texts in `app/src/main/assets/licenses`).

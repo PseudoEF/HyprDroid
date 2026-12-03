@@ -112,7 +112,7 @@ class ShellInteractionTest {
             compose.onNodeWithContentDescription("Рабочее пространство 1").performClick()
 
             compose.onNodeWithContentDescription("Меню оболочки").performClick()
-            compose.onNodeWithText("Другой лаунчер").performClick()
+            compose.onNodeWithText("Другой лаунчер").performScrollTo().performClick()
             dismissBackgroundPixelLauncherAnr()
             val packages = listOf("com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
             org.junit.Assert.assertTrue("Android HOME chooser must be visible", UiDevice.getInstance(instrumentation).wait(

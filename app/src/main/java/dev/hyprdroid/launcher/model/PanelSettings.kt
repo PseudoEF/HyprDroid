@@ -1,18 +1,29 @@
 package dev.hyprdroid.launcher.model
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
+import androidx.annotation.StringRes
+
 enum class PanelSide { LEFT, RIGHT }
-enum class PanelScope(val title: String, val home: Boolean, val apps: Boolean) {
-    HOME("Только Home", true, false), APPS("Поверх приложений", false, true), EVERYWHERE("Везде", true, true),
+enum class PanelScope(@StringRes private val titleRes: Int, val home: Boolean, val apps: Boolean) {
+    HOME(R.string.model_scope_home, true, false), APPS(R.string.model_scope_apps, false, true), EVERYWHERE(R.string.model_scope_everywhere, true, true);
+    val title: String get() = tr(titleRes)
 }
-enum class MarkerVisibility(val title: String, val alpha: Int) {
-    NORMAL("Обычный", 255), TRANSLUCENT("Полупрозрачный", 160), HIDDEN("Скрытый", 0),
+enum class MarkerVisibility(@StringRes private val titleRes: Int, val alpha: Int) {
+    NORMAL(R.string.model_marker_normal, 255), TRANSLUCENT(R.string.model_marker_translucent, 160), HIDDEN(R.string.model_marker_hidden, 0);
+    val title: String get() = tr(titleRes)
 }
-enum class PanelActivation(val title: String) { SWIPE_ONLY("Swipe only"), TAP_SWIPE("Tap + Swipe") }
+enum class PanelActivation(@StringRes private val titleRes: Int) { SWIPE_ONLY(R.string.model_swipe_only), TAP_SWIPE(R.string.model_tap_swipe);
+    val title: String get() = tr(titleRes)
+}
 /** Known, locally rendered modules. Unknown IDs remain data and are never executed. */
-enum class PanelModule(val title: String) {
-    QUICK_LAUNCH("Quick Launch"), SYSTEM_STATUS("System Status"), CLOCK("Часы"), DATE("Дата"), BATTERY("Батарея"),
-    QS_WIFI("Wi-Fi"), QS_BLUETOOTH("Bluetooth"), QS_TORCH("Фонарик"), QS_DND("Не беспокоить"),
-    QS_BRIGHTNESS("Яркость"), QS_VOLUME("Громкость"), QS_ROTATION("Автоповорот"), QS_SETTINGS("Настройки");
+enum class PanelModule(@StringRes private val titleRes: Int) {
+    QUICK_LAUNCH(R.string.model_quick_launch), SYSTEM_STATUS(R.string.model_system_status), CLOCK(R.string.mod_clock), DATE(R.string.model_module_date), BATTERY(R.string.model_module_battery),
+    QS_WIFI(R.string.model_wifi), QS_BLUETOOTH(R.string.model_bluetooth), QS_TORCH(R.string.model_tile_torch), QS_DND(R.string.model_tile_dnd),
+    QS_BRIGHTNESS(R.string.model_tile_brightness), QS_VOLUME(R.string.model_tile_volume), QS_ROTATION(R.string.model_tile_rotation), QS_SETTINGS(R.string.model_tile_settings);
+    val title: String get() = tr(titleRes)
     fun supports(side: PanelSide) = this != QUICK_LAUNCH || side == PanelSide.RIGHT
 }
 data class PanelSettings(

@@ -47,7 +47,7 @@ class EditorSidebarTest {
         try {
             awaitTag("workspace-app-${apps[0].componentId}")
             compose.onNodeWithContentDescription("Меню оболочки").performClick()
-            compose.onNodeWithText("Редактировать пространство").performClick()
+            compose.onNodeWithText("Редактировать пространство").performScrollTo().performClick()
             val canvas = compose.onNodeWithTag("workspace-canvas-0")
             val origin = canvas.fetchSemanticsNode().boundsInRoot.topLeft
             val start = compose.onNodeWithTag("workspace-app-${apps[0].componentId}").fetchSemanticsNode().boundsInRoot.center - origin

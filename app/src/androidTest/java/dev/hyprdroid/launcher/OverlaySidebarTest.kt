@@ -70,7 +70,11 @@ class OverlaySidebarTest {
     @Test fun permissionGatesServiceAndRightZoneOpensOverAnotherAppWithBackAndStop() {
         dismissBackgroundPixelLauncherAnr()
         val repository = ShellRepository(context)
-        val app = LauncherCatalog(context).load().first { it.componentId.substringBefore('/') !in setOf(context.packageName, "com.android.settings") }
+        // Some Google apps (Calendar) open an account onboarding owned by another package on first launch;
+        // prefer simple system apps so the foreground check measures HyprDroid's launch, not that flow.
+        val candidates = LauncherCatalog(RussianLocaleListener.appLocaleContext(context)).load().filter { it.componentId.substringBefore('/') !in setOf(context.packageName, "com.android.settings") }
+        val stable = listOf("com.google.android.deskclock", "com.android.deskclock", "com.google.android.contacts", "com.android.contacts", "com.google.android.dialer")
+        val app = stable.firstNotNullOfOrNull { pkg -> candidates.firstOrNull { it.componentId.startsWith("$pkg/") } } ?: candidates.first()
         val launchItem = WorkspaceItem.AppShortcut(app.componentId)
         val alreadyPinned = runBlocking { repository.settings.first().sidebar.any { it.id == launchItem.id } }
         runBlocking { repository.setSidebarItem(launchItem, true) }
@@ -110,7 +114,7 @@ class OverlaySidebarTest {
             assertEquals(before, runBlocking { repository.settings.first().sidebar })
             device.findObject(By.desc("Открыть глобальную Sidebar")).click()
             val tile = device.wait(Until.findObject(By.text(app.label)), 8_000)
-            assertNotNull("The existing launcher catalogue must provide an icon and label", tile)
+            assertNotNull("The existing launcher catalogue must provide an icon and label; expected '${app.label}', visible: ${device.findObjects(By.textContains("")).map { it.text }.filter { !it.isNullOrBlank() }}", tile)
             tile!!.click()
             waitFor { device.currentPackageName == app.componentId.substringBefore('/') }
             context.startActivity(Intent().setClassName(context.packageName + ".test", OverlayTestHostActivity::class.java.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

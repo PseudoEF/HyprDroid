@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.overlay
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
@@ -24,11 +28,11 @@ object OverlaySession {
     internal fun failed(message: String?) { mutableError.value = message }
 
     fun start(activity: Activity): Boolean {
-        if (!Settings.canDrawOverlays(activity)) { failed("Разрешение «Поверх других приложений» не выдано"); return false }
+        if (!Settings.canDrawOverlays(activity)) { failed(tr(R.string.ui_display_over_other_apps_permission_is_no)); return false }
         return try {
             ContextCompat.startForegroundService(activity, Intent(activity, OverlaySidebarService::class.java))
             failed(null); true
-        } catch (_: RuntimeException) { failed("Android не разрешил запустить панель. Повторите из открытого HyprDroid."); false }
+        } catch (_: RuntimeException) { failed(tr(R.string.ui_android_did_not_allow_the_panel_to_start)); false }
     }
     fun stop(activity: Activity) { activity.stopService(Intent(activity, OverlaySidebarService::class.java)) }
 
@@ -40,7 +44,7 @@ object OverlaySession {
                     try {
                         val saved = ShellRepository(activity).settings.first()
                         if (saved.overlay.enabled && dev.hyprdroid.launcher.model.PanelSide.entries.any { saved.panels[it].scope.apps } && Settings.canDrawOverlays(activity) && !running.value) start(activity)
-                    } catch (_: java.io.IOException) { failed("Не удалось прочитать настройки overlay") }
+                    } catch (_: java.io.IOException) { failed(tr(R.string.ui_could_not_read_overlay_settings)) }
                 }
             }
             override fun onStop(owner: LifecycleOwner) { homeVisible = false; OverlaySidebarService.instance?.refreshVisibility() }

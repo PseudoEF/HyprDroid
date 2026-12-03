@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.model
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import kotlin.math.*
 
 /** HLG perceptual approximation using only the documented 1..255 setting range.
@@ -19,10 +23,17 @@ object BrightnessScale {
         val linear = if (gamma <= 0.5) gamma * gamma / 3 else (exp((gamma - C) / A) + B) / 12
         return (1 + linear.coerceIn(0.0, 1.0) * 254).roundToInt().coerceIn(1, 255)
     }
-    fun detail(setting: Int?, automatic: Boolean?): String = when {
-        automatic == true -> "Авто · уровень задаёт Android"
-        setting == null || automatic == null -> "Уровень API недоступен"
-        else -> "≈${(toSlider(setting) * 100).roundToInt()}% · оценка HLG"
+    /** Pure classification of the brightness reading; [detail] turns it into localized text. */
+    sealed interface Reading { data object Auto : Reading; data object Unavailable : Reading; data class Estimate(val percent: Int) : Reading }
+    fun describe(setting: Int?, automatic: Boolean?): Reading = when {
+        automatic == true -> Reading.Auto
+        setting == null || automatic == null -> Reading.Unavailable
+        else -> Reading.Estimate((toSlider(setting) * 100).roundToInt())
+    }
+    fun detail(setting: Int?, automatic: Boolean?): String = when (val reading = describe(setting, automatic)) {
+        Reading.Auto -> tr(R.string.model_brightness_auto)
+        Reading.Unavailable -> tr(R.string.model_brightness_unavailable)
+        is Reading.Estimate -> tr(R.string.model_brightness_estimate, reading.percent)
     }
 }
 

@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.data
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.content.Context
 import android.content.pm.PackageManager
 import dev.hyprdroid.launcher.BuildConfig
@@ -15,5 +19,5 @@ fun readBuildIdentity(context: Context): BuildIdentity {
     val certificate = info.signingInfo?.apkContentsSigners?.singleOrNull()?.toByteArray()
     val digest = certificate?.let { bytes -> MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } }
     return BuildIdentity(context.packageName, info.versionName ?: BuildConfig.VERSION_NAME, info.longVersionCode,
-        BuildConfig.BUILD_COMMIT, BuildConfig.BUILD_RUN_ID, BuildConfig.DISTRIBUTION, digest ?: "недоступно")
+        BuildConfig.BUILD_COMMIT, BuildConfig.BUILD_RUN_ID, BuildConfig.DISTRIBUTION, digest ?: tr(R.string.msg_unavailable))
 }
