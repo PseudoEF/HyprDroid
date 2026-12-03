@@ -72,7 +72,7 @@ class OverlaySidebarTest {
         val repository = ShellRepository(context)
         // Some Google apps (Calendar) open an account onboarding owned by another package on first launch;
         // prefer simple system apps so the foreground check measures HyprDroid's launch, not that flow.
-        val candidates = LauncherCatalog(context).load().filter { it.componentId.substringBefore('/') !in setOf(context.packageName, "com.android.settings") }
+        val candidates = LauncherCatalog(RussianLocaleListener.appLocaleContext(context)).load().filter { it.componentId.substringBefore('/') !in setOf(context.packageName, "com.android.settings") }
         val stable = listOf("com.google.android.deskclock", "com.android.deskclock", "com.google.android.contacts", "com.android.contacts", "com.google.android.dialer")
         val app = stable.firstNotNullOfOrNull { pkg -> candidates.firstOrNull { it.componentId.startsWith("$pkg/") } } ?: candidates.first()
         val launchItem = WorkspaceItem.AppShortcut(app.componentId)

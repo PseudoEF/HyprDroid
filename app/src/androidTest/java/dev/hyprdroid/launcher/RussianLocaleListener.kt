@@ -21,6 +21,14 @@ class RussianLocaleListener : RunListener() {
          * Android applies per-app locales asynchronously; wait until this process's resources use
          * [tag] so the next activity does not start in the previous language.
          */
+        /** [context] with the app's per-app locales, e.g. to read other apps' labels as HyprDroid shows them. */
+        fun appLocaleContext(context: android.content.Context): android.content.Context {
+            if (Build.VERSION.SDK_INT < 33) return context
+            val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+            if (locales.isEmpty) return context
+            return context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocales(locales) })
+        }
+
         fun useAppLocale(tag: String) {
             if (Build.VERSION.SDK_INT < 33) return
             val instrumentation = InstrumentationRegistry.getInstrumentation()
