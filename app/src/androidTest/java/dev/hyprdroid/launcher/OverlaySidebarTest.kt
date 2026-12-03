@@ -114,7 +114,7 @@ class OverlaySidebarTest {
             assertEquals(before, runBlocking { repository.settings.first().sidebar })
             device.findObject(By.desc("Открыть глобальную Sidebar")).click()
             val tile = device.wait(Until.findObject(By.text(app.label)), 8_000)
-            assertNotNull("The existing launcher catalogue must provide an icon and label", tile)
+            assertNotNull("The existing launcher catalogue must provide an icon and label; expected '${app.label}', visible: ${device.findObjects(By.textContains("")).map { it.text }.filter { !it.isNullOrBlank() }}", tile)
             tile!!.click()
             waitFor { device.currentPackageName == app.componentId.substringBefore('/') }
             context.startActivity(Intent().setClassName(context.packageName + ".test", OverlayTestHostActivity::class.java.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
