@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.plugins
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -26,12 +30,12 @@ internal object AndroidLuaPlugins {
     private val executionLock = Mutex()
 
     suspend fun run(context: Context, plugin: BuiltInLuaPlugin, tile: TileRequest? = null): PluginResult = executionLock.withLock {
-        if (plugin.isTile != (tile != null)) return@withLock PluginResult.Failure("Нет разрешения на этот режим Lua")
+        if (plugin.isTile != (tile != null)) return@withLock PluginResult.Failure(tr(R.string.msg_no_permission_for_this_lua_mode))
         val app = context.applicationContext
         val inputs = withContext(Dispatchers.IO) { readInputs(app, plugin.permissions) }
         withContext(Dispatchers.Main.immediate) {
             withTimeoutOrNull(IPC_TIMEOUT_MS) { runIsolated(app, plugin, inputs, tile) }
-                ?: PluginResult.Failure("Изолированный процесс Lua не ответил вовремя")
+                ?: PluginResult.Failure(tr(R.string.msg_the_isolated_lua_process_did_not_respond))
         }
     }
 
@@ -45,7 +49,7 @@ internal object AndroidLuaPlugins {
         val receiver = Messenger(Handler(Looper.getMainLooper()) { message ->
             if (!result.isCompleted && message.what == LuaPluginIpc.RESULT && message.arg1 == LuaPluginIpc.VERSION) {
                 if (message.sendingUid < 0 || message.sendingUid == Process.myUid()) {
-                    result.complete(PluginResult.Failure("Ответ Lua получен вне изолированного процесса"))
+                    result.complete(PluginResult.Failure(tr(R.string.msg_lua_response_received_outside_the_isolat)))
                 } else {
                     result.complete(LuaPluginIpc.readResult(message.data, plugin))
                 }
@@ -70,20 +74,20 @@ internal object AndroidLuaPlugins {
             override fun onNullBinding(name: ComponentName) = disconnected()
 
             private fun disconnected() {
-                result.complete(PluginResult.Failure("Изолированный процесс Lua недоступен"))
+                result.complete(PluginResult.Failure(tr(R.string.msg_the_isolated_lua_process_is_unavailable)))
             }
         }
         try {
             val intent = Intent(app, LuaPluginService::class.java)
             val instance = "lua_" + UUID.randomUUID().toString().replace('-', '_')
             if (!app.bindIsolatedService(intent, Context.BIND_AUTO_CREATE, instance, app.mainExecutor, connection)) {
-                return PluginResult.Failure("Android не запустил изолированный процесс Lua")
+                return PluginResult.Failure(tr(R.string.msg_android_did_not_start_the_isolated_lua_p))
             }
             return result.await()
         } catch (_: SecurityException) {
-            return PluginResult.Failure("Android запретил подключение к процессу Lua")
+            return PluginResult.Failure(tr(R.string.msg_android_denied_the_connection_to_the_lua))
         } catch (_: IllegalArgumentException) {
-            return PluginResult.Failure("Android отклонил подключение к процессу Lua")
+            return PluginResult.Failure(tr(R.string.msg_android_rejected_the_connection_to_the_l))
         } finally {
             result.cancel()
             try {

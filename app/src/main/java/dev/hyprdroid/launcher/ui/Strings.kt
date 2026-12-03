@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.LocaleList
 import android.app.LocaleManager
 import androidx.annotation.StringRes
+import java.util.ServiceLoader
 
 /**
  * Localized UI text (English default, Russian in values-ru), resolved outside Compose too (view models, services, model titles).
@@ -38,10 +39,19 @@ object HyprStrings {
         return context.resources.configuration.locales
     }
 
-    internal fun get(@StringRes id: Int, args: Array<out Any>): String {
-        val context = localized ?: checkNotNull(app) { "HyprStrings.init was not called" }
+    /** JVM unit tests have no Android resources; they register a [StringResolver] service instead. */
+    private val fallback: StringResolver? by lazy { ServiceLoader.load(StringResolver::class.java).firstOrNull() }
+
+    internal fun get(@StringRes id: Int, args: Array<out Any?>): String {
+        val context = localized ?: app
+            ?: return checkNotNull(fallback) { "HyprStrings.init was not called" }.get(id, args)
         return if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
     }
 }
 
-fun tr(@StringRes id: Int, vararg args: Any): String = HyprStrings.get(id, args)
+/** Resolves string resources where no Android [Context] exists (JVM unit tests). */
+interface StringResolver {
+    fun get(@StringRes id: Int, args: Array<out Any?>): String
+}
+
+fun tr(@StringRes id: Int, vararg args: Any?): String = HyprStrings.get(id, args)

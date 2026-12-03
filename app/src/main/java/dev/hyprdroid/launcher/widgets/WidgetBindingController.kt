@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.widgets
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.app.Activity
 import android.appwidget.*
 import android.content.ComponentName
@@ -53,7 +57,7 @@ class WidgetBindingController(private val activity: ComponentActivity) {
                 activity.lifecycleScope.launch {
                     try { widgets.cleanup(repository) }
                     catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                    catch (_: Exception) { failure.value = "Не удалось сверить сохранённые виджеты; данные оставлены без изменений" }
+                    catch (_: Exception) { failure.value = tr(R.string.msg_could_not_reconcile_saved_widgets_data_l) }
                 }
             }
         })
@@ -63,7 +67,7 @@ class WidgetBindingController(private val activity: ComponentActivity) {
             working.value = true
             try { widgets.operations.withLock { block() }; failure.value = null }
             catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { failure.value = "Не удалось завершить добавление. Продолжите или отмените операцию в настройках панелей." }
+            catch (_: Exception) { failure.value = tr(R.string.msg_could_not_finish_adding_continue_or_canc) }
             finally { working.value = false }
         }
     }

@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.packages.HyprPackageManager
 import dev.hyprdroid.launcher.packages.PackageException
 import dev.hyprdroid.launcher.packages.PackageManifest
@@ -15,8 +19,8 @@ internal class PackageCommands(
         null, "help" -> if (args.size <= 1) CommandResult.Output(USAGE) else invalid()
         "repo" -> when (args) {
             listOf("repo", "list") -> operation { repositoryStatus() }
-            listOf("repo", "update") -> operation("Проверка каталога GitHub…") {
-                listOf("Проверена ревизия каталога ${refreshRepository()}.")
+            listOf("repo", "update") -> operation(tr(R.string.msg_checking_the_github_catalog)) {
+                listOf(tr(R.string.msg_verified_catalog_revision, refreshRepository()))
             }
             else -> invalid()
         }
@@ -25,7 +29,7 @@ internal class PackageCommands(
         } else invalid()
         "list" -> when (args) {
             listOf("list") -> operation { listOf(catalogDescription) + available().summary() }
-            listOf("list", "--installed") -> operation { installed().summary("Нет установленных пакетов.") }
+            listOf("list", "--installed") -> operation { installed().summary(tr(R.string.msg_no_installed_packages)) }
             else -> invalid()
         }
         "info" -> withPackageId(args) { id ->
@@ -33,35 +37,35 @@ internal class PackageCommands(
             val manifest = details.available ?: checkNotNull(details.installed)
             listOf(
                 manifest.label(),
-                "Каталог: ${details.available?.version ?: "нет записи"}",
-                "Установлено: ${details.installed?.version ?: "нет"}",
-                "Plugin API ${manifest.apiVersion}, runtime ${manifest.runtime}, вход ${manifest.entry}",
-                "Запрошенные разрешения: ${manifest.permissions.sorted().joinToString().ifEmpty { "нет" }}",
-                "Зависимости: ${manifest.dependencies.toSortedMap().entries.joinToString { (id, version) ->
+                tr(R.string.msg_catalog, details.available?.version ?: tr(R.string.msg_no_entry)),
+                tr(R.string.msg_installed, details.installed?.version ?: tr(R.string.msg_none)),
+                tr(R.string.msg_plugin_api_runtime_entry, manifest.apiVersion, manifest.runtime, manifest.entry),
+                tr(R.string.msg_requested_permissions, manifest.permissions.sorted().joinToString().ifEmpty { tr(R.string.msg_none) }),
+                tr(R.string.msg_dependencies, manifest.dependencies.toSortedMap().entries.joinToString { (id, version) ->
                     "$id >= $version"
-                }.ifEmpty { "нет" }}",
+                }.ifEmpty { tr(R.string.msg_none) }),
             )
         }
         "install" -> if (args.size == 3 && args[2] == "--from-test") {
-            operation("Проверка перехода с тестового издателя…") {
+            operation(tr(R.string.msg_checking_the_migration_from_the_test_pub)) {
                 installFromTest(args[1])
                 migrateState(args[1])
                 finishFixtureMigration(args[1])
-                listOf("Установлен официальный пакет ${args[1]}. Состояние тайлов перенесено.")
+                listOf(tr(R.string.msg_installed_the_official_package_tile_stat, args[1]))
             }
-        } else withPackageId(args, "Проверка и установка пакета…") { id ->
+        } else withPackageId(args, tr(R.string.msg_verifying_and_installing_the_package)) { id ->
             val changes = install(id)
-            if (changes.isEmpty()) listOf("Уже установлена актуальная или более новая версия $id.")
-            else changes.map { "Установлено: ${it.label()}" }
+            if (changes.isEmpty()) listOf(tr(R.string.msg_the_current_or_a_newer_version_of_is_alr, id))
+            else changes.map { tr(R.string.msg_installed, it.label()) }
         }
-        "remove" -> withPackageId(args, "Удаление пакета…") { id ->
-            listOf("Удалено: ${remove(id).label()}")
+        "remove" -> withPackageId(args, tr(R.string.msg_removing_the_package)) { id ->
+            listOf(tr(R.string.msg_removed, remove(id).label()))
         }
         "update" -> if (args.size == 1) {
-            operation("Проверка обновлений…") {
+            operation(tr(R.string.msg_checking_for_updates)) {
                 val changes = update()
-                if (changes.isEmpty()) listOf("В этом каталоге нет обновлений для установленных пакетов.")
-                else changes.map { "Применено: ${it.label()}" }
+                if (changes.isEmpty()) listOf(tr(R.string.msg_this_catalog_has_no_updates_for_the_inst))
+                else changes.map { tr(R.string.msg_applied, it.label()) }
             }
         } else invalid()
         else -> invalid()
@@ -81,11 +85,11 @@ internal class PackageCommands(
                     try {
                         CommandOperationResult(manager().action())
                     } catch (error: PackageException) {
-                        CommandOperationResult(listOf("Ошибка hypr: ${error.message}"), failed = true)
+                        CommandOperationResult(listOf(tr(R.string.msg_hypr_error, error.message)), failed = true)
                     } catch (_: IOException) {
-                        CommandOperationResult(listOf("Ошибка hypr: не удалось загрузить, прочитать или сохранить данные пакета."), failed = true)
+                        CommandOperationResult(listOf(tr(R.string.msg_hypr_error_could_not_download_read_or_sa)), failed = true)
                     } catch (_: SecurityException) {
-                        CommandOperationResult(listOf("Ошибка hypr: Android отказал в доступе к хранилищу."), failed = true)
+                        CommandOperationResult(listOf(tr(R.string.msg_hypr_error_android_denied_storage_access)), failed = true)
                     }
                 }
             })
@@ -93,9 +97,9 @@ internal class PackageCommands(
         return CommandResult.Stream(events)
     }
 
-    private fun invalid() = CommandResult.Output("Неверные аргументы. Использование: hypr help", failed = true)
+    private fun invalid() = CommandResult.Output(tr(R.string.msg_invalid_arguments_usage_hypr_help), failed = true)
 
-    private fun List<PackageManifest>.summary(empty: String = "Пакеты не найдены."): List<String> =
+    private fun List<PackageManifest>.summary(empty: String = tr(R.string.msg_no_packages_found)): List<String> =
         if (isEmpty()) listOf(empty) else map { it.label() }
 
     private fun PackageManifest.label() = "$id $version"

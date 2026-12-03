@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.packages
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -32,9 +36,9 @@ internal class SignedPackageRepository(
 
     @Synchronized
     fun status(): String {
-        if (trust == null) return "$description · ключ издателя не утверждён"
-        val revision = load()?.revision ?: return "$description · каталог ещё не загружен"
-        return "$description · ревизия $revision"
+        if (trust == null) return tr(R.string.msg_publisher_key_not_approved, description)
+        val revision = load()?.revision ?: return tr(R.string.msg_catalog_not_loaded_yet, description)
+        return tr(R.string.msg_revision, description, revision)
     }
 
     @Synchronized
@@ -50,14 +54,14 @@ internal class SignedPackageRepository(
         if (previous != null) {
             if (next.revision < previous.revision ||
                 next.revision == previous.revision && !next.payload.contentEquals(previous.payload)
-            ) throw PackageException("Обнаружен откат или подмена ревизии каталога")
+            ) throw PackageException(tr(R.string.msg_catalog_revision_rollback_or_substitutio))
             if (next.revision == previous.revision) return next.revision
             for ((id, old) in previous.records) {
-                val replacement = next.records[id] ?: throw PackageException("Каталог потерял запись $id")
+                val replacement = next.records[id] ?: throw PackageException(tr(R.string.msg_the_catalog_lost_the_entry, id))
                 if (replacement.entry.manifest.version < old.entry.manifest.version ||
                     replacement.entry.manifest.version == old.entry.manifest.version &&
                     (replacement.entry != old.entry || !old.active && replacement.active)
-                ) throw PackageException("Обнаружен откат или подмена версии $id")
+                ) throw PackageException(tr(R.string.msg_rollback_or_substitution_of_version_dete, id))
             }
         }
         checkDirectoryCreated(checkNotNull(cache.parentFile))
@@ -75,17 +79,17 @@ internal class SignedPackageRepository(
     @Synchronized
     override fun open(entry: CatalogPackage) = (load()?.records?.get(entry.manifest.id)).let { record ->
         if (record?.active != true || record.entry != entry) {
-            throw PackageException("Пакет больше не разрешён текущим каталогом")
+            throw PackageException(tr(R.string.msg_the_package_is_no_longer_allowed_by_the))
         }
         download.read(checkNotNull(entry.downloadUrl), ARCHIVE_LIMIT).inputStream()
     }
 
     @Synchronized
     fun signedEvidence(entry: CatalogPackage): ByteArray {
-        val snapshot = load() ?: throw PackageException("Нет проверенного сетевого каталога")
+        val snapshot = load() ?: throw PackageException(tr(R.string.msg_no_verified_network_catalog))
         val record = snapshot.records[entry.manifest.id]
         if (record?.active != true || record.entry != entry) {
-            throw PackageException("Пакет не разрешён текущим каталогом")
+            throw PackageException(tr(R.string.msg_the_package_is_not_allowed_by_the_curren))
         }
         return snapshot.envelope.copyOf()
     }
@@ -97,7 +101,7 @@ internal class SignedPackageRepository(
         val latest = load()?.records?.get(manifest.id)
         if (record?.active != true || record.entry.manifest != manifest ||
             latest?.active != true || latest.entry != record.entry
-        ) throw PackageException("Установленная версия не подтверждена действующим каталогом")
+        ) throw PackageException(tr(R.string.msg_the_installed_version_is_not_confirmed_b))
         return record.entry
     }
 
@@ -107,52 +111,52 @@ internal class SignedPackageRepository(
             .also { cached = it }
     }
 
-    private fun requireTrust() = trust ?: throw PackageException("Публичный ключ GitHub-репозитория не утверждён")
+    private fun requireTrust() = trust ?: throw PackageException(tr(R.string.msg_the_github_repository_public_key_is_not))
 
-    private fun decode(bytes: ByteArray): Snapshot = packageMetadata("Повреждён подписанный каталог") {
+    private fun decode(bytes: ByteArray): Snapshot = packageMetadata(tr(R.string.msg_the_signed_catalog_is_corrupted)) {
         val pinned = requireTrust()
-        if (bytes.size > ENVELOPE_LIMIT) throw PackageException("Каталог слишком большой")
+        if (bytes.size > ENVELOPE_LIMIT) throw PackageException(tr(R.string.msg_catalog_is_too_large))
         val envelope = parsePackageJson(bytes)
         envelope.requireFields("keyId", "payload", "signature")
-        if (envelope.requiredString("keyId") != pinned.keyId) throw PackageException("Неизвестный ключ каталога")
+        if (envelope.requiredString("keyId") != pinned.keyId) throw PackageException(tr(R.string.msg_unknown_catalog_key))
         val payload = try {
             Base64.getDecoder().decode(envelope.requiredString("payload"))
         } catch (_: IllegalArgumentException) {
-            throw PackageException("Некорректный Base64 каталога")
+            throw PackageException(tr(R.string.msg_invalid_catalog_base64))
         }
-        if (payload.size > PAYLOAD_LIMIT) throw PackageException("Каталог слишком большой")
+        if (payload.size > PAYLOAD_LIMIT) throw PackageException(tr(R.string.msg_catalog_is_too_large))
         val signature = envelope.requiredString("signature").decodeHex(64)
         val key = Ed25519PublicKeyParameters(pinned.publicKey.decodeHex(32), 0)
         val message = DOMAIN.toByteArray() + payload
         if (!key.verify(Ed25519.Algorithm.Ed25519, null, message, 0, message.size, signature, 0)) {
-            throw PackageException("Подпись каталога Ed25519 недействительна")
+            throw PackageException(tr(R.string.msg_catalog_ed25519_signature_is_invalid))
         }
         val json = parsePackageJson(payload)
         json.requireFields("schemaVersion", "repository", "revision", "packages")
         if (json.get("schemaVersion") != 1 || json.requiredString("repository") != REPOSITORY) {
-            throw PackageException("Неизвестная схема или идентификатор каталога")
+            throw PackageException(tr(R.string.msg_unknown_catalog_schema_or_identifier))
         }
-        val revision = json.get("revision") as? Int ?: throw PackageException("Некорректная ревизия каталога")
-        if (revision < pinned.minimumRevision) throw PackageException("Ревизия ниже закреплённой в APK")
+        val revision = json.get("revision") as? Int ?: throw PackageException(tr(R.string.msg_invalid_catalog_revision))
+        if (revision < pinned.minimumRevision) throw PackageException(tr(R.string.msg_revision_is_lower_than_the_one_pinned_in))
         val entries = json.getJSONArray("packages")
-        if (entries.length() > 64) throw PackageException("Каталог содержит слишком много пакетов")
+        if (entries.length() > 64) throw PackageException(tr(R.string.msg_the_catalog_contains_too_many_packages))
         val records = linkedMapOf<String, Record>()
         for (index in 0 until entries.length()) {
             val item = entries.getJSONObject(index)
             item.requireFields("manifest", "sha256", "signature", "url", "status")
             val manifest = PackageManifest.decode(item.getJSONObject("manifest"))
-            if (manifest.id in records || manifest.id in reservedIds) throw PackageException("Конфликт ID пакета")
+            if (manifest.id in records || manifest.id in reservedIds) throw PackageException(tr(R.string.msg_package_id_conflict))
             val digest = item.requiredString("sha256").also { it.decodeHex(32) }
             val artifactSignature = item.requiredString("signature").also { it.decodeHex(64) }
             val url = item.requiredString("url")
             val filename = "${manifest.id}-${manifest.version}.hyp"
             if (url != "$RELEASE_ROOT/${manifest.id}-v${manifest.version}/$filename") {
-                throw PackageException("Адрес пакета выходит за пределы GitHub Releases")
+                throw PackageException(tr(R.string.msg_package_address_is_outside_github_releas))
             }
             val active = when (item.requiredString("status")) {
                 "active" -> true
                 "revoked" -> false
-                else -> throw PackageException("Неизвестный статус пакета")
+                else -> throw PackageException(tr(R.string.msg_unknown_package_status))
             }
             records[manifest.id] = Record(CatalogPackage(manifest, digest, artifactSignature, pinned.keyId, url), active)
         }
@@ -160,7 +164,7 @@ internal class SignedPackageRepository(
     }
 
     private fun JSONObject.requireFields(vararg fields: String) {
-        if (keys().asSequence().toSet() != fields.toSet()) throw PackageException("Некорректные поля каталога")
+        if (keys().asSequence().toSet() != fields.toSet()) throw PackageException(tr(R.string.msg_invalid_catalog_fields))
     }
 
     private data class Record(val entry: CatalogPackage, val active: Boolean)

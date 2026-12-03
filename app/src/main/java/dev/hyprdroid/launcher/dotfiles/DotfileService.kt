@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.dotfiles
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.content.Context
 import android.net.Uri
 import dev.hyprdroid.launcher.data.ShellRepository
@@ -34,13 +38,13 @@ internal class DotfileService(
     )
 
     suspend fun write(uri: Uri, text: String) = withContext(Dispatchers.IO) {
-        val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Файл недоступен для записи")
+        val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(tr(R.string.msg_file_is_not_writable))
         output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
     /** Reads at most the schema limit; a larger file is rejected before any parsing. */
     suspend fun read(uri: Uri): String = withContext(Dispatchers.IO) {
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Файл недоступен")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr(R.string.msg_file_unavailable))
         val bytes = input.use { stream ->
             val buffer = ByteArrayOutputStream()
             val chunk = ByteArray(8 * 1024)
@@ -48,14 +52,14 @@ internal class DotfileService(
                 val read = stream.read(chunk)
                 if (read < 0) break
                 buffer.write(chunk, 0, read)
-                if (buffer.size() > RiceLimits.MAX_CHARS) throw IOException("Файл больше 256 КиБ")
+                if (buffer.size() > RiceLimits.MAX_CHARS) throw IOException(tr(R.string.msg_file_is_larger_than_256_kib))
             }
             buffer.toByteArray()
         }
         try {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (_: CharacterCodingException) { throw IOException("Файл не в кодировке UTF-8") }
+        } catch (_: CharacterCodingException) { throw IOException(tr(R.string.msg_file_is_not_utf_8)) }
     }
 
     /**
@@ -63,7 +67,7 @@ internal class DotfileService(
      * step fails, the snapshot is applied back so the shell never stays half-imported.
      */
     suspend fun apply(plan: RicePlan) {
-        val snapshot = current(RiceMeta("Перед импортом «${plan.rice.meta.name}»".take(RiceLimits.MAX_TEXT))).rice
+        val snapshot = current(RiceMeta(tr(R.string.msg_before_importing, plan.rice.meta.name).take(RiceLimits.MAX_TEXT))).rice
         saveBackup(RiceToml.write(snapshot))
         try { write(plan.rice) } catch (error: Exception) {
             runCatching { write(snapshot) }
@@ -75,9 +79,9 @@ internal class DotfileService(
 
     /** Applies the newest snapshot and removes it, so repeated rollbacks walk back through history. */
     suspend fun restoreLatest(launchable: Collection<String>, availableModules: Set<String>) {
-        val file = latestBackup() ?: throw IOException("Нет сохранённой конфигурации")
+        val file = latestBackup() ?: throw IOException(tr(R.string.msg_no_saved_configuration))
         val read = RiceToml.read(withContext(Dispatchers.IO) { file.readText() })
-        val rice = read.rice ?: throw IOException("Снимок повреждён")
+        val rice = read.rice ?: throw IOException(tr(R.string.msg_snapshot_is_corrupted))
         write(planRice(rice, read.warnings, launchable, availableModules).rice)
         withContext(Dispatchers.IO) { file.delete() }
     }

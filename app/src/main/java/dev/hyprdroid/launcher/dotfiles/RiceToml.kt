@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.dotfiles
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.model.DesktopMode
 import dev.hyprdroid.launcher.model.DockVisibility
 import dev.hyprdroid.launcher.model.GridDensity
@@ -177,22 +181,22 @@ internal object RiceToml {
     // ---------------------------------------------------------------- reading
 
     fun read(text: String): RiceRead {
-        if (text.length > RiceLimits.MAX_CHARS) return RiceRead(null, listOf("Файл больше 256 КиБ."), emptyList())
+        if (text.length > RiceLimits.MAX_CHARS) return RiceRead(null, listOf(tr(R.string.msg_file_is_larger_than_256_kib_2)), emptyList())
         val parsed = try { Toml.parse(text) } catch (error: RuntimeException) {
-            return RiceRead(null, listOf("Не удалось разобрать TOML: ${error.message?.take(200)}"), emptyList())
+            return RiceRead(null, listOf(tr(R.string.msg_could_not_parse_toml, error.message?.take(200))), emptyList())
         }
         if (parsed.hasErrors()) return RiceRead(null, parsed.errors().take(10).map { e ->
-            "Строка ${e.position()?.line() ?: "?"}, столбец ${e.position()?.column() ?: "?"}: ${e.message?.take(160)}"
+            tr(R.string.msg_line_column, e.position()?.line() ?: "?", e.position()?.column() ?: "?", e.message?.take(160))
         }, emptyList())
         val r = Reader()
         val schema = r.long(parsed, "schema", "")
-        if (schema == null) return RiceRead(null, listOf("Нет поля schema."), r.warnings)
-        if (schema > SCHEMA) return RiceRead(null, listOf("Файл создан более новой версией HyprDroid (schema $schema)."), r.warnings)
-        if (schema < 1) return RiceRead(null, listOf("Неверная schema $schema."), r.warnings)
+        if (schema == null) return RiceRead(null, listOf(tr(R.string.msg_no_schema_field)), r.warnings)
+        if (schema > SCHEMA) return RiceRead(null, listOf(tr(R.string.msg_the_file_was_created_by_a_newer_hyprdroi, schema)), r.warnings)
+        if (schema < 1) return RiceRead(null, listOf(tr(R.string.msg_invalid_schema, schema)), r.warnings)
         r.known(parsed, "", setOf("schema", "meta", "theme", "desktop", "dock", "workspace", "panels", "quick_settings", "modules"))
         val metaTable = r.table(parsed, "meta", "")
         val name = metaTable?.let { r.string(it, "name", "meta", RiceLimits.MAX_TEXT) }?.takeIf { it.isNotBlank() }
-            ?: return RiceRead(null, listOf("В [meta] нет имени (name)."), r.warnings)
+            ?: return RiceRead(null, listOf(tr(R.string.msg_meta_has_no_name)), r.warnings)
         val meta = RiceMeta(name, metaTable.let { r.string(it, "author", "meta", RiceLimits.MAX_TEXT) }.orEmpty(),
             metaTable.let { r.string(it, "description", "meta", RiceLimits.MAX_DESCRIPTION) }.orEmpty())
         metaTable.let { r.known(it, "meta", setOf("name", "author", "description")) }
@@ -201,7 +205,7 @@ internal object RiceToml {
         val (theme, themeWallpaper) = readTheme(r, themeTable)
         val desktop = readDesktop(r, r.table(parsed, "desktop", ""))
         val dockApps = r.table(parsed, "dock", "")?.let { r.components(it, "apps", "dock") }.orEmpty()
-        if (dockApps.size > MAX_DOCK_APPS) r.warn("dock: в dock помещается $MAX_DOCK_APPS приложения, лишние пропущены.")
+        if (dockApps.size > MAX_DOCK_APPS) r.warn(tr(R.string.msg_dock_the_dock_holds_apps_extra_ones_were, MAX_DOCK_APPS))
         val workspaces = readWorkspaces(r, parsed)
         val panelsTable = r.table(parsed, "panels", "")
         panelsTable?.let { r.known(it, "panels", setOf("left", "right")) }
@@ -211,12 +215,12 @@ internal object RiceToml {
         )
         val tiles = r.table(parsed, "quick_settings", "")?.let { table ->
             r.strings(table, "tiles", "quick_settings", 16).filter { id ->
-                (QuickTile.fromModule(id) != null).also { ok -> if (!ok) r.warn("quick_settings: неизвестная плитка «$id» пропущена.") }
+                (QuickTile.fromModule(id) != null).also { ok -> if (!ok) r.warn(tr(R.string.msg_quick_settings_unknown_tile_skipped, id)) }
             }.distinct()
         }
         val required = r.table(parsed, "modules", "")?.let { table ->
             r.strings(table, "required", "modules", RiceLimits.MAX_MODULES).filter { id ->
-                RiceLimits.MODULE_ID.matches(id).also { ok -> if (!ok) r.warn("modules: недопустимый ID «${id.take(40)}» пропущен.") }
+                RiceLimits.MODULE_ID.matches(id).also { ok -> if (!ok) r.warn(tr(R.string.msg_modules_invalid_id_skipped, id.take(40))) }
             }.distinct()
         }.orEmpty()
         val rice = Rice(meta, theme, themeWallpaper, desktop, dockApps.take(MAX_DOCK_APPS), workspaces, panels,
@@ -228,7 +232,7 @@ internal object RiceToml {
         if (t == null) return HyprPresets.LEGACY_DEFAULT to false
         r.known(t, "theme", setOf("base", "wallpaper_enabled", "colors", "alpha", "borders", "shapes", "gaps", "fonts", "motion", "terminal", "icons", "wallpaper"))
         val baseId = r.string(t, "base", "theme", 40) ?: HyprPresets.LEGACY_DEFAULT.id
-        val base = HyprPresets.byId(baseId) ?: HyprPresets.LEGACY_DEFAULT.also { r.warn("theme.base: неизвестный пресет «$baseId», используется Mocha.") }
+        val base = HyprPresets.byId(baseId) ?: HyprPresets.LEGACY_DEFAULT.also { r.warn(tr(R.string.msg_theme_base_unknown_preset_using_mocha, baseId)) }
         val wallpaper = r.bool(t, "wallpaper_enabled", "theme") ?: false
         val c = r.table(t, "colors", "theme")
         val bp = base.palette
@@ -282,7 +286,7 @@ internal object RiceToml {
         }
         val tokens = HyprTokens(base.id, palette, alpha, border, shape, space, type, motion, terminal, icons, wallpaperStyle).validated()
         if (tokens.textContrast < dev.hyprdroid.launcher.ui.theme.HyprLimits.MIN_TEXT_CONTRAST)
-            r.warn("theme: низкий контраст текста (%.1f:1).".format(tokens.textContrast))
+            r.warn(tr(R.string.msg_theme_low_text_contrast, tokens.textContrast))
         return tokens to wallpaper
     }
 
@@ -298,15 +302,15 @@ internal object RiceToml {
 
     private fun readWorkspaces(r: Reader, doc: TomlTable): List<RiceWorkspace> {
         val array = r.array(doc, "workspace", "") ?: return emptyList()
-        if (array.size() > MAX_WORKSPACES) r.warn("workspace: поддерживается до $MAX_WORKSPACES пространств, лишние пропущены.")
+        if (array.size() > MAX_WORKSPACES) r.warn(tr(R.string.msg_workspace_up_to_workspaces_are_supported, MAX_WORKSPACES))
         return (0 until minOf(array.size(), MAX_WORKSPACES)).mapNotNull { index ->
             val p = "workspace[${index + 1}]"
-            if (!array.isTable(index)) { r.warn("$p: ожидается таблица."); return@mapNotNull null }
+            if (!array.isTable(index)) { r.warn(tr(R.string.msg_table_expected, p)); return@mapNotNull null }
             val t = array.getTable(index)
             r.known(t, p, setOf("name", "layout", "icon_size", "density", "spacing", "apps", "tiling"))
             val name = r.string(t, "name", p, MAX_WORKSPACE_NAME)?.trim()?.takeIf(::validWorkspaceName).orEmpty()
             val layout = r.string(t, "layout", p, 10)
-            if (layout != null && layout != "grid" && layout != "list") r.warn("$p.layout: «$layout» — ожидается grid или list.")
+            if (layout != null && layout != "grid" && layout != "list") r.warn(tr(R.string.msg_layout_grid_or_list_expected, p, layout))
             val d = WorkspaceAppearance()
             val appearance = WorkspaceAppearance(layout?.let { it != "list" } ?: d.gridLayout, r.int(t, "icon_size", p) ?: d.iconSizeDp,
                 r.enum(t, "density", p, d.density), r.int(t, "spacing", p) ?: d.spacingDp).validated()
@@ -315,7 +319,7 @@ internal object RiceToml {
                 val node = r.table(tilingTable, "layout", "$p.tiling")?.let { readNode(r, it, "$p.tiling.layout", 1) }
                 when {
                     node == null -> null
-                    node.windows().size > RiceLimits.MAX_WINDOWS -> { r.warn("$p.tiling: больше ${RiceLimits.MAX_WINDOWS} окон, раскладка пропущена."); null }
+                    node.windows().size > RiceLimits.MAX_WINDOWS -> { r.warn(tr(R.string.msg_tiling_more_than_windows_layout_skipped, p, RiceLimits.MAX_WINDOWS)); null }
                     else -> RiceTiling(r.bool(tilingTable, "open", "$p.tiling") ?: true, node)
                 }
             }
@@ -324,15 +328,15 @@ internal object RiceToml {
     }
 
     private fun readNode(r: Reader, t: TomlTable, p: String, depth: Int): RiceNode? {
-        if (depth > RiceLimits.MAX_DEPTH) { r.warn("$p: дерево глубже ${RiceLimits.MAX_DEPTH}, раскладка пропущена."); return null }
+        if (depth > RiceLimits.MAX_DEPTH) { r.warn(tr(R.string.msg_tree_deeper_than_layout_skipped, p, RiceLimits.MAX_DEPTH)); return null }
         val module = r.string(t, "module", p, 100)
         if (module != null) {
             r.known(t, p, setOf("module"))
-            if (!RiceLimits.MODULE_ID.matches(module)) { r.warn("$p.module: недопустимый ID."); return null }
+            if (!RiceLimits.MODULE_ID.matches(module)) { r.warn(tr(R.string.msg_module_invalid_id, p)); return null }
             return RiceNode.Window(module)
         }
         r.known(t, p, setOf("split", "ratio", "first", "second"))
-        val direction = r.enumOrNull<Orientation>(t, "split", p) ?: run { r.warn("$p: нужен module или split."); return null }
+        val direction = r.enumOrNull<Orientation>(t, "split", p) ?: run { r.warn(tr(R.string.msg_module_or_split_required, p)); return null }
         val first = r.table(t, "first", p)?.let { readNode(r, it, "$p.first", depth + 1) } ?: return null
         val second = r.table(t, "second", p)?.let { readNode(r, it, "$p.second", depth + 1) } ?: return null
         return RiceNode.Split(direction, (r.float(t, "ratio", p) ?: .5f).coerceIn(.05f, .95f), first, second)
@@ -344,7 +348,7 @@ internal object RiceToml {
         r.known(t, p, setOf("scope", "width", "marker_width", "touch_width", "height", "position", "inset", "marker", "activation", "swipe_threshold", "modules"))
         val modules = r.strings(t, "modules", p, 64).filter { id ->
             val module = PanelModule.entries.find { it.name == id }
-            (module != null && module.supports(side)).also { ok -> if (!ok) r.warn("$p.modules: «${id.take(40)}» недоступен на этой стороне и пропущен.") }
+            (module != null && module.supports(side)).also { ok -> if (!ok) r.warn(tr(R.string.msg_modules_is_not_available_on_this_side_an, p, id.take(40))) }
         }.distinct()
         return try {
             PanelSettings(
@@ -355,7 +359,7 @@ internal object RiceToml {
                 widthPercent = r.int(t, "width", p) ?: default.widthPercent, activation = r.enum(t, "activation", p, default.activation),
                 swipeThresholdDp = r.int(t, "swipe_threshold", p) ?: default.swipeThresholdDp,
             ).validated()
-        } catch (_: IllegalArgumentException) { r.warn("$p: настройки панели недопустимы, оставлены значения по умолчанию."); default }
+        } catch (_: IllegalArgumentException) { r.warn(tr(R.string.msg_invalid_panel_settings_defaults_kept, p)); default }
     }
 
     /** Lenient typed reader: a wrong value becomes a warning and the default is kept. */
@@ -365,53 +369,53 @@ internal object RiceToml {
         private fun key(path: String, k: String) = if (path.isEmpty()) k else "$path.$k"
 
         fun known(t: TomlTable, path: String, keys: Set<String>) {
-            t.keySet().filter { it !in keys }.forEach { warn("${key(path, it)}: неизвестный ключ пропущен.") }
+            t.keySet().filter { it !in keys }.forEach { warn(tr(R.string.msg_unknown_key_skipped, key(path, it))) }
         }
         private fun raw(t: TomlTable, k: String): Any? = if (t.contains(listOf(k))) t.get(listOf(k)) else null
         fun table(t: TomlTable, k: String, path: String): TomlTable? = when (val v = raw(t, k)) {
-            null -> null; is TomlTable -> v; else -> { warn("${key(path, k)}: ожидается таблица."); null }
+            null -> null; is TomlTable -> v; else -> { warn(tr(R.string.msg_table_expected, key(path, k))); null }
         }
         fun array(t: TomlTable, k: String, path: String): TomlArray? = when (val v = raw(t, k)) {
-            null -> null; is TomlArray -> v; else -> { warn("${key(path, k)}: ожидается массив."); null }
+            null -> null; is TomlArray -> v; else -> { warn(tr(R.string.msg_array_expected, key(path, k))); null }
         }
         fun string(t: TomlTable, k: String, path: String, max: Int): String? = when (val v = raw(t, k)) {
             null -> null
-            is String -> if (v.length > max || v.any { it.isISOControl() }) { warn("${key(path, k)}: строка длиннее $max символов или содержит управляющие символы."); null } else v
-            else -> { warn("${key(path, k)}: ожидается строка."); null }
+            is String -> if (v.length > max || v.any { it.isISOControl() }) { warn(tr(R.string.msg_string_longer_than_characters_or_contain, key(path, k), max)); null } else v
+            else -> { warn(tr(R.string.msg_string_expected_2, key(path, k))); null }
         }
         fun long(t: TomlTable, k: String, path: String): Long? = when (val v = raw(t, k)) {
-            null -> null; is Long -> v; else -> { warn("${key(path, k)}: ожидается целое число."); null }
+            null -> null; is Long -> v; else -> { warn(tr(R.string.msg_integer_expected_2, key(path, k))); null }
         }
         fun int(t: TomlTable, k: String, path: String): Int? = long(t, k, path)?.let {
-            if (it in -10_000..10_000) it.toInt() else { warn("${key(path, k)}: значение вне допустимого диапазона."); null }
+            if (it in -10_000..10_000) it.toInt() else { warn(tr(R.string.msg_value_out_of_range, key(path, k))); null }
         }
         fun float(t: TomlTable, k: String, path: String): Float? = when (val v = raw(t, k)) {
             null -> null
-            is Double -> if (v.isFinite()) v.toFloat() else { warn("${key(path, k)}: недопустимое число."); null }
+            is Double -> if (v.isFinite()) v.toFloat() else { warn(tr(R.string.msg_invalid_number, key(path, k))); null }
             is Long -> v.toFloat()
-            else -> { warn("${key(path, k)}: ожидается число."); null }
+            else -> { warn(tr(R.string.msg_number_expected, key(path, k))); null }
         }
         fun bool(t: TomlTable, k: String, path: String): Boolean? = when (val v = raw(t, k)) {
-            null -> null; is Boolean -> v; else -> { warn("${key(path, k)}: ожидается true или false."); null }
+            null -> null; is Boolean -> v; else -> { warn(tr(R.string.msg_true_or_false_expected, key(path, k))); null }
         }
         fun color(t: TomlTable, k: String, path: String): Int? = string(t, k, path, 7)?.let {
-            if (Regex("#[0-9a-fA-F]{6}").matches(it)) it.substring(1).toInt(16) else { warn("${key(path, k)}: цвет должен быть #RRGGBB."); null }
+            if (Regex("#[0-9a-fA-F]{6}").matches(it)) it.substring(1).toInt(16) else { warn(tr(R.string.msg_color_must_be_rrggbb, key(path, k))); null }
         }
         inline fun <reified E : Enum<E>> enum(t: TomlTable, k: String, path: String, default: E): E = enumOrNull<E>(t, k, path) ?: default
         inline fun <reified E : Enum<E>> enumOrNull(t: TomlTable, k: String, path: String): E? {
             val text = string(t, k, path, 40) ?: return null
             return enumValues<E>().firstOrNull { it.name.lowercase().replace('_', '-') == text }
-                ?: null.also { warn("${key(path, k)}: неизвестное значение «$text».") }
+                ?: null.also { warn(tr(R.string.msg_unknown_value, key(path, k), text)) }
         }
         fun strings(t: TomlTable, k: String, path: String, max: Int): List<String> {
             val array = array(t, k, path) ?: return emptyList()
-            if (array.size() > max) warn("${key(path, k)}: больше $max элементов, лишние пропущены.")
+            if (array.size() > max) warn(tr(R.string.msg_more_than_items_extra_ones_were_skipped, key(path, k), max))
             return (0 until minOf(array.size(), max)).mapNotNull { i ->
-                (array.get(i) as? String)?.takeIf { it.length <= 200 } ?: run { warn("${key(path, k)}[$i]: ожидается строка."); null }
+                (array.get(i) as? String)?.takeIf { it.length <= 200 } ?: run { warn(tr(R.string.msg_string_expected_3, key(path, k), i)); null }
             }
         }
         fun components(t: TomlTable, k: String, path: String): List<String> = strings(t, k, path, RiceLimits.MAX_APPS).filter { c ->
-            validComponent(c).also { ok -> if (!ok) warn("${key(path, k)}: «${c.take(60)}» не похоже на компонент приложения и пропущено.") }
+            validComponent(c).also { ok -> if (!ok) warn(tr(R.string.msg_does_not_look_like_an_app_component_and, key(path, k), c.take(60))) }
         }
     }
 }

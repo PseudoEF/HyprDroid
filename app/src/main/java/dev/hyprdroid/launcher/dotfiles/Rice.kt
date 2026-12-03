@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.dotfiles
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.model.DesktopMode
 import dev.hyprdroid.launcher.model.DockVisibility
 import dev.hyprdroid.launcher.model.PanelsSettings
@@ -91,19 +95,19 @@ internal fun exportRice(
     quickSettings: QuickSettingsConfig,
 ): RiceExport {
     val omitted = mutableListOf<String>()
-    if (shell.wallpaperUri != null) omitted += "Своё изображение обоев (файлы устройства не экспортируются)"
+    if (shell.wallpaperUri != null) omitted += tr(R.string.msg_custom_wallpaper_image_device_files_are)
     val panels = PanelsSettings(
         left = shell.panels.left.let { panel -> panel.copy(widgets = emptyList(), modules = panel.modules.filterNot { it.startsWith("ANDROID_WIDGET:") }) },
         right = shell.panels.right.let { panel -> panel.copy(widgets = emptyList(), modules = panel.modules.filterNot { it.startsWith("ANDROID_WIDGET:") }) },
     )
     val widgets = shell.panels.left.widgets.size + shell.panels.right.widgets.size
-    if (widgets > 0) omitted += "Android-виджеты: $widgets (привязываются заново на каждом устройстве)"
+    if (widgets > 0) omitted += tr(R.string.msg_android_widgets_bound_again_on_each_devi, widgets)
     val shortcuts = shell.sidebar.count { it is WorkspaceItem.AppShortcut && it.shortcutId != null }
-    if (shortcuts > 0) omitted += "Ярлыки приложений в Sidebar: $shortcuts"
+    if (shortcuts > 0) omitted += tr(R.string.msg_app_shortcuts_in_the_sidebar, shortcuts)
     val required = sortedSetOf<String>()
     val riceWorkspaces = workspaces.workspaces.take(MAX_WORKSPACES).mapIndexed { index, workspace ->
         val skipped = workspace.items.count { it !is WorkspaceItem.AppShortcut || it.shortcutId != null }
-        if (skipped > 0) omitted += "Пространство ${index + 1}: $skipped элементов, которые не являются приложениями"
+        if (skipped > 0) omitted += tr(R.string.msg_workspace_items_that_are_not_apps, index + 1, skipped)
         val engine = engines[workspace.id.toString()]
         val layout = engine?.root?.let { root -> toRiceNode(root, engine) }
         layout?.windows()?.map { it.module }?.filterNot(::isBuiltInModule)?.let(required::addAll)

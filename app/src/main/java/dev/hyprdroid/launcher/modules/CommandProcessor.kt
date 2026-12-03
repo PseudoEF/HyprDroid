@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -49,7 +53,7 @@ internal class CommandProcessor(
             extension?.invoke(args)?.let { return it }
             if (args.firstOrNull() == "tile") {
                 return tileCommands?.execute(args.drop(1))
-                    ?: CommandResult.Output("Команды тайлов доступны внутри рабочего пространства.", failed = true)
+                    ?: CommandResult.Output(tr(R.string.msg_tile_commands_are_available_inside_a_wor), failed = true)
             }
             if (packageCommands != null) return packageCommands.execute(args)
         }
@@ -59,35 +63,35 @@ internal class CommandProcessor(
         if (first == "history" && history != null) {
             val args = command.split(whitespace)
             if (args != listOf("history") && args != listOf("history", "clear")) {
-                return CommandResult.Output("Использование: history [clear]", failed = true)
+                return CommandResult.Output(tr(R.string.msg_usage_history_clear), failed = true)
             }
             return CommandResult.Stream(listOf(CommandEvent.Operation {
                 try {
                     if (args.size == 2) {
                         history.clear()
-                        CommandOperationResult(listOf("История очищена."))
+                        CommandOperationResult(listOf(tr(R.string.msg_history_cleared)))
                     } else {
                         val entries = history.entries()
-                        CommandOperationResult(entries.ifEmpty { listOf("История пуста.") })
+                        CommandOperationResult(entries.ifEmpty { listOf(tr(R.string.msg_history_is_empty)) })
                     }
                 } catch (_: java.io.IOException) {
-                    CommandOperationResult(listOf("Ошибка доступа к истории команд."), failed = true)
+                    CommandOperationResult(listOf(tr(R.string.msg_command_history_access_error)), failed = true)
                 }
             }))
         }
         return when (command) {
             "help" -> CommandResult.Output(
                 listOf(
-                    "Доступные команды:",
-                    "help — эта справка",
-                    "clear — очистить журнал",
-                    "history [clear] — показать или очистить историю команд",
-                    "modules — список модулей",
-                    "date — текущие дата и время",
-                    "droidfetch — ASCII-информация об устройстве",
-                ).let { if (allowDemo) it + "demo install — имитация потоковой установки (без shell)" else it }.plus(listOf(
-                    "hypr help — менеджер пакетов",
-                    "lua help — встроенные Lua-модули",
+                    tr(R.string.msg_available_commands),
+                    tr(R.string.msg_help_this_help),
+                    tr(R.string.msg_clear_clear_the_log),
+                    tr(R.string.msg_history_clear_show_or_clear_command_hist),
+                    tr(R.string.msg_modules_list_modules),
+                    tr(R.string.msg_date_current_date_and_time),
+                    tr(R.string.msg_droidfetch_ascii_device_info),
+                ).let { if (allowDemo) it + tr(R.string.msg_demo_install_simulated_streaming_install) else it }.plus(listOf(
+                    tr(R.string.msg_hypr_help_package_manager),
+                    tr(R.string.msg_lua_help_built_in_lua_modules),
                 )).joinToString("\n"),
             )
             "droidfetch" -> CommandResult.Output(droidfetch())
@@ -95,21 +99,21 @@ internal class CommandProcessor(
             "modules" -> {
                 val items = modules()
                 CommandResult.Output(
-                    if (items.isEmpty()) "Нет зарегистрированных модулей."
+                    if (items.isEmpty()) tr(R.string.msg_no_registered_modules)
                     else items.joinToString("\n") { "${it.id} — ${it.title}" },
                 )
             }
             "date" -> CommandResult.Output(now().format(dateFormat))
             "demo install" -> if (allowDemo) CommandResult.Stream(demoInstallEvents()) else unknown(raw)
             "demo" -> if (!allowDemo) unknown(raw) else CommandResult.Output(
-                "Использование: demo install — имитация потоковой установки (shell не запускается).",
+                tr(R.string.msg_usage_demo_install_simulated_streaming_i),
             )
             else -> unknown(raw)
         }
     }
 
     private fun unknown(raw: String) = CommandResult.Output(
-        "Неизвестная команда: ${raw.trim()}\nЭто не shell. Введите help для списка безопасных команд.",
+        tr(R.string.msg_unknown_command_nthis_is_not_a_shell_typ, raw.trim()),
         failed = true,
     )
 
@@ -118,47 +122,47 @@ internal class CommandProcessor(
      * script runs for roughly 2.7 s; progress is always emitted on a single line via [CommandEvent.Progress].
      */
     private fun demoInstallEvents(): List<CommandEvent> = listOf(
-        CommandEvent.Line("demo: имитация установки модуля weather"),
+        CommandEvent.Line(tr(R.string.msg_demo_simulated_install_of_the_weather_mo)),
         CommandEvent.Pause(160),
-        CommandEvent.Line("Подготовка окружения…"),
+        CommandEvent.Line(tr(R.string.msg_preparing_the_environment)),
         CommandEvent.Pause(140),
-        CommandEvent.Line("Разрешение зависимостей…"),
+        CommandEvent.Line(tr(R.string.msg_resolving_dependencies)),
         CommandEvent.Pause(120),
-        CommandEvent.Line("  core 1.4.0 — уже установлен"),
+        CommandEvent.Line(tr(R.string.msg_core_1_4_0_already_installed)),
         CommandEvent.Pause(90),
-        CommandEvent.Line("  ui-kit 2.1.0 — будет добавлен"),
+        CommandEvent.Line(tr(R.string.msg_ui_kit_2_1_0_will_be_added)),
         CommandEvent.Pause(90),
-        CommandEvent.Line("Скачивание weather 1.2.0 (2.4 МБ)"),
+        CommandEvent.Line(tr(R.string.msg_downloading_weather_1_2_0_2_4_mb)),
         CommandEvent.Pause(100),
-        demoProgress("Загрузка", 0),
+        demoProgress(tr(R.string.msg_download), 0),
         CommandEvent.Pause(160),
-        demoProgress("Загрузка", 20),
+        demoProgress(tr(R.string.msg_download), 20),
         CommandEvent.Pause(160),
-        demoProgress("Загрузка", 40),
+        demoProgress(tr(R.string.msg_download), 40),
         CommandEvent.Pause(160),
-        demoProgress("Загрузка", 60),
+        demoProgress(tr(R.string.msg_download), 60),
         CommandEvent.Pause(160),
-        demoProgress("Загрузка", 80),
+        demoProgress(tr(R.string.msg_download), 80),
         CommandEvent.Pause(160),
-        demoProgress("Загрузка", 100),
+        demoProgress(tr(R.string.msg_download), 100),
         CommandEvent.Pause(140),
-        CommandEvent.Line("Контрольная сумма SHA-256 совпадает"),
+        CommandEvent.Line(tr(R.string.msg_sha_256_checksum_matches)),
         CommandEvent.Pause(180),
-        CommandEvent.Line("Распаковка и проверка файлов…"),
+        CommandEvent.Line(tr(R.string.msg_unpacking_and_checking_files)),
         CommandEvent.Pause(90),
-        demoProgress("Файлы", 30),
+        demoProgress(tr(R.string.msg_files), 30),
         CommandEvent.Pause(120),
-        demoProgress("Файлы", 60),
+        demoProgress(tr(R.string.msg_files), 60),
         CommandEvent.Pause(120),
-        demoProgress("Файлы", 90),
+        demoProgress(tr(R.string.msg_files), 90),
         CommandEvent.Pause(120),
-        demoProgress("Файлы", 100),
+        demoProgress(tr(R.string.msg_files), 100),
         CommandEvent.Pause(100),
-        CommandEvent.Line("Регистрация модуля weather…"),
+        CommandEvent.Line(tr(R.string.msg_registering_the_weather_module)),
         CommandEvent.Pause(140),
-        CommandEvent.Line("Установлено: weather 1.2.0 (2.4 МБ)"),
+        CommandEvent.Line(tr(R.string.msg_installed_weather_1_2_0_2_4_mb)),
         CommandEvent.Pause(80),
-        CommandEvent.Line("Готово. Модуль доступен в списке модулей."),
+        CommandEvent.Line(tr(R.string.msg_done_the_module_is_available_in_the_modu)),
         CommandEvent.Pause(120),
     )
 

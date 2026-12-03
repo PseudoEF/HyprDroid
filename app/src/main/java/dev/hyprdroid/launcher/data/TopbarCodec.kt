@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.data
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.model.*
 import org.json.JSONObject
 import java.io.IOException
@@ -14,7 +18,7 @@ internal object TopbarCodec {
             return TopbarSettings(TopbarMode.valueOf(json.getString("mode")), json.getInt("width"), json.getInt("height"),
                 json.getInt("opacity"), json.getBoolean("context"), json.getBoolean("hidden"),
                 rules.keys().asSequence().associateWith { AppBarRule.valueOf(rules.getString(it)) }).validated()
-        } catch (error: Exception) { throw IOException("TopBar: неизвестные или повреждённые настройки; данные не изменены", error) }
+        } catch (error: Exception) { throw IOException(tr(R.string.msg_topbar_unknown_or_corrupted_settings_dat), error) }
     }
     fun write(value: TopbarSettings): String = value.validated().let {
         JSONObject().put("version", 1).put("mode", it.mode.name).put("width", it.widthPercent).put("height", it.heightDp)

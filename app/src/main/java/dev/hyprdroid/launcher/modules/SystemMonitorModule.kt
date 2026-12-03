@@ -155,7 +155,7 @@ internal object SystemMonitorModule : TileModule {
             MonitorRow(tr(R.string.mod_ram), snapshot.memory?.let {
                 tr(R.string.mod_fmt_ram, it.usedPercent, megabytes(it.usedBytes), megabytes(it.totalBytes))
             } ?: tr(R.string.mod_unavailable))
-            MonitorRow("Батарея", batteryText(snapshot.battery))
+            MonitorRow(tr(R.string.msg_battery), batteryText(snapshot.battery))
             MonitorRow(tr(R.string.mod_storage), snapshot.storage?.let {
                 tr(R.string.mod_fmt_storage, gigabytes(it.availableBytes), gigabytes(it.totalBytes))
             } ?: tr(R.string.mod_unavailable))

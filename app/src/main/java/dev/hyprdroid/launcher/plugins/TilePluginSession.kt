@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.plugins
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,7 +50,7 @@ internal class TilePluginSession(private val nanoTime: () -> Long = System::nano
                     is PluginResult.Success -> {
                         val frame = result.tile
                         if (frame == null) {
-                            screen = TileScreen.Error("Lua Runtime не вернул интерфейс тайла")
+                            screen = TileScreen.Error(tr(R.string.msg_lua_runtime_did_not_return_a_tile_interf))
                         } else {
                             localState = frame.state
                             screen = frame.root?.let { TileScreen.Ready(it) } ?: TileScreen.Empty
@@ -57,7 +61,7 @@ internal class TilePluginSession(private val nanoTime: () -> Long = System::nano
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            publish { if (!stopped) screen = TileScreen.Error("Не удалось обновить Lua-тайл") }
+            publish { if (!stopped) screen = TileScreen.Error(tr(R.string.msg_could_not_update_the_lua_tile)) }
         } finally {
             busy = false
         }

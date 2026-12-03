@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.packages
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -28,13 +32,13 @@ internal class HyprPackageManager(
     private fun invalidateExternalAdmission() = runBlocking { externalAdmission.invalidate() }
 
     val catalogDescription: String get() = if (repository == null) catalog.description
-        else "${catalog.description} · ${repository.description} (проверенный кэш)"
+        else tr(R.string.msg_verified_cache, catalog.description, repository.description)
 
     fun repositoryStatus(): List<String> = listOf(catalog.description) +
         listOfNotNull(repository?.status())
 
     fun refreshRepository(): Int = synchronized(lock) {
-        val repo = repository ?: throw PackageException("Сетевой репозиторий не настроен")
+        val repo = repository ?: throw PackageException(tr(R.string.msg_network_repository_is_not_configured))
         repo.refresh().also { invalidateExternalAdmission() }
     }
 
@@ -68,9 +72,9 @@ internal class HyprPackageManager(
     /** Authorizes the built-in tile adapter using the exact signed installation sample. */
     fun requireDroidFetchTileSample(): Unit = synchronized(lock) {
         val installed = registry.read()[DROIDFETCH_SAMPLE_ID]
-            ?: throw PackageException("Сначала установите $DROIDFETCH_SAMPLE_ID")
+            ?: throw PackageException(tr(R.string.msg_install_first, DROIDFETCH_SAMPLE_ID))
         if (!installed.manifest.permissions.containsAll(setOf("system.device", "system.battery"))) {
-            throw PackageException("DroidFetch требует разрешения на сведения об устройстве и батарее")
+            throw PackageException(tr(R.string.msg_droidfetch_requires_permission_for_devic))
         }
         val entry = catalog.packages().singleOrNull {
             it.manifest.id == DROIDFETCH_SAMPLE_ID &&
@@ -78,21 +82,21 @@ internal class HyprPackageManager(
                 it.sha256 == "999caaac63dd7a2489a7aaa8e86541764b89f57dae7a13b9e716ca84cfa15446"
         }
         if (entry == null || installed.manifest != entry.manifest) {
-            throw PackageException("Установленная версия DroidFetch не входит в доверенный список")
+            throw PackageException(tr(R.string.msg_the_installed_droidfetch_version_is_not))
         }
         val script = objects.resolve(installed.directory).resolve("content").resolve(installed.manifest.entry)
         val bytes = script.inputStream().use { readPackageBytes(it, 16 * 1024) }
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
         val expected = "bc121413681fa2e03657f1d5cbe1feb1d6801bfe310845b84cd2f0955d5a3b70"
         val actual = digest.joinToString("") { "%02x".format(it) }
-        if (actual != expected) throw PackageException("Содержимое установленного DroidFetch изменено")
+        if (actual != expected) throw PackageException(tr(R.string.msg_the_installed_droidfetch_content_was_mod))
     }
 
     /** Returns the exact checked bytes. Runtime must not reopen an installed path. */
     fun verifiedHelloTile(): ByteArray = synchronized(lock) {
-        val installed = registry.read()[HELLO_TILE_ID] ?: throw PackageException("Установите hello-tile")
-        if (!installed.hasSignedEvidence) throw PackageException("Повторите hypr install hello-tile для проверки источника")
-        val repo = repository ?: throw PackageException("Сетевой репозиторий не настроен")
+        val installed = registry.read()[HELLO_TILE_ID] ?: throw PackageException(tr(R.string.msg_install_hello_tile))
+        if (!installed.hasSignedEvidence) throw PackageException(tr(R.string.msg_run_hypr_install_hello_tile_again_to_ver))
+        val repo = repository ?: throw PackageException(tr(R.string.msg_network_repository_is_not_configured))
         val directory = objects.resolve(installed.directory)
         val proof = readCheckedFile(directory.resolve("catalog-proof.json"), 128 * 1024)
         val entry = repo.verifyEvidence(installed.manifest, proof)
@@ -103,47 +107,47 @@ internal class HyprPackageManager(
         val installedBytes = readCheckedFile(directory.resolve("content").resolve(entry.manifest.entry), 16 * 1024)
         val sha = MessageDigest.getInstance("SHA-256")
         if (installedBytes.isEmpty() || !MessageDigest.isEqual(sha.digest(expected), sha.digest(installedBytes))) {
-            throw PackageException("Точка входа установленного пакета изменена")
+            throw PackageException(tr(R.string.msg_the_installed_package_entry_point_was_mo))
         }
         installedBytes
     }
 
     fun verifiedV2Tile(id: String): Pair<PackageManifest, ByteArray> = synchronized(lock) {
         if (!officialV2) return@synchronized verifiedV2Fixture(id)
-        val local = registry.read()[id] ?: throw PackageException("Установите $id")
+        val local = registry.read()[id] ?: throw PackageException(tr(R.string.msg_install, id))
         val directory = objects.resolve(local.directory)
         if (!local.hasSignedEvidence || !directory.resolve("catalog-proof.json").isFile) {
-            throw PackageException("Для перехода выполните hypr install $id --from-test")
+            throw PackageException(tr(R.string.msg_to_migrate_run_hypr_install_from_test, id))
         }
-        val repo = repository ?: throw PackageException("Сетевой репозиторий не настроен")
+        val repo = repository ?: throw PackageException(tr(R.string.msg_network_repository_is_not_configured))
         val entry = repo.verifyEvidence(local.manifest, readCheckedFile(directory.resolve("catalog-proof.json"), 128 * 1024))
         requireOfficialV2(entry)
         entry.manifest to verifyV2Bytes(directory, entry)
     }
 
     fun installFromTest(id: String) = synchronized(lock) {
-        if (!officialV2 || id !in v2FixtureIds) throw PackageException("Переход недоступен для $id")
+        if (!officialV2 || id !in v2FixtureIds) throw PackageException(tr(R.string.msg_migration_is_not_available_for, id))
         val current = registry.read()
-        val local = current[id] ?: throw PackageException("Сначала требуется установленный тестовый пакет")
+        val local = current[id] ?: throw PackageException(tr(R.string.msg_an_installed_test_package_is_required_fi))
         if (local.fixtureMigrationApproved) {
             verifiedV2Tile(id)
             return@synchronized
         }
         val directory = objects.resolve(local.directory)
         if (!local.hasSignedEvidence || directory.resolve("catalog-proof.json").exists()) {
-            throw PackageException("Переход разрешён только с проверенной тестовой установки")
+            throw PackageException(tr(R.string.msg_migration_is_only_allowed_from_a_verifie))
         }
         val entry = repository?.packages()?.singleOrNull { it.manifest.id == id }
-            ?: throw PackageException("Сначала выполните hypr repo update")
+            ?: throw PackageException(tr(R.string.msg_run_hypr_repo_update_first))
         requireOfficialV2(entry)
-        if (local.manifest != entry.manifest) throw PackageException("Тестовый манифест не совпадает")
+        if (local.manifest != entry.manifest) throw PackageException(tr(R.string.msg_the_test_manifest_does_not_match))
         // The test and official ZIP bytes are identical. Verify the local ZIP against the official signature.
         verifyV2Bytes(directory, entry)
         apply(current, listOf(entry), migratedId = id)
     }
 
     fun finishFixtureMigration(id: String) = synchronized(lock) {
-        if (registry.read()[id]?.fixtureMigrationApproved != true) throw PackageException("Нет подтверждения перехода")
+        if (registry.read()[id]?.fixtureMigrationApproved != true) throw PackageException(tr(R.string.msg_no_migration_proof))
         verifiedV2Tile(id)
         invalidateExternalAdmission()
     }
@@ -153,12 +157,12 @@ internal class HyprPackageManager(
     /** Fixed fixtures in the signed test APK pin the manifest, publisher, signature and digest. */
     fun verifiedV2Fixture(id: String): Pair<PackageManifest, ByteArray> = synchronized(lock) {
         val entry = v2Fixtures.singleOrNull { it.manifest.id == id && it.keyId == V2_FIXTURE_KEY }
-            ?: throw PackageException("Пакет v2 не допущен")
-        val local = registry.read()[id] ?: throw PackageException("Установите $id")
+            ?: throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
+        val local = registry.read()[id] ?: throw PackageException(tr(R.string.msg_install, id))
         val manifest = entry.manifest
         if (!local.hasSignedEvidence || local.manifest != manifest || manifest.apiVersion != 2 ||
             "ui.tile" !in manifest.permissions || manifest.entry != "main.lua"
-        ) throw PackageException("Пакет v2 не прошёл проверку установки")
+        ) throw PackageException(tr(R.string.msg_the_v2_package_failed_install_verificati))
         val directory = objects.resolve(local.directory)
         manifest to verifyV2Bytes(directory, entry)
     }
@@ -169,7 +173,7 @@ internal class HyprPackageManager(
         }
         val source = readCheckedFile(directory.resolve("content").resolve(entry.manifest.entry), 16 * 1024)
         if (source.isEmpty() || !MessageDigest.isEqual(source, expected)) {
-            throw PackageException("Точка входа установленного пакета изменена")
+            throw PackageException(tr(R.string.msg_the_installed_package_entry_point_was_mo))
         }
         return source
     }
@@ -185,7 +189,7 @@ internal class HyprPackageManager(
         val installed = current[id]
         if (officialV2 && id in v2FixtureIds && installed != null &&
             !objects.resolve(installed.directory).resolve("catalog-proof.json").isFile
-        ) throw PackageException("Для перехода выполните hypr install $id --from-test")
+        ) throw PackageException(tr(R.string.msg_to_migrate_run_hypr_install_from_test, id))
         if (installed != null && installed.manifest.version >= requested.manifest.version) {
             if (id != HELLO_TILE_ID || installed.hasSignedEvidence || installed.manifest != requested.manifest || requested.downloadUrl == null) {
                 return@synchronized emptyList()
@@ -211,7 +215,7 @@ internal class HyprPackageManager(
         val removed = current.getValue(id)
         val dependents = current.values.map { it.manifest }.filter { id in it.dependencies }
         if (dependents.isNotEmpty()) {
-            throw PackageException("Пакет требуется: ${dependents.joinToString { it.id }}")
+            throw PackageException(tr(R.string.msg_package_is_required_by, dependents.joinToString { it.id }))
         }
         val next = current - id
         registry.publish(next)
@@ -232,14 +236,14 @@ internal class HyprPackageManager(
             val previous = installed[manifest.id]?.manifest
             if (previous != null && (previous.apiVersion == 2 || manifest.apiVersion == 2) &&
                 (previous.apiVersion != manifest.apiVersion || !previous.permissions.containsAll(manifest.permissions))
-            ) throw PackageException("Обновление меняет версию API или запрашивает новые разрешения: ${manifest.id}")
+            ) throw PackageException(tr(R.string.msg_the_update_changes_the_api_version_or_re, manifest.id))
             if (manifest.id in pending) return
-            if (!visiting.add(manifest.id)) throw PackageException("Цикл зависимостей: ${manifest.id}")
+            if (!visiting.add(manifest.id)) throw PackageException(tr(R.string.msg_dependency_cycle, manifest.id))
             for ((id, minimum) in manifest.dependencies) {
                 val existing = installed[id]?.manifest?.version
                 if (existing != null && existing >= minimum) continue
                 val candidate = available[id]?.takeIf { it.manifest.version >= minimum }
-                    ?: throw PackageException("${manifest.id} требует $id версии $minimum или выше")
+                    ?: throw PackageException(tr(R.string.msg_requires_version_or_newer, manifest.id, id, minimum))
                 visit(candidate)
             }
             visiting.remove(manifest.id)
@@ -248,7 +252,7 @@ internal class HyprPackageManager(
 
         requested.forEach(::visit)
         val planned = installed.mapValues { it.value.manifest } + pending.mapValues { it.value.manifest }
-        if (planned.size > MAX_INSTALLED_PACKAGES) throw PackageException("Превышен лимит числа пакетов")
+        if (planned.size > MAX_INSTALLED_PACKAGES) throw PackageException(tr(R.string.msg_package_count_limit_exceeded))
         validateGraph(planned)
         return pending.values.toList()
     }
@@ -259,10 +263,10 @@ internal class HyprPackageManager(
         val visited = mutableSetOf<String>()
         fun visit(manifest: PackageManifest) {
             if (manifest.id in visited) return
-            if (!visiting.add(manifest.id)) throw PackageException("Цикл зависимостей: ${manifest.id}")
+            if (!visiting.add(manifest.id)) throw PackageException(tr(R.string.msg_dependency_cycle, manifest.id))
             for ((id, minimum) in manifest.dependencies) {
                 val dependency = packages[id]?.takeIf { it.version >= minimum }
-                    ?: throw PackageException("${manifest.id} требует $id версии $minimum или выше")
+                    ?: throw PackageException(tr(R.string.msg_requires_version_or_newer, manifest.id, id, minimum))
                 visit(dependency)
             }
             visiting.remove(manifest.id)
@@ -288,11 +292,11 @@ internal class HyprPackageManager(
                 if (officialV2 && entry.manifest.id in v2FixtureIds && old != null &&
                     entry.manifest.id != migratedId &&
                     !objects.resolve(old.directory).resolve("catalog-proof.json").isFile
-                ) throw PackageException("Требуется подтверждённый переход с тестового пакета")
+                ) throw PackageException(tr(R.string.msg_a_verified_migration_from_the_test_packa))
                 val stage = Files.createTempDirectory(objects.toPath(), "pkg-").toFile()
                 staged.add(stage)
                 val source = if (entry.downloadUrl == null) artifactSource
-                    else repository ?: throw PackageException("Сетевой репозиторий не настроен")
+                    else repository ?: throw PackageException(tr(R.string.msg_network_repository_is_not_configured))
                 val proof = if (entry.downloadUrl == null) null else repository?.signedEvidence(entry)
                 val retain = proof != null || entry in v2Fixtures
                 val manifest = source.open(entry).use { verifier.prepare(entry, it, stage, retain) }
@@ -349,7 +353,7 @@ private fun requirePublishedHello(entry: CatalogPackage) {
         manifest.id != HELLO_TILE_ID || manifest.version.toString() != "1.0.0" ||
         manifest.apiVersion != 1 || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
         manifest.permissions != setOf("ui.tile") || manifest.dependencies.isNotEmpty()
-    ) throw PackageException("Эта версия Hello Tile не допущена к экспериментальному запуску")
+    ) throw PackageException(tr(R.string.msg_this_hello_tile_version_is_not_allowed_f))
 }
 
 private fun resolveName(name: String, ids: Set<String>): String {
@@ -358,8 +362,8 @@ private fun resolveName(name: String, ids: Set<String>): String {
     val matches = ids.filter { it.substringAfterLast('.') == name }
     return when (matches.size) {
         1 -> matches.single()
-        0 -> throw PackageException("Пакет $name не найден")
-        else -> throw PackageException("Укажите полный ID: ${matches.sorted().joinToString()}")
+        0 -> throw PackageException(tr(R.string.msg_package_not_found, name))
+        else -> throw PackageException(tr(R.string.msg_specify_the_full_id, matches.sorted().joinToString()))
     }
 }
 
@@ -368,11 +372,11 @@ private fun requireOfficialV2(entry: CatalogPackage) {
     val (digest, grants) = when (entry.manifest.id) {
         "clock-tile" -> "b79f614321d29e1fc1f9f4590aba68db4c5d237edf8ea0264c8f1f23b2839962" to setOf("ui.tile", "system.time", "state.local")
         "battery-tile" -> "2b611ffa2ce602cf46a3a89452994c4fa19fbc4efbfef5eb5b550b4f13e56258" to setOf("ui.tile", "system.battery")
-        else -> throw PackageException("Пакет v2 не допущен")
+        else -> throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
     }
     val manifest = entry.manifest
     if (entry.keyId != "github-v1" || entry.downloadUrl == null || entry.sha256 != digest || manifest.apiVersion != 2 ||
         manifest.version.toString() != "1.0.0" || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
         manifest.permissions != grants || manifest.dependencies.isNotEmpty()
-    ) throw PackageException("Артефакт v2 не входит в официальный список допуска")
+    ) throw PackageException(tr(R.string.msg_the_v2_artifact_is_not_on_the_official_a))
 }

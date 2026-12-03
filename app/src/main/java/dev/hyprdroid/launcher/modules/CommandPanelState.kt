@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -24,7 +28,7 @@ internal data class CommandLine(
 
 internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
     var lines by mutableStateOf(
-        listOf(CommandLine("HyprDroid · безопасные команды. Введите help.", CommandLineKind.SYSTEM)),
+        listOf(CommandLine(tr(R.string.msg_hyprdroid_safe_commands_type_help), CommandLineKind.SYSTEM)),
     )
         private set
     val inputField = TextFieldState()
@@ -65,7 +69,7 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
                     try {
                         history.record(command)
                     } catch (_: IOException) {
-                        inputError("Не удалось сохранить команду в истории.")
+                        inputError(tr(R.string.msg_could_not_save_the_command_to_history))
                     }
                 }
                 val failed = try {
@@ -79,12 +83,12 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    inputError("Не удалось выполнить команду «$command».")
+                    inputError(tr(R.string.msg_could_not_run_the_command, command))
                     true
                 }
                 if (remaining > 0 && (stopRequested || failed)) {
-                    val reason = if (failed) "ошибка команды" else "отмена пользователем"
-                    appendOutput("Пакет остановлен ($reason). Пропущено команд: $remaining.")
+                    val reason = if (failed) tr(R.string.msg_command_error) else tr(R.string.msg_cancelled_by_user)
+                    appendOutput(tr(R.string.msg_batch_stopped_commands_skipped, reason, remaining))
                     break
                 }
             }

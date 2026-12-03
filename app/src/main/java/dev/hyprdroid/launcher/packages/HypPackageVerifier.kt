@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.packages
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
@@ -15,14 +19,14 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
     private val keys = pinnedKeys.mapValues { (_, key) -> Ed25519PublicKeyParameters(key.decodeHex(32), 0) }
 
     private fun authenticate(entry: CatalogPackage, artifact: InputStream): ByteArray {
-        val key = keys[entry.keyId] ?: throw PackageException("Издатель пакета отсутствует в списке доверенных")
+        val key = keys[entry.keyId] ?: throw PackageException(tr(R.string.msg_the_package_publisher_is_not_in_the_trus))
         val expectedDigest = entry.sha256.decodeHex(32)
         val signature = entry.signature.decodeHex(64)
         val bytes = readPackageBytes(artifact, MAX_ARCHIVE_BYTES)
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-        if (!MessageDigest.isEqual(digest, expectedDigest)) throw PackageException("SHA-256 пакета не совпадает")
+        if (!MessageDigest.isEqual(digest, expectedDigest)) throw PackageException(tr(R.string.msg_package_sha_256_does_not_match))
         if (!key.verify(Ed25519.Algorithm.Ed25519, null, bytes, 0, bytes.size, signature, 0)) {
-            throw PackageException("Подпись Ed25519 пакета недействительна")
+            throw PackageException(tr(R.string.msg_package_ed25519_signature_is_invalid))
         }
         return bytes
     }
@@ -35,14 +39,14 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
         checkDirectoryCreated(content)
         ZipFile(archive).use { unpack(it, content) }
         val manifestFile = content.resolve("manifest.json")
-        if (!manifestFile.isFile) throw PackageException("В архиве отсутствует manifest.json")
-        val manifest = packageMetadata("Повреждён манифест пакета") {
+        if (!manifestFile.isFile) throw PackageException(tr(R.string.msg_the_archive_has_no_manifest_json))
+        val manifest = packageMetadata(tr(R.string.msg_the_package_manifest_is_corrupted)) {
             val manifestBytes = manifestFile.inputStream().use { readPackageBytes(it, MAX_MANIFEST_BYTES) }
             PackageManifest.decode(parsePackageJson(manifestBytes))
         }
-        if (manifest != entry.manifest) throw PackageException("Манифест отличается от записи каталога")
-        if (!content.resolve(manifest.entry).isFile) throw PackageException("Отсутствует точка входа")
-        if (!retainArchive && !archive.delete()) throw PackageException("Не удалось завершить подготовку пакета")
+        if (manifest != entry.manifest) throw PackageException(tr(R.string.msg_the_manifest_differs_from_the_catalog_en))
+        if (!content.resolve(manifest.entry).isFile) throw PackageException(tr(R.string.msg_entry_point_missing))
+        if (!retainArchive && !archive.delete()) throw PackageException(tr(R.string.msg_could_not_finish_preparing_the_package))
         return manifest
     }
 
@@ -56,38 +60,38 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
                 if (file.name == entry.manifest.entry && !file.isDirectory) {
                     return readPackageBytes(zip, MAX_MANIFEST_BYTES)
                 }
-                if (file.name != "manifest.json") throw PackageException("Неподдерживаемое содержимое пакета Lua")
+                if (file.name != "manifest.json") throw PackageException(tr(R.string.msg_unsupported_lua_package_content))
                 readPackageBytes(zip, MAX_MANIFEST_BYTES)
             }
         }
-        throw PackageException("Нет подтверждённой точки входа")
+        throw PackageException(tr(R.string.msg_no_verified_entry_point))
     }
 
     private fun unpack(archive: ZipFile, content: File) {
-        if (archive.size() !in 1..MAX_ENTRIES) throw PackageException("Некорректное число записей в архиве")
+        if (archive.size() !in 1..MAX_ENTRIES) throw PackageException(tr(R.string.msg_invalid_number_of_archive_entries))
         val paths = mutableSetOf<String>()
         var totalBytes = 0L
         for (member in archive.entries()) {
             val path = member.name.removeSuffix("/")
             validateArchivePath(path)
-            if (!paths.add(path.lowercase(Locale.ROOT))) throw PackageException("Повторяющийся путь в архиве")
+            if (!paths.add(path.lowercase(Locale.ROOT))) throw PackageException(tr(R.string.msg_duplicate_path_in_archive))
 
             val size = member.size
             val maximum = if (path == "manifest.json") MAX_MANIFEST_BYTES else MAX_FILE_BYTES
             if (size !in 0L..maximum.toLong() || totalBytes + size > MAX_EXPANDED_BYTES ||
                 member.compressedSize !in 0L..MAX_ARCHIVE_BYTES.toLong() || size > member.compressedSize * 100 + 64 * 1024
             ) {
-                throw PackageException("Превышены лимиты архива")
+                throw PackageException(tr(R.string.msg_archive_limits_exceeded))
             }
             val destination = content.resolve(path)
             if (member.isDirectory) {
-                if (size != 0L) throw PackageException("Некорректная запись каталога в архиве")
+                if (size != 0L) throw PackageException(tr(R.string.msg_invalid_directory_entry_in_archive))
                 checkDirectoryCreated(destination)
                 continue
             }
 
             checkDirectoryCreated(checkNotNull(destination.parentFile))
-            if (!destination.createNewFile()) throw PackageException("Конфликт путей в архиве")
+            if (!destination.createNewFile()) throw PackageException(tr(R.string.msg_path_conflict_in_archive))
             var written = 0L
             val crc = CRC32()
             archive.getInputStream(member).use { input ->
@@ -98,7 +102,7 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
                         if (count < 0) break
                         written += count
                         if (written > size || totalBytes + written > MAX_EXPANDED_BYTES) {
-                            throw PackageException("Превышен заявленный размер файла")
+                            throw PackageException(tr(R.string.msg_declared_file_size_exceeded))
                         }
                         crc.update(buffer, 0, count)
                         output.write(buffer, 0, count)
@@ -106,7 +110,7 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
                     output.fd.sync()
                 }
             }
-            if (written != size || crc.value != member.crc) throw PackageException("Нарушена целостность ZIP-записи")
+            if (written != size || crc.value != member.crc) throw PackageException(tr(R.string.msg_zip_entry_integrity_violated))
             totalBytes += written
         }
     }
@@ -121,12 +125,12 @@ internal class HypPackageVerifier(pinnedKeys: Map<String, String>) {
 }
 
 internal fun checkDirectoryCreated(directory: File) {
-    if (!directory.isDirectory && !directory.mkdirs()) throw PackageException("Не удалось создать каталог пакета")
+    if (!directory.isDirectory && !directory.mkdirs()) throw PackageException(tr(R.string.msg_could_not_create_the_package_directory))
 }
 
 internal fun String.decodeHex(size: Int): ByteArray {
     if (length != size * 2 || any { it !in '0'..'9' && it !in 'a'..'f' }) {
-        throw PackageException("Некорректная контрольная сумма, подпись или публичный ключ")
+        throw PackageException(tr(R.string.msg_invalid_checksum_signature_or_public_key))
     }
     return ByteArray(size) { index -> substring(index * 2, index * 2 + 2).toInt(16).toByte() }
 }

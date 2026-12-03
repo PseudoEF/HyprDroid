@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.plugins
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaValue
 
@@ -84,7 +88,7 @@ internal object TileUiCodec {
             walk(value, 1)
             decode(fields)
         } catch (_: IllegalArgumentException) {
-            throw LuaError("Некорректное описание интерфейса тайла")
+            throw LuaError(tr(R.string.msg_invalid_tile_interface_description))
         }
     }
 
