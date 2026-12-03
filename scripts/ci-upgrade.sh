@@ -61,6 +61,8 @@ cat "$report/install-update.txt"
 grep -q Success "$report/install-update.txt"
 adb shell run-as "$package" sha256sum files/datastore/workspaces.preferences_pb files/datastore/shell.preferences_pb > "$report/datastore-after.sha256"
 cmp "$report/datastore-before.sha256" "$report/datastore-after.sha256"
+# The baseline test APK reads Russian labels; the updated app defaults to English (per-app language, Android 13+).
+adb shell cmd locale set-app-locales "$package" --locales ru-RU
 fixture verify "$CODE_B" 0.9.0 "$HYPRDROID_BUILD_COMMIT"
 adb shell appops get "$package" SYSTEM_ALERT_WINDOW > "$report/overlay-permission-after.txt"
 adb shell dumpsys package "$package" > "$report/package-after.txt"
