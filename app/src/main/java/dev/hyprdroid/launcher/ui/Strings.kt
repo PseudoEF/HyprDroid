@@ -2,15 +2,17 @@ package dev.hyprdroid.launcher.ui
 
 import android.content.Context
 import android.content.res.Configuration
-import android.app.Application
+import android.os.Build
+import android.os.LocaleList
+import android.app.LocaleManager
 import androidx.annotation.StringRes
 
 /**
  * Localized UI text (English default, Russian in values-ru), resolved outside Compose too (view models, services, model titles).
  *
  * The Application context does not reliably follow a per-app language change (Android 13+
- * "App language"), so strings come from a context configured with the locales of the last
- * activity or service that called [init]; activities are recreated on a locale change.
+ * "App language") and services may keep a stale configuration, so [init] asks LocaleManager
+ * (the source of truth on Android 13+) and falls back to the caller's configuration.
  */
 object HyprStrings {
     @Volatile private var app: Context? = null
@@ -19,12 +21,21 @@ object HyprStrings {
 
     fun init(context: Context) {
         val application = app ?: context.applicationContext.also { app = it }
-        if (context is Application) return
-        val locales = context.resources.configuration.locales
+        val locales = currentLocales(context)
         val tags = locales.toLanguageTags()
         if (tags == localeTags) return
         localized = application.createConfigurationContext(Configuration(application.resources.configuration).apply { setLocales(locales) })
         localeTags = tags
+    }
+
+    private fun currentLocales(context: Context): LocaleList {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val manager = context.getSystemService(LocaleManager::class.java)
+            val app = manager?.applicationLocales
+            if (app != null && !app.isEmpty) return app
+            if (Build.VERSION.SDK_INT >= 34) manager?.systemLocales?.takeUnless { it.isEmpty }?.let { return it }
+        }
+        return context.resources.configuration.locales
     }
 
     internal fun get(@StringRes id: Int, args: Array<out Any>): String {
