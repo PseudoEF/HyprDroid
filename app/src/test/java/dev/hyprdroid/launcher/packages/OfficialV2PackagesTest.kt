@@ -1,0 +1,26 @@
+package dev.hyprdroid.launcher.packages
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OfficialV2PackagesTest {
+    private val knownPermissions = setOf("ui.tile", "state.local", "system.time", "system.battery")
+
+    @Test
+    fun everyOfficialPackageIsPinnedAndNarrow() {
+        assertEquals(officialV2Packages.size, officialV2Ids.size)
+        for (entry in officialV2Packages) {
+            assertTrue(entry.id, Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*").matches(entry.id))
+            assertTrue(entry.id, Regex("[0-9a-f]{64}").matches(entry.sha256))
+            assertTrue(entry.id, "ui.tile" in entry.permissions && knownPermissions.containsAll(entry.permissions))
+            assertTrue(entry.id, entry.title.isNotBlank())
+        }
+        assertEquals(officialV2Packages.size, officialV2Packages.map { it.sha256 }.toSet().size)
+    }
+
+    @Test
+    fun testFixturesStayASubsetOfTheOfficialSet() {
+        assertTrue(officialV2Ids.containsAll(v2FixtureIds))
+    }
+}

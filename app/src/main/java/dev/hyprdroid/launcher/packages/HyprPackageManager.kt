@@ -152,7 +152,7 @@ internal class HyprPackageManager(
         invalidateExternalAdmission()
     }
 
-    private fun affectsExternalTile(id: String) = id == HELLO_TILE_ID || id in v2FixtureIds
+    private fun affectsExternalTile(id: String) = id == HELLO_TILE_ID || id in v2FixtureIds || id in officialV2Ids
 
     /** Fixed fixtures in the signed test APK pin the manifest, publisher, signature and digest. */
     fun verifiedV2Fixture(id: String): Pair<PackageManifest, ByteArray> = synchronized(lock) {
@@ -369,14 +369,11 @@ private fun resolveName(name: String, ids: Set<String>): String {
 
 
 private fun requireOfficialV2(entry: CatalogPackage) {
-    val (digest, grants) = when (entry.manifest.id) {
-        "clock-tile" -> "b79f614321d29e1fc1f9f4590aba68db4c5d237edf8ea0264c8f1f23b2839962" to setOf("ui.tile", "system.time", "state.local")
-        "battery-tile" -> "2b611ffa2ce602cf46a3a89452994c4fa19fbc4efbfef5eb5b550b4f13e56258" to setOf("ui.tile", "system.battery")
-        else -> throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
-    }
+    val official = officialV2Packages.singleOrNull { it.id == entry.manifest.id }
+        ?: throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
     val manifest = entry.manifest
-    if (entry.keyId != "github-v1" || entry.downloadUrl == null || entry.sha256 != digest || manifest.apiVersion != 2 ||
-        manifest.version.toString() != "1.0.0" || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
-        manifest.permissions != grants || manifest.dependencies.isNotEmpty()
+    if (entry.keyId != "github-v1" || entry.downloadUrl == null || entry.sha256 != official.sha256 || manifest.apiVersion != 2 ||
+        manifest.version.toString() != official.version || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
+        manifest.permissions != official.permissions || manifest.dependencies.isNotEmpty()
     ) throw PackageException(tr(R.string.msg_the_v2_artifact_is_not_on_the_official_a))
 }
