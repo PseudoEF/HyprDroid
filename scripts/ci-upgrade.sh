@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+VERSION_NAME="${HYPRDROID_VERSION_NAME:-1.0.0-alpha.1}"
 package=dev.hyprdroid.launcher
 report=.local/upgrade-report
 mkdir -p "$report"
@@ -20,13 +21,21 @@ fixture() {
   cat "$report/$phase.txt"
   grep -q 'OK (1 test)' "$report/$phase.txt"
 }
+datastore_digest() {
+  adb shell am instrument -w -r -e class dev.hyprdroid.launcher.UpgradePersistenceTest -e phase digest \
+    "$package.test/androidx.test.runner.AndroidJUnitRunner" > "$report/digest-$1.txt"
+  grep -q 'OK (1 test)' "$report/digest-$1.txt"
+  sed -n 's/^INSTRUMENTATION_STATUS: datastore=//p' "$report/digest-$1.txt" | tr -d '\r' | tr ';' '\n' > "$report/datastore-$1.sha256"
+  test "$(wc -l < "$report/datastore-$1.sha256")" -eq 2
+  adb shell am force-stop "$package"
+}
 official_case() {
   adb shell am instrument -w -r -e class "dev.hyprdroid.launcher.external.OfficialV2NetworkTest#$1"     "$package.test/androidx.test.runner.AndroidJUnitRunner" > "$report/official-$1.txt"
   cat "$report/official-$1.txt"
   grep -q 'OK (1 test)' "$report/official-$1.txt"
 }
 cp "$RUNNER_TEMP/hyprdroid-upgrade/a.json" "$report/build-a.json"
-cp "$RUNNER_TEMP/hyprdroid-distribution/HyprDroid-0.9.0-$CODE_B.json" "$report/build-b.json"
+cp "$RUNNER_TEMP/hyprdroid-distribution/HyprDroid-$VERSION_NAME-$CODE_B.json" "$report/build-b.json"
 adb install "$RUNNER_TEMP/hyprdroid-upgrade/a.apk"
 adb install "$RUNNER_TEMP/hyprdroid-upgrade/test.apk"
 adb shell appwidget grantbind --package "$package" --user 0
@@ -53,17 +62,17 @@ adb shell appwidget revokebind --package "$package" --user 0
 adb shell appops set "$package" SYSTEM_ALERT_WINDOW allow
 adb shell appops get "$package" SYSTEM_ALERT_WINDOW > "$report/overlay-permission-before.txt"
 adb shell am force-stop "$package"
-adb shell run-as "$package" sha256sum files/datastore/workspaces.preferences_pb files/datastore/shell.preferences_pb > "$report/datastore-before.sha256"
+datastore_digest before
 adb shell dumpsys package "$package" > "$report/package-before.txt"
 # No uninstall, clear-data, downgrade flag or replacement DataStore fixture.
-adb install -r "$RUNNER_TEMP/hyprdroid-distribution/HyprDroid-0.9.0-$CODE_B.apk" > "$report/install-update.txt"
+adb install -r "$RUNNER_TEMP/hyprdroid-distribution/HyprDroid-$VERSION_NAME-$CODE_B.apk" > "$report/install-update.txt"
 cat "$report/install-update.txt"
 grep -q Success "$report/install-update.txt"
-adb shell run-as "$package" sha256sum files/datastore/workspaces.preferences_pb files/datastore/shell.preferences_pb > "$report/datastore-after.sha256"
+datastore_digest after
 cmp "$report/datastore-before.sha256" "$report/datastore-after.sha256"
 # The baseline test APK reads Russian labels; the updated app defaults to English (per-app language, Android 13+).
 adb shell cmd locale set-app-locales "$package" --locales ru-RU
-fixture verify "$CODE_B" 0.9.0 "$HYPRDROID_BUILD_COMMIT"
+fixture verify "$CODE_B" "$VERSION_NAME" "$HYPRDROID_BUILD_COMMIT"
 adb shell appops get "$package" SYSTEM_ALERT_WINDOW > "$report/overlay-permission-after.txt"
 adb shell dumpsys package "$package" > "$report/package-after.txt"
 if [ "${HYPRDROID_TEST_EXTERNAL_LUA:-false}" = true ]; then
@@ -92,4 +101,4 @@ if [ "${HYPRDROID_TEST_V2_OFFICIAL:-false}" = true ]; then
 fi
 sh scripts/ci-home.sh select > "$report/home-registration.txt"
 cat "$report/home-registration.txt"
-echo "Update v0.9.0 ($baseline_code) -> v0.9.0 ($CODE_B) succeeded; UID, firstInstallTime and DataStore preserved" | tee "$report/result.txt"
+echo "Update v0.9.0 ($baseline_code) -> v$VERSION_NAME ($CODE_B) succeeded; UID, firstInstallTime and DataStore preserved" | tee "$report/result.txt"

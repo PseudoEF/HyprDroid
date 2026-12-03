@@ -61,6 +61,8 @@ metadata = json.loads(apk.with_suffix(".json").read_text())
 digest = hashlib.sha256(apk.read_bytes()).hexdigest()
 if apk.with_suffix(".sha256").read_text().split()[0] != digest or metadata["apkSha256"] != digest:
     fail("APK SHA-256 does not match the recorded checksum")
+if metadata["versionName"] != tag[1:]:
+    fail(f"APK versionName {metadata['versionName']} does not match {tag}")
 if metadata["commit"] != commit or str(metadata["runId"]) != run_id or metadata["distribution"] is not True:
     fail(f"embedded provenance does not match run {run_id} at {commit}")
 certs = subprocess.check_output([str(tools / "apksigner"), "verify", "--print-certs", str(apk)], text=True)

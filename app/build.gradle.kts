@@ -87,6 +87,9 @@ android {
             buildConfigField("boolean", "BUILTIN_EXTRAS", "true")
         }
     }
+    // Distributed APKs are never debuggable: adb run-as could otherwise read the app's data.
+    // Local and test builds keep debugging; developer/experimental were initialized above.
+    buildTypes.getByName("debug").isDebuggable = !distribution
     require(!v2OfficialLua || externalLuaOnMain && !v2FixtureLua && !testExperimental)
     if (v2OfficialLua) buildTypes.getByName("debug").buildConfigField("boolean", "V2_OFFICIAL_LUA", "true")
     if (v2FixtureLua && (externalLuaOnMain || testExperimental)) {

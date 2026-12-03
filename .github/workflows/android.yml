@@ -41,7 +41,8 @@ jobs:
           github.ref == 'refs/heads/feature/plugin-api-v2' ||
           github.ref == 'refs/heads/feature/official-v2-packages' ||
           github.ref == 'refs/heads/feature/developer-edition' ||
-          github.ref == 'refs/heads/feature/clean-base'))
+          github.ref == 'refs/heads/feature/clean-base' ||
+          github.ref == 'refs/heads/release/alpha-process'))
     needs: build
     permissions:
       actions: read
@@ -54,10 +55,12 @@ jobs:
     env:
       HYPRDROID_DISTRIBUTION: 'true'
       HYPRDROID_BUILD_COMMIT: ${{ github.sha }}
-      HYPRDROID_TEST_V2_OFFICIAL: ${{ (inputs.external_lua && (github.ref == 'refs/heads/feature/official-v2-packages' || github.ref == 'refs/heads/feature/developer-edition' || github.ref == 'refs/heads/feature/clean-base')) && 'true' || 'false' }}
-      HYPRDROID_TEST_OFFICIAL_UPGRADE: ${{ (inputs.external_lua && (github.ref == 'refs/heads/feature/developer-edition' || github.ref == 'refs/heads/feature/clean-base')) && 'true' || 'false' }}
+      # Clean base (owner decision 2026-12-03): public builds from main and the release branches always
+      # carry the isolated Lua runtime and the official signed catalog, so packages install from GitHub.
+      HYPRDROID_TEST_V2_OFFICIAL: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base') || (inputs.external_lua && (github.ref == 'refs/heads/feature/official-v2-packages' || github.ref == 'refs/heads/feature/developer-edition'))) && 'true' || 'false' }}
+      HYPRDROID_TEST_OFFICIAL_UPGRADE: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base') || (inputs.external_lua && github.ref == 'refs/heads/feature/developer-edition')) && 'true' || 'false' }}
       HYPRDROID_TEST_V2_FIXTURES: ${{ (inputs.external_lua && github.ref == 'refs/heads/feature/plugin-api-v2') && 'true' || 'false' }}
-      HYPRDROID_TEST_EXTERNAL_LUA: ${{ inputs.external_lua && 'true' || 'false' }}
+      HYPRDROID_TEST_EXTERNAL_LUA: ${{ (inputs.external_lua || (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/alpha-process' || github.ref == 'refs/heads/feature/clean-base')) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +75,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
       - name: Install native toolchain for the opt-in build
-        if: inputs.external_lua
+        if: env.HYPRDROID_TEST_EXTERNAL_LUA == 'true'
         run: sdkmanager 'ndk;28.2.13676358' 'cmake;3.22.1'
       - name: Restore persistent signing key; fail closed
         env:
@@ -90,11 +93,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 45328873979 --name HyprDroid-debug-10185-run45328873979-attempt1 --dir .local/upgrade-10185
-      - name: Fetch the signed 10199 upgrade baseline
+      # The 10199 baseline is rebuilt from its pinned commit with the persistent key, so the check
+      # does not depend on an expiring CI artifact.
+      - name: Check out the official 10199 baseline for in-place upgrade
         if: env.HYPRDROID_TEST_OFFICIAL_UPGRADE == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download 45395548914 --name HyprDroid-debug-10199-run45395548914-attempt1 --dir .local/upgrade-10199
+        uses: actions/checkout@v4
+        with:
+          ref: d435279278f3132f27565affb8b58b47f83abb09
+          path: .local/upgrade-baseline-10199
+          persist-credentials: false
       - name: Check out the actual v0.9.0 baseline for in-place upgrade
         if: env.HYPRDROID_TEST_V2_OFFICIAL != 'true'
         uses: actions/checkout@v4

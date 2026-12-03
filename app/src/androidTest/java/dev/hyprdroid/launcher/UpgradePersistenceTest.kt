@@ -31,8 +31,19 @@ class UpgradePersistenceTest {
     @Test fun verifyInPlaceUpgrade(): Unit = runBlocking {
         val arguments = InstrumentationRegistry.getArguments()
         val phase = arguments.getString("phase")
-        assumeTrue("Run explicitly with seed/verify on an isolated emulator", phase == "seed" || phase == "verify")
+        assumeTrue("Run explicitly with seed/verify/digest on an isolated emulator", phase == "seed" || phase == "verify" || phase == "digest")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        if (phase == "digest") {
+            // Distributed APKs are not debuggable, so the update check hashes DataStore here instead
+            // of with adb run-as. Only reads files; never opens DataStore.
+            val lines = listOf("workspaces", "shell").map { name ->
+                val file = File(context.filesDir, "datastore/$name.preferences_pb")
+                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+                "$digest  files/datastore/${file.name}"
+            }
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("datastore", lines.joinToString(";")) })
+            return@runBlocking
+        }
         val identity = readBuildIdentity(context)
         assertEquals(arguments.getString("expectedCode")!!.toLong(), identity.versionCode)
         assertEquals(arguments.getString("expectedName"), identity.versionName)
