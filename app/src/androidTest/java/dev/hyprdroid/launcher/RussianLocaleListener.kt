@@ -3,6 +3,7 @@ package dev.hyprdroid.launcher
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.runner.Description
 import org.junit.runner.notification.RunListener
@@ -16,10 +17,23 @@ class RussianLocaleListener : RunListener() {
     override fun testRunStarted(description: Description?) = useAppLocale("ru-RU")
 
     companion object {
+        /**
+         * Android applies per-app locales asynchronously; wait until this process's resources use
+         * [tag] so the next activity does not start in the previous language.
+         */
         fun useAppLocale(tag: String) {
             if (Build.VERSION.SDK_INT < 33) return
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val context = instrumentation.targetContext
             context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+            val language = tag.substringBefore('-')
+            val deadline = SystemClock.uptimeMillis() + 10_000
+            fun applied() = context.applicationContext.resources.configuration.locales[0].language == language
+            while (!applied() && SystemClock.uptimeMillis() < deadline) {
+                instrumentation.waitForIdleSync()
+                SystemClock.sleep(100)
+            }
+            check(applied()) { "App locale $tag was not applied within 10 s" }
         }
     }
 }
