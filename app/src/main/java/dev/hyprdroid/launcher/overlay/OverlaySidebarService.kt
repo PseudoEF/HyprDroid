@@ -223,6 +223,7 @@ class OverlaySidebarService : Service() {
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        dev.hyprdroid.launcher.ui.HyprStrings.init(this)
         // Density/insets/display size may change without touching the stored settings.
         openSide = null; rendered = null; refreshVisibility()
     }
