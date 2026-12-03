@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.Intent
 import android.content.IntentFilter
@@ -53,7 +55,7 @@ internal fun SystemStatusModule() {
         Column(Modifier.padding(12.dp)) {
             Text("System Status", style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
             Text(DateFormat.getTimeFormat(context).format(Date(status.now)), style = MaterialTheme.typography.headlineSmall)
-            Text("Батарея · ${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}")
+            Text(tr(R.string.ui_fmt_battery, status.battery?.let { "$it%" } ?: tr(R.string.ui_unavailable), if (status.charging) tr(R.string.ui_charging) else ""))
         }
     }
 }
@@ -65,7 +67,7 @@ internal fun PanelStatusModule(id: String) {
     val known = dev.hyprdroid.launcher.model.PanelModule.entries.find { it.name == id }
     if (id !in setOf("CLOCK", "DATE", "BATTERY")) {
         ShellSurface(Modifier.fillMaxWidth().testTag("panel-module-$id")) {
-            Text("Недоступный модуль. Запись сохранена.", modifier = Modifier.padding(16.dp))
+            Text(tr(R.string.ui_unavailable_module_the_entry_is_kept), modifier = Modifier.padding(16.dp))
         }
         return
     }
@@ -73,12 +75,12 @@ internal fun PanelStatusModule(id: String) {
     val status by rememberSystemStatus()
     ShellSurface(Modifier.fillMaxWidth().testTag("panel-module-$id")) {
         Column(Modifier.padding(16.dp)) {
-            Text(known?.title ?: "Недоступный модуль", style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
+            Text(known?.title ?: tr(R.string.ui_unavailable_module), style = MaterialTheme.typography.labelMedium, color = Hypr.colors.textMuted)
             Text(when (id) {
                 "CLOCK" -> DateFormat.getTimeFormat(context).format(Date(status.now))
                 "DATE" -> DateFormat.getLongDateFormat(context).format(Date(status.now))
-                "BATTERY" -> "${status.battery?.let { "$it%" } ?: "недоступно"}${if (status.charging) " · зарядка" else ""}"
-                else -> "Этот тип пока не поддерживается. Запись сохранена."
+                "BATTERY" -> "${status.battery?.let { "$it%" } ?: tr(R.string.ui_unavailable)}${if (status.charging) tr(R.string.ui_charging) else ""}"
+                else -> tr(R.string.ui_this_type_is_not_supported_yet_the_entry)
             }, style = MaterialTheme.typography.headlineSmall)
         }
     }

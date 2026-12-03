@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.rgb
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -81,8 +85,8 @@ internal object CommandPanelModule : TileModule {
     private const val PROMPT_ROW = Long.MIN_VALUE
 
     override val id = "hyprdroid.command"
-    override val title = "Команды"
-    override val summary = "Безопасная командная панель"
+    override val title: String get() = tr(R.string.mod_commands)
+    override val summary: String get() = tr(R.string.mod_safe_command_panel)
     override val glyph = ModuleGlyph.COMMAND
 
     override fun createState(windowId: WindowId): ModuleState = CommandPanelState(windowId)
@@ -198,9 +202,9 @@ internal object CommandPanelModule : TileModule {
             if (!commandState.running) {
                 val commands = parseTerminalInput(commandState.input)
                 when {
-                    commands.size > BATCH_LIMIT -> commandState.inputError("Максимум $BATCH_LIMIT команд в пакете.")
+                    commands.size > BATCH_LIMIT -> commandState.inputError(tr(R.string.mod_fmt_batch_limit, BATCH_LIMIT))
                     commands.any { it.length > COMMAND_LENGTH_LIMIT } ->
-                        commandState.inputError("Команда длиннее $COMMAND_LENGTH_LIMIT символов.")
+                        commandState.inputError(tr(R.string.mod_fmt_command_length, COMMAND_LENGTH_LIMIT))
                     commands.size > 1 -> preview = commands
                     commands.size == 1 -> run(commands)
                 }
@@ -247,10 +251,10 @@ internal object CommandPanelModule : TileModule {
             if (!followOutput || commandState.remaining > 0) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     if (!followOutput) {
-                        TextButton(onClick = { followOutput = true }) { Text("К концу") }
+                        TextButton(onClick = { followOutput = true }) { Text(tr(R.string.mod_to_the_end)) }
                     }
                     if (commandState.remaining > 0) {
-                        TextButton(onClick = commandState::cancelRemaining) { Text("Отменить очередь") }
+                        TextButton(onClick = commandState::cancelRemaining) { Text(tr(R.string.mod_cancel_queue)) }
                     }
                 }
             }
@@ -339,7 +343,7 @@ internal object CommandPanelModule : TileModule {
                                 enabled = !commandState.running && input.isNotBlank(),
                                 modifier = Modifier.height(36.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp),
-                            ) { Text("Пуск") }
+                            ) { Text(tr(R.string.mod_run)) }
                         }
                     }
                     if (suggestions.isNotEmpty() && !commandState.running) {
@@ -362,16 +366,16 @@ internal object CommandPanelModule : TileModule {
                             Row(Modifier.fillMaxWidth().testTag("module-command-edit-${state.windowId.value}")) {
                                 IconButton(enabled = historyEntries.isNotEmpty(), onClick = {
                                     commandState.updateInput(navigation.previous(input, historyEntries))
-                                }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Предыдущая команда") }
+                                }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = tr(R.string.mod_previous_command)) }
                                 IconButton(onClick = {
                                     commandState.updateInput(navigation.next(input))
-                                }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Следующая команда") }
+                                }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = tr(R.string.mod_next_command)) }
                                 IconButton(onClick = {
                                     clipboard.getText()?.text?.let {
                                         navigation.reset()
                                         commandState.inputField.edit { replace(selection.min, selection.max, it) }
                                     }
-                                }) { Text("⎘", fontFamily = Hypr.monoFamily, modifier = Modifier.semantics { contentDescription = "Вставить" }) }
+                                }) { Text("⎘", fontFamily = Hypr.monoFamily, modifier = Modifier.semantics { contentDescription = tr(R.string.mod_paste) }) }
                             }
                         }
                     }
@@ -387,7 +391,7 @@ internal object CommandPanelModule : TileModule {
         preview?.let { commands ->
             AlertDialog(
                 onDismissRequest = { preview = null },
-                title = { Text("Выполнить ${commands.size} команд?") },
+                title = { Text(tr(R.string.mod_fmt_run_commands, commands.size)) },
                 text = {
                     Text(
                         commands.joinToString("\n"),
@@ -399,10 +403,10 @@ internal object CommandPanelModule : TileModule {
                     TextButton(onClick = {
                         preview = null
                         run(commands)
-                    }) { Text("Выполнить") }
+                    }) { Text(tr(R.string.mod_run_2)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { preview = null }) { Text("Отмена") }
+                    TextButton(onClick = { preview = null }) { Text(tr(R.string.mod_cancel)) }
                 },
             )
         }
@@ -418,7 +422,7 @@ internal object CommandPanelModule : TileModule {
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = { pluginWindow = null }) { Text("Закрыть") }
+                    TextButton(onClick = { pluginWindow = null }) { Text(tr(R.string.mod_close)) }
                 },
             )
         }

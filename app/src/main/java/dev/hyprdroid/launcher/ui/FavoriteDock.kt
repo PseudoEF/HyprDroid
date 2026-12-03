@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
@@ -40,7 +42,7 @@ fun FavoriteDock(components: List<String>, apps: Map<String, LauncherApp>, onLau
     ShellSurface(modifier.width((52 * count + 12).dp).widthIn(max = 440.dp), highlighted = drag.draggedId != null) {
         LazyVerticalGrid(columns = GridCells.Fixed(count), state = grid, userScrollEnabled = false,
             contentPadding = PaddingValues(6.dp), modifier = Modifier.height(64.dp).workspaceDrag(drag, enabled).testTag("dock-grid")
-                .semantics { stateDescription = if (drag.draggedId != null) "Перетаскивание приложения" else "Dock" }) {
+                .semantics { stateDescription = if (drag.draggedId != null) tr(R.string.ui_dragging_app) else "Dock" }) {
             items(drag.items, key = { it.id }) { item ->
                 val component = (item as WorkspaceItem.AppShortcut).componentId
                 val dragging = drag.draggedId == item.id

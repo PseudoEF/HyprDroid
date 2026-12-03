@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,14 +42,14 @@ internal fun RenameWorkspaceDialog(current: String, onRename: (String) -> Unit, 
     val valid = validWorkspaceName(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Имя пространства") },
+        title = { Text(tr(R.string.ui_workspace_name)) },
         text = {
             OutlinedTextField(text, { text = it.take(MAX_WORKSPACE_NAME) }, singleLine = true,
-                label = { Text("До $MAX_WORKSPACE_NAME символов; пусто — номер") }, isError = !valid,
+                label = { Text(tr(R.string.ui_fmt_name_limit, MAX_WORKSPACE_NAME)) }, isError = !valid,
                 modifier = Modifier.fillMaxWidth().testTag("workspace-name-field"))
         },
-        confirmButton = { TextButton(onClick = { onRename(text.trim()) }, enabled = valid, modifier = Modifier.testTag("workspace-name-save")) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        confirmButton = { TextButton(onClick = { onRename(text.trim()) }, enabled = valid, modifier = Modifier.testTag("workspace-name-save")) { Text(tr(R.string.ui_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.ui_cancel)) } },
     )
 }
 
@@ -55,10 +57,10 @@ internal fun RenameWorkspaceDialog(current: String, onRename: (String) -> Unit, 
 internal fun DeleteWorkspaceDialog(label: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Удалить «$label»?") },
-        text = { Text("Закрепления и тайлы этого пространства будут удалены. Приложения на устройстве останутся.") },
-        confirmButton = { TextButton(onClick = onDelete, modifier = Modifier.testTag("workspace-delete-confirm")) { Text("Удалить", color = Hypr.colors.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        title = { Text(tr(R.string.ui_fmt_delete_question, label)) },
+        text = { Text(tr(R.string.ui_pins_and_tiles_of_this_workspace_will_be)) },
+        confirmButton = { TextButton(onClick = onDelete, modifier = Modifier.testTag("workspace-delete-confirm")) { Text(tr(R.string.ui_delete), color = Hypr.colors.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.ui_cancel)) } },
     )
 }
 
@@ -90,11 +92,11 @@ internal fun WorkspaceManagerScreen(workspaces: List<Workspace>, editing: Worksp
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp).sidebarClosingGesture(onClose = onClose),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Пространства", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть") }
+                Text(tr(R.string.ui_workspaces), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close)) }
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                Text("Удерживайте номер пространства в верхнем баре, чтобы открыть эти же действия.",
+                Text(tr(R.string.ui_long_press_a_workspace_number_in_the_top),
                     style = MaterialTheme.typography.bodySmall, color = colors.textMuted, modifier = Modifier.padding(bottom = 12.dp))
                 workspaces.forEachIndexed { index, workspace ->
                     Surface(color = colors.surface, shape = Hypr.shapes.panel, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
@@ -102,22 +104,22 @@ internal fun WorkspaceManagerScreen(workspaces: List<Workspace>, editing: Worksp
                         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(workspaceLabel(workspace, index), style = MaterialTheme.typography.bodyLarge)
-                                Text("Приложений: ${workspace.items.size}" + if (editing.hasContent(workspace.id) && workspace.items.isEmpty()) " · есть тайлы" else "",
+                                Text(tr(R.string.ui_fmt_apps_count, workspace.items.size) + if (editing.hasContent(workspace.id) && workspace.items.isEmpty()) tr(R.string.ui_has_tiles) else "",
                                     style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                             }
-                            IconButton(onClick = { renameId = workspace.id }, modifier = Modifier.testTag("workspace-rename-${workspace.id}")) { Icon(Icons.Default.Edit, "Переименовать") }
-                            IconButton(onClick = { editing.move(workspace.id, -1) }, enabled = index > 0) { Icon(Icons.Default.KeyboardArrowUp, "Левее") }
-                            IconButton(onClick = { editing.move(workspace.id, 1) }, enabled = index < workspaces.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, "Правее") }
+                            IconButton(onClick = { renameId = workspace.id }, modifier = Modifier.testTag("workspace-rename-${workspace.id}")) { Icon(Icons.Default.Edit, tr(R.string.ui_rename)) }
+                            IconButton(onClick = { editing.move(workspace.id, -1) }, enabled = index > 0) { Icon(Icons.Default.KeyboardArrowUp, tr(R.string.ui_move_left)) }
+                            IconButton(onClick = { editing.move(workspace.id, 1) }, enabled = index < workspaces.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, tr(R.string.ui_move_right)) }
                             IconButton(onClick = { if (editing.hasContent(workspace.id)) deleteId = workspace.id else editing.delete(workspace.id) },
                                 enabled = workspaces.size > 1, modifier = Modifier.testTag("workspace-delete-${workspace.id}")) {
-                                Icon(Icons.Default.Delete, "Удалить", tint = if (workspaces.size > 1) colors.error else colors.textMuted)
+                                Icon(Icons.Default.Delete, tr(R.string.ui_delete), tint = if (workspaces.size > 1) colors.error else colors.textMuted)
                             }
                         }
                     }
                 }
                 Button(onClick = editing.add, enabled = workspaces.size < MAX_WORKSPACES,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp).testTag("workspace-add")) {
-                    Text(if (workspaces.size < MAX_WORKSPACES) "Добавить пространство" else "Максимум $MAX_WORKSPACES пространств")
+                    Text(if (workspaces.size < MAX_WORKSPACES) tr(R.string.ui_add_workspace) else tr(R.string.ui_fmt_max_workspaces, MAX_WORKSPACES))
                 }
             }
         }
@@ -133,17 +135,17 @@ internal fun WorkspaceQuickActions(workspaces: List<Workspace>, id: Int, editing
     if (index < 0) { onDismiss(); return }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Пространство «${workspaceLabel(workspaces[index], index)}»") },
+        title = { Text(tr(R.string.ui_fmt_workspace_named, workspaceLabel(workspaces[index], index))) },
         text = {
             Column(Modifier.testTag("workspace-quick-actions")) {
-                TextButton(onClick = onRename, modifier = Modifier.fillMaxWidth().testTag("workspace-quick-rename")) { Text("Переименовать") }
-                TextButton(onClick = { editing.move(id, -1); onDismiss() }, enabled = index > 0, modifier = Modifier.fillMaxWidth()) { Text("Левее") }
-                TextButton(onClick = { editing.move(id, 1); onDismiss() }, enabled = index < workspaces.lastIndex, modifier = Modifier.fillMaxWidth()) { Text("Правее") }
+                TextButton(onClick = onRename, modifier = Modifier.fillMaxWidth().testTag("workspace-quick-rename")) { Text(tr(R.string.ui_rename)) }
+                TextButton(onClick = { editing.move(id, -1); onDismiss() }, enabled = index > 0, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.ui_move_left)) }
+                TextButton(onClick = { editing.move(id, 1); onDismiss() }, enabled = index < workspaces.lastIndex, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.ui_move_right)) }
                 TextButton(onClick = { if (editing.hasContent(id)) onDelete() else { editing.delete(id); onDismiss() } },
-                    enabled = workspaces.size > 1, modifier = Modifier.fillMaxWidth().testTag("workspace-quick-delete")) { Text("Удалить") }
-                TextButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) { Text("Все пространства…") }
+                    enabled = workspaces.size > 1, modifier = Modifier.fillMaxWidth().testTag("workspace-quick-delete")) { Text(tr(R.string.ui_delete)) }
+                TextButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.ui_all_workspaces)) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.ui_close)) } },
     )
 }

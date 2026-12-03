@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,14 +27,24 @@ import dev.hyprdroid.launcher.ui.theme.Hypr
 
 /** Section order of the settings screen; actions without a section are not shown there. */
 internal object SettingsSection {
-    const val QUICK = "Быстрый доступ"
-    const val DESKTOP = "Рабочий стол"
-    const val WALLPAPER = "Обои"
-    const val PANELS = "Dock и панели"
-    const val TILES = "Тайлы"
-    const val SYSTEM = "Система"
-    const val RECOVERY = "Восстановление"
+    const val QUICK = "quick"
+    const val DESKTOP = "desktop"
+    const val WALLPAPER = "wallpaper"
+    const val PANELS = "panels"
+    const val TILES = "tiles"
+    const val SYSTEM = "system"
+    const val RECOVERY = "recovery"
     val order = listOf(QUICK, RECOVERY, DESKTOP, WALLPAPER, PANELS, TILES, SYSTEM)
+
+    fun title(section: String): String = when (section) {
+        QUICK -> tr(R.string.ui_quick_access)
+        DESKTOP -> tr(R.string.ui_desktop)
+        WALLPAPER -> tr(R.string.ui_wallpaper)
+        PANELS -> tr(R.string.ui_dock_and_panels)
+        TILES -> tr(R.string.ui_tiles)
+        SYSTEM -> tr(R.string.ui_system)
+        else -> tr(R.string.ui_recovery)
+    }
 }
 
 /**
@@ -47,15 +59,15 @@ internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Un
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp).sidebarClosingGesture(onClose = onClose)
                 .testTag("shell-menu-gesture"), verticalAlignment = Alignment.CenterVertically) {
-                Text("Настройки HyprDroid", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть меню") }
+                Text(tr(R.string.ui_hyprdroid_settings), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close_menu)) }
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 val grouped = actions.filter { it.section != null }.groupBy { it.section!! }
                 SettingsSection.order.forEach { section ->
                     val items = grouped[section].orEmpty()
                     if (items.isEmpty()) return@forEach
-                    Text(section, style = MaterialTheme.typography.labelLarge, color = colors.accent,
+                    Text(SettingsSection.title(section), style = MaterialTheme.typography.labelLarge, color = colors.accent,
                         modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
                     if (section == SettingsSection.QUICK) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -80,9 +82,9 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
                             Box(
                                 Modifier.heightIn(min = targetSize).widthIn(min = targetSize)
                                     .combinedClickable(role = Role.Tab, onClick = { onSelect(index) },
-                                        onLongClickLabel = "Действия с пространством",
+                                        onLongClickLabel = tr(R.string.ui_workspace_actions),
                                         onLongClick = onWorkspaceLongPress?.let { { it(index) } })
-                                    .semantics { contentDescription = "Рабочее пространство ${index + 1}"; selected = current == index }
+                                    .semantics { contentDescription = tr(R.string.ui_fmt_workspace_number, index + 1); selected = current == index }
                                     .onGloballyPositioned { coordinates ->
                                         val x = coordinates.positionInParent().x.toInt()
                                         badgeBounds[index] = x..(x + coordinates.size.width)
@@ -99,24 +101,24 @@ fun Waybar(current: Int, onSelect: (Int) -> Unit, menuItems: List<AppMenuAction>
                         }
                         onAddWorkspace?.let { add ->
                             IconButton(onClick = add, modifier = Modifier.testTag("workspace-add-bar")) {
-                                Icon(Icons.Default.Add, "Добавить пространство", tint = Hypr.colors.textMuted)
+                                Icon(Icons.Default.Add, tr(R.string.ui_add_workspace), tint = Hypr.colors.textMuted)
                             }
                         }
                     }
                     ShellClock()
-                    onSettings?.let { IconButton(onClick = it, modifier = Modifier.testTag("topbar-settings")) { Icon(Icons.Default.Settings, "Настройки HyprDroid") } }
-                    onDrawer?.let { IconButton(onClick = it) { DrawerGlyph("Открыть app drawer") } }
-                    if (showRight) onSidebar?.let { IconButton(onClick = it, modifier = Modifier.testTag("sidebar-open")) { Icon(Icons.Default.Menu, "Открыть Sidebar") } }
-                    if (showLeft) onLeftPanel?.let { IconButton(onClick = it, modifier = Modifier.testTag("left-panel-open")) { Text("◧", color = Hypr.colors.accent2, modifier = Modifier.semantics { contentDescription = "Открыть левую панель" }) } }
+                    onSettings?.let { IconButton(onClick = it, modifier = Modifier.testTag("topbar-settings")) { Icon(Icons.Default.Settings, tr(R.string.ui_hyprdroid_settings)) } }
+                    onDrawer?.let { IconButton(onClick = it) { DrawerGlyph(tr(R.string.ui_open_app_drawer)) } }
+                    if (showRight) onSidebar?.let { IconButton(onClick = it, modifier = Modifier.testTag("sidebar-open")) { Icon(Icons.Default.Menu, tr(R.string.ui_open_sidebar)) } }
+                    if (showLeft) onLeftPanel?.let { IconButton(onClick = it, modifier = Modifier.testTag("left-panel-open")) { Text("◧", color = Hypr.colors.accent2, modifier = Modifier.semantics { contentDescription = tr(R.string.ui_open_left_panel) }) } }
                     Box {
                         // The full settings screen replaces the dropdown; the dropdown remains for the storage-failure fallback.
-                        IconButton(onClick = { if (onOpenMenu != null) onOpenMenu() else menuOpen = true }) { Icon(Icons.Default.MoreVert, "Меню оболочки") }
+                        IconButton(onClick = { if (onOpenMenu != null) onOpenMenu() else menuOpen = true }) { Icon(Icons.Default.MoreVert, tr(R.string.ui_shell_menu)) }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false },
                             modifier = Modifier.sidebarClosingGesture(onClose = { menuOpen = false }).testTag("shell-menu")) {
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).sidebarClosingGesture(onClose = { menuOpen = false })
                                 .testTag("shell-menu-gesture"), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Меню", modifier = Modifier.weight(1f).padding(start = 12.dp))
-                                IconButton(onClick = { menuOpen = false }) { Icon(Icons.Default.Close, "Закрыть меню") }
+                                Text(tr(R.string.ui_menu), modifier = Modifier.weight(1f).padding(start = 12.dp))
+                                IconButton(onClick = { menuOpen = false }) { Icon(Icons.Default.Close, tr(R.string.ui_close_menu)) }
                             }
                             menuItems.forEach { item ->
                                 DropdownMenuItem(text = { Text(item.label) }, enabled = item.enabled, onClick = { menuOpen = false; item.onClick() })
@@ -145,7 +147,7 @@ private fun ShellClock() {
 }
 
 @Composable
-fun DrawerGlyph(description: String = "Все приложения") {
+fun DrawerGlyph(description: String = tr(R.string.ui_all_apps)) {
     val glyphColor = Hypr.colors.accent2
     Canvas(Modifier.size(22.dp).semantics { contentDescription = description }) {
         val side = size.width * .38f
@@ -159,15 +161,15 @@ fun DrawerGlyph(description: String = "Все приложения") {
 fun EditToolbar(workspace: Int, grid: Boolean, onAdd: () -> Unit, onLayout: () -> Unit, onDone: () -> Unit, onOrder: () -> Unit, onAppearance: () -> Unit, modifier: Modifier = Modifier) {
     ShellSurface(modifier, highlighted = true) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
-            Text("ПРОСТРАНСТВО 0${workspace + 1}", style = MaterialTheme.typography.labelSmall, color = Hypr.colors.accent2)
+            Text(tr(R.string.ui_fmt_workspace_header, "0${workspace + 1}"), style = MaterialTheme.typography.labelSmall, color = Hypr.colors.accent2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onAdd) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Text("Приложения") }
-                    TextButton(onClick = onLayout) { Text(if (grid) "Раскладка: сетка" else "Раскладка: список") }
-                    TextButton(onClick = onOrder) { Text("Порядок") }
-                    TextButton(onClick = onAppearance) { Text("Вид") }
+                    TextButton(onClick = onAdd) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Text(tr(R.string.ui_apps)) }
+                    TextButton(onClick = onLayout) { Text(if (grid) tr(R.string.ui_layout_grid) else tr(R.string.ui_layout_list)) }
+                    TextButton(onClick = onOrder) { Text(tr(R.string.ui_order)) }
+                    TextButton(onClick = onAppearance) { Text(tr(R.string.ui_view)) }
                 }
-                IconButton(onClick = onDone) { Icon(Icons.Default.Check, "Готово, завершить редактирование", tint = Hypr.colors.success) }
+                IconButton(onClick = onDone) { Icon(Icons.Default.Check, tr(R.string.ui_done_finish_editing), tint = Hypr.colors.success) }
             }
         }
     }

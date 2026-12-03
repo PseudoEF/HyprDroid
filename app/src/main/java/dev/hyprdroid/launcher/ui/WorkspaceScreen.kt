@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import dev.hyprdroid.launcher.ui.theme.WorkspaceTransition
 import dev.hyprdroid.launcher.power.PowerDialogService
@@ -109,7 +111,7 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
         Box(Modifier.fillMaxSize()) {
             WallpaperLayer(if (themeWallpaper) null else state.shell?.wallpaperUri, backdrop.wallpaperScale, backdrop.wallpaperMotion, desktopVisible,
                 themeStyle = if (themeWallpaper) Hypr.tokens.wallpaper.style else null,
-                themeAnimated = Hypr.tokens.wallpaper.animated, themeFps = Hypr.tokens.wallpaper.fps) { model.showMessage("Изображение недоступно. Показаны системные обои; выберите другой фон через меню.") }
+                themeAnimated = Hypr.tokens.wallpaper.animated, themeFps = Hypr.tokens.wallpaper.fps) { model.showMessage(tr(R.string.ui_image_unavailable_the_system_wallpaper_i)) }
             ShellHome(state, ShellActions(
                 launch = model::launch, pin = model::setPinned, favorite = model::setFavorite, dockPlaceBefore = model::placeFavoriteBefore,
                 selectWorkspace = model::selectWorkspace, gridLayout = model::setGridLayout,
@@ -117,9 +119,9 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 moveWorkspace = model::moveWorkspace, deleteWorkspace = model::deleteWorkspace,
                 chooseWallpaper = {
                     try { photoPicker.launch(arrayOf("image/*")) }
-                    catch (_: RuntimeException) { model.showMessage("Системный выбор изображений недоступен.") }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_image_picker_unavailable)) }
                 }, systemWallpaper = model::useSystemWallpaper,
-                otherLauncher = { if (!openHomeSettings(context)) model.showMessage("Откройте настройки Android и выберите другой домашний экран.") },
+                otherLauncher = { if (!openHomeSettings(context)) model.showMessage(tr(R.string.ui_open_android_settings_and_choose_another)) },
                 retryApps = model::refreshApps, retryWorkspace = model::retryStorage, retryShell = model::retryShellStorage,
                 reorder = model::reorder, moveItem = model::moveItem, removeItem = model::removeItem,
                 appearance = model::setAppearance,
@@ -130,16 +132,16 @@ internal fun WorkspaceScreen(model: WorkspaceViewModel, requestedScreen: String?
                 presentation = model::setPresentation,
                 exportDotfile = {
                     try { exportPicker.launch("hyprdroid.toml") }
-                    catch (_: RuntimeException) { model.showMessage("Системный выбор файлов недоступен.") }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_file_picker_unavailable)) }
                 },
                 importDotfile = {
                     try { importPicker.launch(arrayOf("*/*")) }
-                    catch (_: RuntimeException) { model.showMessage("Системный выбор файлов недоступен.") }
+                    catch (_: RuntimeException) { model.showMessage(tr(R.string.ui_system_file_picker_unavailable)) }
                 },
                 applyDotfile = model::applyDotfile, cancelDotfile = model::cancelDotfile, restoreDotfile = model::restoreDotfileBackup,
                 theme = model::setTheme,
                 restoreTheme = model::restorePreviousTheme,
-                systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage("Системные настройки недоступны.") },
+                systemSettings = { action -> if (!openSystemSettings(context, action)) model.showMessage(tr(R.string.ui_system_settings_unavailable_2)) },
                 openTiling = model::openTilingSurface,
                 openTerminal = model::openTerminal,
                 closeTilingSurface = model::closeTilingSurface,
@@ -244,9 +246,9 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         if (aboutOpen) { AboutScreen { aboutOpen = false }; return }
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Waybar(0, {}, listOf(
-                AppMenuAction("О приложении") { aboutOpen = true },
-                AppMenuAction("Повторить чтение пространств", onClick = actions.retryWorkspace),
-                AppMenuAction("Другой лаунчер", onClick = actions.otherLauncher),
+                AppMenuAction(tr(R.string.ui_about)) { aboutOpen = true },
+                AppMenuAction(tr(R.string.ui_reload_workspaces), onClick = actions.retryWorkspace),
+                AppMenuAction(tr(R.string.ui_other_launcher), onClick = actions.otherLauncher),
             ), Modifier.fillMaxWidth())
             if (!state.storageError) CircularProgressIndicator(Modifier.padding(32.dp))
         }
@@ -329,10 +331,10 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         val index = items.indexOfFirst { it.id == item.id }
         buildList {
             if (index >= 0) {
-                add(AppMenuAction("Раньше", workspaceReady && index > 0) { actions.reorder(workspace, item.id, -1) })
-                add(AppMenuAction("Позже", workspaceReady && index < items.lastIndex) { actions.reorder(workspace, item.id, 1) })
+                add(AppMenuAction(tr(R.string.ui_earlier), workspaceReady && index > 0) { actions.reorder(workspace, item.id, -1) })
+                add(AppMenuAction(tr(R.string.ui_later), workspaceReady && index < items.lastIndex) { actions.reorder(workspace, item.id, 1) })
                 settings.workspaces.forEach { target ->
-                    if (target.id != workspace) add(AppMenuAction("Переместить в «${labelOf(target.id)}»", workspaceReady) { actions.moveItem(workspace, target.id, item.id) })
+                    if (target.id != workspace) add(AppMenuAction(tr(R.string.ui_fmt_move_to, labelOf(target.id)), workspaceReady) { actions.moveItem(workspace, target.id, item.id) })
                 }
             }
         }
@@ -340,8 +342,8 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     val appMenuForWorkspace: (Int, String) -> List<AppMenuAction> = { workspace, component ->
         val pinned = component in settings.byId(workspace)?.pinnedApps.orEmpty()
         listOf(
-            AppMenuAction(if (pinned) "Убрать из пространства" else "Закрепить в «${labelOf(workspace)}»", workspaceReady) { actions.pin(workspace, component, !pinned) },
-            AppMenuAction(if (component in favorites) "Убрать из dock" else "Добавить в dock", shellReady) { actions.favorite(component, component !in favorites) },
+            AppMenuAction(if (pinned) tr(R.string.ui_remove_from_workspace) else tr(R.string.ui_fmt_pin_to, labelOf(workspace)), workspaceReady) { actions.pin(workspace, component, !pinned) },
+            AppMenuAction(if (component in favorites) tr(R.string.ui_remove_from_dock) else tr(R.string.ui_add_to_dock), shellReady) { actions.favorite(component, component !in favorites) },
         ) + itemMenu(workspace, WorkspaceItem.AppShortcut(component))
     }
     val appMenu: (String) -> List<AppMenuAction> = { component ->
@@ -396,44 +398,44 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     val transition = Hypr.tokens.workspaceTransitionOrReduced()
     val panelMenu = buildList {
         val q = SettingsSection.QUICK
-        add(AppMenuAction("Все приложения", section = q, onClick = openDrawer))
+        add(AppMenuAction(tr(R.string.ui_all_apps), section = q, onClick = openDrawer))
         add(AppMenuAction("Quick Settings", section = q, onClick = openControl))
         add(AppMenuAction("Sidebar", panels.right.scope.home, section = q) { sidebarOpen = true })
-        add(AppMenuAction("Левая панель", panels.left.scope.home, section = q) { leftPanelOpen = true })
-        if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction("Показать dock", section = q, onClick = revealDock))
+        add(AppMenuAction(tr(R.string.ui_left_panel), panels.left.scope.home, section = q) { leftPanelOpen = true })
+        if (presentation.dockVisibility == DockVisibility.AUTO) add(AppMenuAction(tr(R.string.ui_show_dock), section = q, onClick = revealDock))
 
         val r = SettingsSection.RECOVERY
-        if (state.catalogError) add(AppMenuAction("Обновить приложения", section = r, hint = "Повторно загрузить список приложений Android", onClick = actions.retryApps))
-        if (state.storageError) add(AppMenuAction("Повторить чтение пространств", section = r, hint = "Данные не изменяются, только читаются заново", onClick = actions.retryWorkspace))
-        if (state.shellError) add(AppMenuAction("Повторить чтение панелей и обоев", section = r, hint = "Данные не изменяются, только читаются заново", onClick = actions.retryShell))
+        if (state.catalogError) add(AppMenuAction(tr(R.string.ui_refresh_apps), section = r, hint = tr(R.string.ui_reload_the_list_of_android_apps), onClick = actions.retryApps))
+        if (state.storageError) add(AppMenuAction(tr(R.string.ui_reload_workspaces), section = r, hint = tr(R.string.ui_data_is_not_changed_only_read_again), onClick = actions.retryWorkspace))
+        if (state.shellError) add(AppMenuAction(tr(R.string.ui_reload_panels_and_wallpaper), section = r, hint = tr(R.string.ui_data_is_not_changed_only_read_again), onClick = actions.retryShell))
 
         val d = SettingsSection.DESKTOP
-        add(AppMenuAction("Оформление", shellReady, d, "Тема, цвета, значки, обои темы, шрифты, рамки и dotfiles", openTheme))
-        add(AppMenuAction("Рабочий стол и панели", shellReady, d, "Clean или Classic, dock, кнопки верхнего бара, модули Sidebar, масштаб обоев", openPresentation))
-        add(AppMenuAction("Пространства", workspaceReady, d, "Добавить, переименовать, переставить и удалить (до $MAX_WORKSPACES)") { workspaceManagerOpen = true })
-        add(AppMenuAction("Редактировать пространство", workspaceReady, d, "Добавить, убрать и перетащить приложения «${labelOf(currentId)}»", enterEdit))
-        add(AppMenuAction("Вид пространства", workspaceReady, d, "Сетка или список, размер иконок, плотность и интервалы") { appearanceWorkspace = currentId })
-        add(AppMenuAction("Порядок элементов", workspaceReady, d, "Перестановка кнопками — удобно без перетаскивания") { orderWorkspace = currentId })
+        add(AppMenuAction(tr(R.string.ui_appearance_2), shellReady, d, tr(R.string.ui_theme_colors_icons_theme_wallpaper_fonts), openTheme))
+        add(AppMenuAction(tr(R.string.ui_desktop_and_panels), shellReady, d, tr(R.string.ui_clean_or_classic_dock_top_bar_buttons_si), openPresentation))
+        add(AppMenuAction(tr(R.string.ui_workspaces), workspaceReady, d, tr(R.string.ui_fmt_workspaces_hint, MAX_WORKSPACES)) { workspaceManagerOpen = true })
+        add(AppMenuAction(tr(R.string.ui_edit_workspace), workspaceReady, d, tr(R.string.ui_fmt_edit_hint, labelOf(currentId)), enterEdit))
+        add(AppMenuAction(tr(R.string.ui_workspace_view), workspaceReady, d, tr(R.string.ui_grid_or_list_icon_size_density_and_spaci)) { appearanceWorkspace = currentId })
+        add(AppMenuAction(tr(R.string.ui_item_order), workspaceReady, d, tr(R.string.ui_reorder_with_buttons_easy_without_draggi)) { orderWorkspace = currentId })
 
         val w = SettingsSection.WALLPAPER
-        add(AppMenuAction("Выбрать изображение…", shellReady, w, "Своё фото или GIF; доступ только к выбранному файлу", actions.chooseWallpaper))
-        add(AppMenuAction("Системные обои", shellReady, w, "Обои Android, включая живые", actions.systemWallpaper))
+        add(AppMenuAction(tr(R.string.ui_choose_image), shellReady, w, tr(R.string.ui_your_photo_or_gif_access_only_to_the_cho), actions.chooseWallpaper))
+        add(AppMenuAction(tr(R.string.ui_system_wallpaper), shellReady, w, tr(R.string.ui_android_wallpaper_including_live_ones), actions.systemWallpaper))
 
         val p = SettingsSection.PANELS
-        add(AppMenuAction("Настроить dock", shellReady, p, "Приложения dock и их порядок") { dockEditorOpen = true })
-        add(AppMenuAction("Настройки панелей", shellReady, p, "Левая и правая панели: модули, виджеты, жесты, режим поверх приложений") { overlaySettingsOpen = true })
-        add(AppMenuAction("Quick Settings · редактор", section = p, hint = "Плитки шторки и их порядок") { quickEditorOpen = true })
+        add(AppMenuAction(tr(R.string.ui_customize_dock), shellReady, p, tr(R.string.ui_dock_apps_and_their_order)) { dockEditorOpen = true })
+        add(AppMenuAction(tr(R.string.ui_panel_settings), shellReady, p, tr(R.string.ui_left_and_right_panels_modules_widgets_ge)) { overlaySettingsOpen = true })
+        add(AppMenuAction(tr(R.string.ui_quick_settings_editor_2), section = p, hint = tr(R.string.ui_shade_tiles_and_their_order)) { quickEditorOpen = true })
 
         val t = SettingsSection.TILES
-        add(AppMenuAction("Оконный тайл", shellReady, t, "Тайловая поверхность в «${labelOf(currentId)}»: часы, монитор, приложения, терминал") { actions.openTiling(currentId) })
+        add(AppMenuAction(tr(R.string.ui_tiling_window), shellReady, t, tr(R.string.ui_fmt_tiling_hint, labelOf(currentId))) { actions.openTiling(currentId) })
         if (currentId !in state.workspacesWithWindows) {
-            add(AppMenuAction("Терминал", shellReady, t, "Открыть пространство сразу с терминалом HyprDroid") { actions.openTerminal(currentId) })
+            add(AppMenuAction(tr(R.string.ui_terminal), shellReady, t, tr(R.string.ui_open_the_workspace_straight_into_the_hyp)) { actions.openTerminal(currentId) })
         }
 
         val y = SettingsSection.SYSTEM
-        add(AppMenuAction("Меню питания", section = y, hint = "Выключение и перезагрузка через системное меню Android", onClick = openPower))
-        add(AppMenuAction("Другой лаунчер", section = y, hint = "Выбрать другой домашний экран Android", onClick = actions.otherLauncher))
-        add(AppMenuAction("О приложении", section = y, hint = "Версия, коммит, сертификат подписи") { aboutOpen = true })
+        add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), onClick = openPower))
+        add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), onClick = actions.otherLauncher))
+        add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate)) { aboutOpen = true })
     }
     Box(Modifier.fillMaxSize().testTag("home-panel-root")
         .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }
@@ -494,7 +496,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
                 onLaunch = launchApp,
                 onRemove = { if (workspaceReady) actions.removeItem(pageId, it) },
                 menu = { item -> if (item is WorkspaceItem.AppShortcut) appMenuForWorkspace(pageId, item.componentId) else
-                    listOf(AppMenuAction("Убрать элемент", workspaceReady) { actions.removeItem(pageId, item.id) }) + itemMenu(pageId, item) },
+                    listOf(AppMenuAction(tr(R.string.ui_remove_item), workspaceReady) { actions.removeItem(pageId, item.id) }) + itemMenu(pageId, item) },
                 modifier = Modifier.fillMaxSize(),
                 onDrop = { id, before -> if (workspaceReady) actions.placeBefore(pageId, id, before) { dragRevision++ } },
                 onDragging = { dragging = it },

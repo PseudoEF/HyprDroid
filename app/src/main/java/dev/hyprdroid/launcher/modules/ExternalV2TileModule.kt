@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.content.Context
 import android.content.Intent
@@ -49,7 +53,7 @@ import kotlinx.coroutines.withContext
 internal val LocalExternalTileVisible = staticCompositionLocalOf { true }
 
 internal class ExternalV2TileModule(override val id: String, override val title: String) : TileModule {
-    override val summary = "Тестовый Lua v2"
+    override val summary: String get() = tr(R.string.mod_test_lua_v2)
     override val glyph = ModuleGlyph.COMMAND
     override fun createState(windowId: WindowId): ModuleState = object : ModuleState(windowId) {}
 
@@ -87,7 +91,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         suspend fun run(interaction: TileInteraction? = null, signal: TileSignal? = null, trace: String? = null): Boolean {
             if (busy) {
                 TileInputTrace.stage(trace, "refused-busy")
-                if (interaction != null) inputProblem = "Тайл обновляется. Попробуйте ещё раз."
+                if (interaction != null) inputProblem = tr(R.string.mod_the_tile_is_updating_try_again)
                 return false
             }
             if (interaction != null) inputProblem = null
@@ -138,7 +142,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                 // A saturated queue can drop a timer tick. Keep the last validated
                 // frame and its schedule so the next tick can recover.
                 manager.externalAdmission.commit(generation) {
-                    if (interaction != null) inputProblem = "Очередь Lua занята. Попробуйте ещё раз."
+                    if (interaction != null) inputProblem = tr(R.string.mod_the_lua_queue_is_busy_try_again)
                     TileInputTrace.stage(trace, "refused-admission")
                 }
                 return false
@@ -146,7 +150,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                 Log.w("HyprLuaTile", "v2 rejected: $operationKind")
                 manager.externalAdmission.commit(generation) {
                     if (interaction != null) {
-                        inputProblem = "Lua не подтвердил действие. Проверьте состояние тайла."
+                        inputProblem = tr(R.string.mod_lua_did_not_confirm_the_action_check_the)
                         TileInputTrace.stage(trace, "refused-runtime")
                         return@commit
                     }
@@ -180,8 +184,8 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         val current = frame
         if (current == null) {
             Column(modifier.padding(6.dp)) {
-                Text(if (failed) "Lua v2 недоступен" else "Загрузка…", color = Hypr.colors.text)
-                if (failed) TextButton(onClick = { scope.launch { if (!run()) failed = true } }) { Text("Повторить") }
+                Text(if (failed) tr(R.string.mod_lua_v2_unavailable) else tr(R.string.mod_loading), color = Hypr.colors.text)
+                if (failed) TextButton(onClick = { scope.launch { if (!run()) failed = true } }) { Text(tr(R.string.mod_retry)) }
             }
         } else {
             val displayedRevision = revision
@@ -205,7 +209,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                     TileInputTrace.stage(trace, "handler tile=${window.value}")
                     when {
                         busy -> {
-                            inputProblem = "Тайл обновляется. Попробуйте ещё раз."
+                            inputProblem = tr(R.string.mod_the_tile_is_updating_try_again)
                             TileInputTrace.stage(trace, "refused-busy")
                         }
                         gate.accept(displayedRevision, ++sequence, event, SystemClock.elapsedRealtime()) -> {
@@ -213,7 +217,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                             scope.launch(start = CoroutineStart.UNDISPATCHED) { run(interaction = event, trace = trace) }
                         }
                         else -> {
-                            inputProblem = "Событие устарело или повторено. Попробуйте ещё раз."
+                            inputProblem = tr(R.string.mod_the_event_is_stale_or_repeated_try_again)
                             TileInputTrace.stage(trace, "refused-frame")
                         }
                     }

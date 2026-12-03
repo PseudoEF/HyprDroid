@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,25 +31,25 @@ internal fun DockEditor(state: WorkspaceUiState, pin: (String, Boolean) -> Unit,
         Column(Modifier.safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dock · ${order.size}/$MAX_DOCK_APPS", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть настройки dock") }
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close_dock_settings)) }
             }
-            Text("Удерживайте и перетаскивайте иконки на Home. Здесь доступны кнопки порядка.", style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
+            Text(tr(R.string.ui_long_press_and_drag_icons_on_home_order), style = MaterialTheme.typography.bodySmall, color = Hypr.colors.textMuted)
             LazyColumn(Modifier.weight(1f).testTag("dock-editor-content"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(order, key = { "pinned:$it" }) { component ->
                 val index = order.indexOf(component)
                 ShellSurface(Modifier.fillMaxWidth().testTag("dock-editor-$component")) {
                     Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         AppImage(apps[component], Modifier.size(32.dp))
-                        Text(apps[component]?.label ?: "Недоступное приложение", Modifier.weight(1f).padding(8.dp), maxLines = 1)
-                        IconButton(onClick = { place(component, order[index - 1]) }, enabled = enabled && index > 0) { Icon(Icons.Default.KeyboardArrowUp, "Раньше в dock: $component") }
-                        IconButton(onClick = { place(component, order.getOrNull(index + 2)) }, enabled = enabled && index < order.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, "Позже в dock: $component") }
-                        IconButton(onClick = { pin(component, false) }, enabled = enabled) { Icon(Icons.Default.Close, "Убрать из dock: $component") }
+                        Text(apps[component]?.label ?: tr(R.string.ui_unavailable_app), Modifier.weight(1f).padding(8.dp), maxLines = 1)
+                        IconButton(onClick = { place(component, order[index - 1]) }, enabled = enabled && index > 0) { Icon(Icons.Default.KeyboardArrowUp, tr(R.string.ui_fmt_dock_earlier, component)) }
+                        IconButton(onClick = { place(component, order.getOrNull(index + 2)) }, enabled = enabled && index < order.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, tr(R.string.ui_fmt_dock_later, component)) }
+                        IconButton(onClick = { pin(component, false) }, enabled = enabled) { Icon(Icons.Default.Close, tr(R.string.ui_fmt_dock_remove, component)) }
                     }
                 }
             }
-            item { TextButton(onClick = { adding = !adding }, modifier = Modifier.testTag("dock-add")) { Text(if (adding) "Свернуть приложения" else "Добавить приложения") } }
+            item { TextButton(onClick = { adding = !adding }, modifier = Modifier.testTag("dock-add")) { Text(if (adding) tr(R.string.ui_collapse_apps) else tr(R.string.ui_add_apps)) } }
             if (adding) {
-                item { OutlinedTextField(query, { query = it }, label = { Text("Поиск приложений") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(query, { query = it }, label = { Text(tr(R.string.ui_search_apps)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
                     items(state.apps.filter { it.label.contains(query, ignoreCase = true) }, key = { it.componentId }) { app ->
                         val selected = app.componentId in order
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +59,7 @@ internal fun DockEditor(state: WorkspaceUiState, pin: (String, Boolean) -> Unit,
                                 modifier = Modifier.testTag("dock-pin-${app.componentId}"))
                         }
                     }
-            } else if (order.isEmpty()) item { Text("Dock пуст. Добавьте приложения; настройки его видимости остаются в «Рабочий стол и панели».", color = Hypr.colors.textMuted) }
+            } else if (order.isEmpty()) item { Text(tr(R.string.ui_the_dock_is_empty_add_apps_its_visibilit), color = Hypr.colors.textMuted) }
             }
         }
     }

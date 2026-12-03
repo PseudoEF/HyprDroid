@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -94,6 +96,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     private var stopObserving: (() -> Unit)? = null
 
     init {
+        HyprStrings.init(application)
         viewModelScope.launch {
             try { wallpaperOperations.withLock {
                 val keep = shellRepository.settings.first().wallpaperUri
@@ -124,7 +127,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
                 requestCatalog(force = false)
             }
         } catch (_: RuntimeException) {
-            showMessage("Не удалось включить обновление приложений. Список обновится при возврате на главный экран.")
+            showMessage(tr(R.string.ui_could_not_enable_app_updates_the_list_wi))
         }
     }
 
@@ -139,7 +142,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
                 }
             } catch (_: IOException) {
                 mutableState.update { it.copy(storageError = true) }
-                showMessage("Не удалось прочитать пространства. Повторите чтение через меню панели.")
+                showMessage(tr(R.string.ui_could_not_read_workspaces_retry_from_the))
             }
         }
     }
@@ -160,7 +163,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             } catch (_: IOException) {
                 mutableState.update { it.copy(shellError = true) }
                 requestCatalog(force = false)
-                showMessage("Не удалось прочитать настройки панелей и обои. Повторите чтение через меню.")
+                showMessage(tr(R.string.ui_could_not_read_panel_and_wallpaper_setti))
             }
         }
     }
@@ -175,16 +178,16 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
         viewModelScope.launch { mutableState.update { it.copy(dotfileBackup = withContext(Dispatchers.IO) { dotfiles.hasBackup() }) } }
     }
 
-    fun exportDotfile(uri: Uri, name: String) = dotfileTask("Экспорт не выполнен") {
-        val export = dotfiles.current(RiceMeta(name.trim().ifEmpty { "Мой HyprDroid" }.take(RiceLimits.MAX_TEXT)))
+    fun exportDotfile(uri: Uri, name: String) = dotfileTask(tr(R.string.ui_export_failed)) {
+        val export = dotfiles.current(RiceMeta(name.trim().ifEmpty { tr(R.string.ui_my_hyprdroid) }.take(RiceLimits.MAX_TEXT)))
         dotfiles.write(uri, RiceToml.write(export.rice))
-        showMessage(if (export.omitted.isEmpty()) "Конфигурация экспортирована." else "Экспортировано. Не вошло: " + export.omitted.joinToString("; "))
+        showMessage(if (export.omitted.isEmpty()) tr(R.string.ui_setup_exported) else tr(R.string.ui_exported_not_included) + export.omitted.joinToString("; "))
     }
 
-    fun readDotfile(uri: Uri) = dotfileTask("Не удалось прочитать файл") {
+    fun readDotfile(uri: Uri) = dotfileTask(tr(R.string.ui_could_not_read_the_file)) {
         val read = RiceToml.read(dotfiles.read(uri))
         val rice = read.rice
-        if (rice == null) showMessage("Файл не импортирован: " + read.errors.take(3).joinToString("; "))
+        if (rice == null) showMessage(tr(R.string.ui_file_not_imported) + read.errors.take(3).joinToString("; "))
         else mutableState.update { it.copy(dotfileImport = planRice(rice, read.warnings, mutableState.value.apps.map { app -> app.componentId }, availableModules())) }
     }
 
@@ -192,19 +195,19 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
 
     fun applyDotfile() {
         val plan = mutableState.value.dotfileImport ?: return
-        dotfileTask("Импорт не применён, прежняя конфигурация восстановлена") {
+        dotfileTask(tr(R.string.ui_import_not_applied_previous_setup_restor)) {
             dotfiles.apply(plan)
             reloadTiling()
             mutableState.update { it.copy(dotfileImport = null, dotfileBackup = true) }
-            showMessage("Применено: «${plan.rice.meta.name}». Откат — «Оформление» → «Откатить импорт».")
+            showMessage(tr(R.string.ui_fmt_import_applied, plan.rice.meta.name))
         }
     }
 
-    fun restoreDotfileBackup() = dotfileTask("Откат не выполнен") {
+    fun restoreDotfileBackup() = dotfileTask(tr(R.string.ui_undo_failed)) {
         dotfiles.restoreLatest(mutableState.value.apps.map { it.componentId }, availableModules())
         reloadTiling()
         mutableState.update { it.copy(dotfileBackup = withContext(Dispatchers.IO) { dotfiles.hasBackup() }) }
-        showMessage("Предыдущая конфигурация восстановлена.")
+        showMessage(tr(R.string.ui_previous_setup_restored))
     }
 
     private fun dotfileTask(failure: String, block: suspend () -> Unit) {
@@ -274,7 +277,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             throw error
         } catch (_: RuntimeException) {
             mutableState.update { it.copy(loadingApps = false, catalogError = true) }
-            showMessage("Не удалось загрузить приложения. Повторите попытку через меню панели.")
+            showMessage(tr(R.string.ui_could_not_load_apps_retry_from_the_panel))
             false
         }
     }
@@ -312,7 +315,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
     fun placeSidebarBefore(id: String, before: String?, onComplete: () -> Unit) = save(onComplete) { shellRepository.placeSidebarBefore(id, before) }
     fun launchSidebar(item: WorkspaceItem.AppShortcut) {
         try { catalog.launch(item) }
-        catch (_: RuntimeException) { showMessage("Ярлык недоступен. Обновите каталог или уберите его из Sidebar."); refreshApps() }
+        catch (_: RuntimeException) { showMessage(tr(R.string.ui_shortcut_unavailable_refresh_the_list_or)); refreshApps() }
     }
     fun moveItem(from: Int, to: Int, id: String) = save { repository.moveItem(from, to, id) }
     fun removeItem(workspace: Int, id: String) = save { repository.removeItem(workspace, id) }
@@ -348,11 +351,11 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             } catch (error: CancellationException) {
                 throw error
             } catch (_: IOException) {
-                showMessage("Не удалось открыть фон. GIF: до 24 МиБ, 8 Мп и 8192 px по стороне. Предыдущий фон сохранён.")
+                showMessage(tr(R.string.ui_could_not_open_the_background_gif_up_to))
             } catch (_: OutOfMemoryError) {
-                showMessage("Недостаточно памяти для этого изображения. Выберите файл меньшего размера.")
+                showMessage(tr(R.string.ui_not_enough_memory_for_this_image_choose))
             } catch (_: RuntimeException) {
-                showMessage("Изображение недоступно. Выберите другой файл.")
+                showMessage(tr(R.string.ui_image_unavailable_choose_another_file))
             } finally {
                 if (!saved) imported?.let { AnimatedWallpaperFiles.remove(getApplication(), it) }
                 if (!saved && staticGranted && uri.toString() != previous) releaseImagePermission(uri)
@@ -383,11 +386,11 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             try {
                 action()
             } catch (_: DockFullException) {
-                showMessage("В dock помещаются четыре избранных приложения. Сначала уберите одно из них.")
+                showMessage(tr(R.string.ui_the_dock_holds_four_favorite_apps_remove))
             } catch (_: WorkspaceMoveConflictException) {
-                showMessage("В целевом пространстве есть другой элемент с тем же ID. Перенос отменён; данные сохранены.")
+                showMessage(tr(R.string.ui_the_target_workspace_has_another_item_wi))
             } catch (_: IOException) {
-                showMessage("Изменения не сохранены. Проверьте свободное место и повторите попытку.")
+                showMessage(tr(R.string.ui_changes_not_saved_check_free_space_and_t))
             } finally { onComplete() }
         }
     }
@@ -470,7 +473,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             publishTiling(workspaceId, engine)
             return newWindowId
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: IOException) { showMessage("Не удалось добавить окно. Проверьте место в памяти.") }
+        catch (_: IOException) { showMessage(tr(R.string.ui_could_not_add_a_window_check_free_memory)) }
         return null
     }
 
@@ -523,7 +526,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
         val rect = engine.calculateLayout(area, mins).firstOrNull { it.windowId == target }?.rect ?: return
         val extent = if (orientation == Orientation.HORIZONTAL) rect.width else rect.height
         if (!engine.canAddWindow(area) || extent < 2 * MIN_SPLIT_DP * densityScale) {
-            showMessage("Тайл слишком мал для разделения. Увеличьте его или закройте соседний.")
+            showMessage(tr(R.string.ui_the_tile_is_too_small_to_split_make_it_b))
             return
         }
         val window = WorkspaceWindow(WindowId(UUID.randomUUID().toString()), TILING_UNASSIGNED_MODULE_ID, 0, 0)
@@ -548,7 +551,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
             save { engineStore.save(workspaceId.toString(), engine) }
             publishTiling(workspaceId, engine)
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: IOException) { showMessage("Не удалось сохранить модуль окна. Проверьте свободное место.") }
+        catch (_: IOException) { showMessage(tr(R.string.ui_could_not_save_the_window_module_check_f)) }
     }
 
     internal fun resizeTilingSplit(workspaceId: Int, splitId: SplitId, ratio: Float) {
@@ -562,7 +565,7 @@ internal class WorkspaceViewModel(application: Application) : AndroidViewModel(a
         try {
             catalog.launch(component)
         } catch (_: RuntimeException) {
-            showMessage("Приложение недоступно или его запуск запрещён. Закрепление можно убрать через меню приложения.")
+            showMessage(tr(R.string.ui_the_app_is_unavailable_or_not_allowed_to))
             refreshApps()
         }
     }

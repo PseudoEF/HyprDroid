@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.quicksettings
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.Manifest
 import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
@@ -82,17 +86,17 @@ class QuickSettingsController private constructor(private val context: Context) 
         val wifi = runCatching { context.getSystemService(WifiManager::class.java).wifiState }.getOrNull()
         val filter = runCatching { context.getSystemService(NotificationManager::class.java).currentInterruptionFilter }.getOrNull()
         val rotate = system(Settings.System.ACCELEROMETER_ROTATION)?.let { it != 0 }
-        fun onOff(on: Boolean?) = when(on) { true -> "Включено"; false -> "Выключено"; null -> "Статус недоступен · в системе" }
+        fun onOff(on: Boolean?) = when(on) { true -> tr(R.string.ui_on); false -> tr(R.string.ui_off); null -> tr(R.string.ui_status_unavailable_in_system) }
         val wifiEnabled = when(wifi) { WifiManager.WIFI_STATE_ENABLED -> true; WifiManager.WIFI_STATE_DISABLED -> false; else -> null }
         val dnd = when(filter) { null, NotificationManager.INTERRUPTION_FILTER_UNKNOWN -> null; NotificationManager.INTERRUPTION_FILTER_ALL -> false; else -> true }
         mutable.value = mapOf(
             QuickTile.WIFI to QuickTileState(onOff(wifiEnabled), wifiEnabled),
             QuickTile.BLUETOOTH to QuickTileState(onOff(bt), bt),
-            QuickTile.TORCH to QuickTileState(when { torchId == null -> "Нет вспышки"; !hasPermission(Manifest.permission.CAMERA) -> "Нужен доступ к камере"; !torchAvailable -> "Занят / недоступен"; else -> onOff(torch) }, torch),
+            QuickTile.TORCH to QuickTileState(when { torchId == null -> tr(R.string.ui_no_flashlight); !hasPermission(Manifest.permission.CAMERA) -> tr(R.string.ui_camera_access_needed); !torchAvailable -> tr(R.string.ui_busy_unavailable); else -> onOff(torch) }, torch),
             QuickTile.DND to QuickTileState(onOff(dnd), dnd),
             QuickTile.BRIGHTNESS to QuickTileState(BrightnessScale.detail(brightness, auto), value = if (auto == false) brightness?.let(BrightnessScale::toSlider) else null, adjustable = write && auto == false && brightness != null),
-            QuickTile.VOLUME to if (max != null && max > 0 && volume != null) QuickTileState("Медиа · ${volume * 100 / max}%", volume > 0, volume.toFloat() / max, !audio.isVolumeFixed) else QuickTileState("Громкость недоступна"),
-            QuickTile.ROTATION to QuickTileState(onOff(rotate) + if (!write) " · в системе" else "", rotate),
+            QuickTile.VOLUME to if (max != null && max > 0 && volume != null) QuickTileState(tr(R.string.ui_fmt_media_volume, volume * 100 / max), volume > 0, volume.toFloat() / max, !audio.isVolumeFixed) else QuickTileState(tr(R.string.ui_volume_unavailable)),
+            QuickTile.ROTATION to QuickTileState(onOff(rotate) + if (!write) tr(R.string.ui_in_system) else "", rotate),
             QuickTile.SETTINGS to QuickTileState("Android"),
         )
     }
@@ -100,7 +104,7 @@ class QuickSettingsController private constructor(private val context: Context) 
     fun tap(tile: QuickTile): Boolean = try {
         when(tile) {
             QuickTile.TORCH -> {
-                if (torchId == null) { message("Вспышка недоступна"); false }
+                if (torchId == null) { message(tr(R.string.ui_flashlight_unavailable)); false }
                 else if (!hasPermission(Manifest.permission.CAMERA)) permission(false)
                 else { camera.setTorchMode(requireNotNull(torchId), torch != true); false }
             }
@@ -113,7 +117,7 @@ class QuickSettingsController private constructor(private val context: Context) 
             }
             else -> settings(tile, panel = tile == QuickTile.WIFI)
         }
-    } catch (_: Exception) { message("Действие недоступно; используйте системные настройки"); settings(tile) }
+    } catch (_: Exception) { message(tr(R.string.ui_action_unavailable_use_system_settings)); settings(tile) }
     fun adjust(tile: QuickTile, value: Float) {
         try {
             when(tile) {
@@ -123,7 +127,7 @@ class QuickSettingsController private constructor(private val context: Context) 
                 else -> Unit
             }
             refresh()
-        } catch (_: Exception) { message("Изменение отклонено Android") }
+        } catch (_: Exception) { message(tr(R.string.ui_change_rejected_by_android)) }
     }
     fun settings(tile: QuickTile, panel: Boolean = false): Boolean {
         val action = when(tile) {
@@ -139,7 +143,7 @@ class QuickSettingsController private constructor(private val context: Context) 
         val intent = Intent(action).apply { if (tile == QuickTile.TORCH) data = Uri.parse("package:${context.packageName}") }
         if (open(intent)) return true
         if (open(Intent(Settings.ACTION_SETTINGS))) return true
-        message("Системные настройки недоступны"); return false
+        message(tr(R.string.ui_system_settings_unavailable)); return false
     }
     fun writeAccess() = open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
     fun permission(bluetooth: Boolean) = open(Intent(context, TilePermissionActivity::class.java).putExtra("bluetooth", bluetooth))

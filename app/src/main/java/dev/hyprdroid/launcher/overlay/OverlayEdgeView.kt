@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.overlay
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -20,7 +24,7 @@ internal class OverlayEdgeView(context: Context, private val side: PanelSide, pr
     private var rejected = false
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     init {
-        contentDescription = if (side == PanelSide.RIGHT) "Открыть глобальную Sidebar" else "Открыть глобальную левую панель"
+        contentDescription = if (side == PanelSide.RIGHT) tr(R.string.ui_open_global_sidebar) else tr(R.string.ui_open_global_left_panel)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         isClickable = true
         setOnClickListener { open() }

@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,7 +56,7 @@ import kotlinx.coroutines.withContext
 internal object DroidFetchTileModule : TileModule {
     override val id = DROIDFETCH_SAMPLE_ID
     override val title = "DroidFetch · Lua"
-    override val summary = "Устройство и батарея · требуется установленный пакет"
+    override val summary: String get() = tr(R.string.mod_device_and_battery_requires_the_installe)
     override val glyph = ModuleGlyph.SYSTEM
 
     private class State(id: WindowId) : ModuleState(id) {
@@ -72,9 +76,9 @@ internal object DroidFetchTileModule : TileModule {
                 withContext(Dispatchers.IO) { AndroidPackages.manager(context).requireDroidFetchTileSample() }
                 AndroidLuaPlugins.run(context, BuiltInLuaPlugin.DROIDFETCH_TILE, request)
             } catch (error: PackageException) {
-                PluginResult.Failure(error.message ?: "Доступ к DroidFetch запрещён")
+                PluginResult.Failure(error.message ?: tr(R.string.mod_droidfetch_access_denied))
             } catch (_: IOException) {
-                PluginResult.Failure("Не удалось проверить установленный DroidFetch")
+                PluginResult.Failure(tr(R.string.mod_could_not_verify_the_installed_droidfetc))
             }
         }
         LaunchedEffect(state) { update() }
@@ -86,14 +90,14 @@ internal object DroidFetchTileModule : TileModule {
                 modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
             ) {
                 when (screen) {
-                    TileScreen.Loading -> Text("Загрузка DroidFetch…", color = Hypr.colors.textMuted)
-                    TileScreen.Empty -> Text("Модуль пока не вывел содержимое.", color = Hypr.colors.textMuted)
+                    TileScreen.Loading -> Text(tr(R.string.mod_loading_droidfetch), color = Hypr.colors.textMuted)
+                    TileScreen.Empty -> Text(tr(R.string.mod_the_module_has_no_output_yet), color = Hypr.colors.textMuted)
                     is TileScreen.Error -> Text(screen.reason, color = Hypr.colors.error)
                     is TileScreen.Ready -> Unit
                 }
                 if (screen != TileScreen.Loading) {
                     TextButton(enabled = !session.busy, onClick = { scope.launch { update() } }) {
-                        Text("Повторить")
+                        Text(tr(R.string.mod_retry))
                     }
                 }
             }

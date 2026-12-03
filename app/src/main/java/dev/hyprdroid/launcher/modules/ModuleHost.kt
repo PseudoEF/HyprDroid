@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +95,7 @@ private fun ModuleHeader(
             ) {
                 ModuleGlyph(module?.glyph, tint = if (module == null) Hypr.colors.textMuted else Hypr.colors.accent2)
                 Text(
-                    text = module?.title ?: "Выбрать модуль",
+                    text = module?.title ?: tr(R.string.mod_choose_module),
                     style = MaterialTheme.typography.labelSmall,
                     color = Hypr.colors.textMuted,
                     maxLines = 1,
@@ -100,7 +104,7 @@ private fun ModuleHeader(
                 )
                 Icon(
                     Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Сменить модуль",
+                    contentDescription = tr(R.string.mod_change_module),
                     tint = Hypr.colors.textMuted,
                     modifier = Modifier.width(14.dp),
                 )
@@ -134,7 +138,7 @@ private fun ModulePicker(
     val unknown = moduleId.isNotBlank() && moduleId != ModuleRegistry.UNASSIGNED
     Column(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp)) {
         Text(
-            text = if (unknown) "Модуль недоступен. Выберите другой." else "Выберите модуль",
+            text = if (unknown) tr(R.string.mod_module_unavailable_choose_another_one) else tr(R.string.mod_choose_a_module),
             style = MaterialTheme.typography.labelSmall,
             color = if (unknown) Hypr.colors.error else Hypr.colors.textMuted,
             maxLines = 1,

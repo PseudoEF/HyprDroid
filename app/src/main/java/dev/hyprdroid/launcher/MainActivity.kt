@@ -25,6 +25,7 @@ open class MainActivity : ComponentActivity() {
     private val route = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dev.hyprdroid.launcher.ui.HyprStrings.init(this)
         if (BuildConfig.EXTERNAL_LUA) Log.d("HyprLuaTile", "Activity created; restored=${savedInstanceState != null}")
         route.value = intent?.getStringExtra("hyprdroid.route")
         widgetBinding = WidgetBindingController(this)

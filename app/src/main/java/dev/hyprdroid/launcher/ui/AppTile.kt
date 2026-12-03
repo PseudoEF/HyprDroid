@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -46,9 +48,9 @@ fun AppTile(
     Box(modifier) {
         val clickModifier = Modifier.fillMaxWidth().clip(Hypr.shapes.item)
             .then(if (!longPressMenu) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            else if (dragEditing) Modifier.clickable(role = Role.Button, onClickLabel = if (editorMenuOnTap) "Действия: $label" else label, onClick = { if (editorMenuOnTap) menuOpen = true }) else Modifier.combinedClickable(
+            else if (dragEditing) Modifier.clickable(role = Role.Button, onClickLabel = if (editorMenuOnTap) tr(R.string.ui_fmt_actions, label) else label, onClick = { if (editorMenuOnTap) menuOpen = true }) else Modifier.combinedClickable(
                 role = Role.Button, onClick = onClick, onClickLabel = label,
-                onLongClick = { menuOpen = true }, onLongClickLabel = "Действия: $label",
+                onLongClick = { menuOpen = true }, onLongClickLabel = tr(R.string.ui_fmt_actions, label),
             ))
         if (list) {
             Surface(color = Hypr.colors.surface.copy(alpha = .86f), shape = Hypr.shapes.item, border = BorderStroke(1.dp, Hypr.colors.outline.copy(alpha = .5f))) {
@@ -76,7 +78,7 @@ fun AppTile(
                 if (!compact) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (app == null) "$label · недоступно" else label,
+                        if (app == null) tr(R.string.ui_fmt_app_unavailable, label) else label,
                         modifier = Modifier.background(Hypr.colors.surface.copy(alpha = .86f), Hypr.shapes.chip).padding(horizontal = 4.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                         textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -86,13 +88,13 @@ fun AppTile(
         }
         if (selected && onRemove == null) {
             Surface(color = Hypr.colors.accent, shape = Hypr.shapes.control, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                Icon(Icons.Default.Check, "Закреплено", tint = Hypr.colors.onAccent, modifier = Modifier.padding(3.dp).size(16.dp))
+                Icon(Icons.Default.Check, tr(R.string.ui_pinned), tint = Hypr.colors.onAccent, modifier = Modifier.padding(3.dp).size(16.dp))
             }
         }
         onRemove?.let { remove ->
             IconButton(onClick = remove, modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
                 Surface(shape = Hypr.shapes.control, color = Hypr.colors.surfaceAlt) {
-                    Icon(Icons.Default.Close, "Убрать $label из пространства", tint = Hypr.colors.error, modifier = Modifier.padding(4.dp).size(16.dp))
+                    Icon(Icons.Default.Close, tr(R.string.ui_fmt_remove_from_workspace, label), tint = Hypr.colors.error, modifier = Modifier.padding(4.dp).size(16.dp))
                 }
             }
         }

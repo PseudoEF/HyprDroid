@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,8 +68,8 @@ internal class AppLauncherState(windowId: WindowId) : ModuleState(windowId) {
 
 internal object AppLauncherModule : TileModule {
     override val id = "hyprdroid.apps"
-    override val title = "Приложения"
-    override val summary = "Поиск и запуск"
+    override val title: String get() = tr(R.string.mod_apps)
+    override val summary: String get() = tr(R.string.mod_search_and_launch)
     override val glyph = ModuleGlyph.APPS
 
     override fun createState(windowId: WindowId): ModuleState = AppLauncherState(windowId)
@@ -90,14 +94,14 @@ internal object AppLauncherModule : TileModule {
                 if (environment.catalogError) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Каталог недоступен",
+                            tr(R.string.mod_catalog_unavailable),
                             style = MaterialTheme.typography.labelSmall,
                             color = Hypr.colors.error,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        TextButton(onClick = environment.retryApps) { Text("Повторить") }
+                        TextButton(onClick = environment.retryApps) { Text(tr(R.string.mod_retry)) }
                     }
                 }
                 if (environment.apps.isEmpty() && environment.loadingApps) {
@@ -107,7 +111,7 @@ internal object AppLauncherModule : TileModule {
                 } else if (filtered.isEmpty()) {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         Text(
-                            if (launcher.query.isBlank()) "Нет доступных приложений" else "Ничего не найдено",
+                            if (launcher.query.isBlank()) tr(R.string.mod_no_apps_available) else tr(R.string.mod_nothing_found),
                             style = MaterialTheme.typography.labelSmall,
                             color = Hypr.colors.textMuted,
                             textAlign = TextAlign.Center,
@@ -178,7 +182,7 @@ private fun AppSearchField(state: AppLauncherState, windowId: WindowId, compact:
                 Box(Modifier.weight(1f)) {
                     if (state.query.isEmpty()) {
                         Text(
-                            "Поиск приложений",
+                            tr(R.string.mod_search_apps),
                             style = MaterialTheme.typography.labelSmall,
                             color = Hypr.colors.textMuted,
                             maxLines = 1,
@@ -192,7 +196,7 @@ private fun AppSearchField(state: AppLauncherState, windowId: WindowId, compact:
                         modifier = Modifier.size(18.dp).clip(CircleShape).clickable { state.clearQuery() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Очистить поиск", tint = Hypr.colors.textMuted, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Default.Close, contentDescription = tr(R.string.mod_clear_search), tint = Hypr.colors.textMuted, modifier = Modifier.size(12.dp))
                     }
                 }
             }

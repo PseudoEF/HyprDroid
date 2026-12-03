@@ -21,10 +21,11 @@ class BrightnessScaleTest {
     }
     @Test fun linearSevenPercentIsNotClaimedAsAndroidPercentageAndAutoIsUnknown() {
         assertEquals(.448f, BrightnessScale.toSlider(18), .002f)
-        assertTrue(BrightnessScale.detail(18, false).contains("оценка"))
-        assertFalse(BrightnessScale.detail(18, true).contains("%"))
-        assertFalse(BrightnessScale.detail(null, false).contains("%"))
-        assertFalse(BrightnessScale.detail(128, null).contains("%"))
+        // Localized text is built on Android; the classification it uses is pure and tested here.
+        assertTrue(BrightnessScale.describe(18, false) is BrightnessScale.Reading.Estimate)
+        assertEquals(BrightnessScale.Reading.Auto, BrightnessScale.describe(18, true))
+        assertEquals(BrightnessScale.Reading.Unavailable, BrightnessScale.describe(null, false))
+        assertEquals(BrightnessScale.Reading.Unavailable, BrightnessScale.describe(128, null))
     }
     @Test fun compactTileEditsKeepOtherModulesAndWidgetBindings() {
         val widget = PanelWidget(19, "example/.Provider", "Keep", 80, 180)

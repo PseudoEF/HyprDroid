@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,44 +27,44 @@ internal fun DotfileImportPanel(plan: RicePlan, busy: Boolean, onApply: () -> Un
     val rice = plan.rice
     val report = plan.report
     Box(Modifier.fillMaxSize().testTag("dotfile-import")) {
-        Box(Modifier.fillMaxSize().clickable(onClickLabel = "Отменить импорт", onClick = { if (!busy) onCancel() }))
+        Box(Modifier.fillMaxSize().clickable(onClickLabel = tr(R.string.ui_cancel_import), onClick = { if (!busy) onCancel() }))
         Surface(color = colors.surface, contentColor = colors.text, shape = Hypr.shapes.sheet,
             border = BorderStroke(Hypr.tokens.border.inactiveDp.dp, colors.outline),
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp).widthIn(max = 600.dp).fillMaxWidth().heightIn(max = 480.dp)) {
             Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
                 Text(rice.meta.name, style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).sidebarClosingGesture(enabled = !busy, onClose = onCancel))
-                if (rice.meta.author.isNotBlank()) Text("Автор: ${rice.meta.author}", color = colors.textMuted, style = MaterialTheme.typography.bodySmall)
+                if (rice.meta.author.isNotBlank()) Text(tr(R.string.ui_fmt_author, rice.meta.author), color = colors.textMuted, style = MaterialTheme.typography.bodySmall)
                 if (rice.meta.description.isNotBlank()) Text(rice.meta.description, style = MaterialTheme.typography.bodyMedium)
-                Text("Тема уже показана на рабочем столе. Файл — только данные: команды не выполняются, пакеты не устанавливаются.",
+                Text(tr(R.string.ui_the_theme_is_already_shown_on_your_deskt),
                     color = colors.textMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
 
-                Heading("Что изменится")
-                Line("Тема: ${rice.theme.id}" + if (rice.themeWallpaper) ", обои темы" else "")
-                Line("Рабочий стол: ${if (rice.desktop.mode.name == "CLEAN") "Clean" else "Classic"}, dock — ${rice.dock.size} прил.")
+                Heading(tr(R.string.ui_what_will_change))
+                Line(tr(R.string.ui_fmt_theme, rice.theme.id) + if (rice.themeWallpaper) tr(R.string.ui_theme_wallpaper) else "")
+                Line(tr(R.string.ui_fmt_dot_desktop, if (rice.desktop.mode.name == "CLEAN") "Clean" else "Classic", rice.dock.size))
                 rice.workspaces.forEachIndexed { index, workspace ->
                     val tiles = workspace.tiling?.layout?.windows()?.size ?: 0
-                    Line("Пространство ${index + 1}: ${workspace.apps.size} прил." + if (tiles > 0) ", тайлов: $tiles" else "")
+                    Line(tr(R.string.ui_fmt_dot_workspace, index + 1, workspace.apps.size) + if (tiles > 0) tr(R.string.ui_fmt_dot_tiles, tiles) else "")
                 }
-                Line("Панели, Quick Settings: ${rice.quickTiles.size} плиток. Привязанные Android-виджеты остаются.")
+                Line(tr(R.string.ui_fmt_dot_panels, rice.quickTiles.size))
 
                 if (report.missingApps.isNotEmpty() || report.substitutedApps > 0) {
-                    Heading("Приложения")
-                    if (report.substitutedApps > 0) Line("Заменено на другую Activity того же приложения: ${report.substitutedApps}")
-                    if (report.missingApps.isNotEmpty()) Line("Нет на устройстве, будут пропущены: " + report.missingApps.joinToString(", "), colors.warning)
+                    Heading(tr(R.string.ui_apps))
+                    if (report.substitutedApps > 0) Line(tr(R.string.ui_fmt_dot_substituted, report.substitutedApps))
+                    if (report.missingApps.isNotEmpty()) Line(tr(R.string.ui_not_on_this_device_will_be_skipped) + report.missingApps.joinToString(", "), colors.warning)
                 }
                 if (report.missingModules.isNotEmpty()) {
-                    Heading("Модули")
-                    Line("Не установлены — тайл покажет выбор модуля. Установить в терминале:", colors.warning)
+                    Heading(tr(R.string.ui_modules))
+                    Line(tr(R.string.ui_not_installed_the_tile_will_show_a_modul), colors.warning)
                     report.missingModules.forEach { Line("hypr install $it", colors.textMuted, mono = true) }
                 }
                 if (report.warnings.isNotEmpty()) {
-                    Heading("Предупреждения (${report.warnings.size})")
+                    Heading(tr(R.string.ui_fmt_dot_warnings, report.warnings.size))
                     report.warnings.take(30).forEach { Line(it, colors.textMuted) }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onCancel, enabled = !busy) { Text("Отмена") }
-                    Button(onClick = onApply, enabled = !busy, modifier = Modifier.testTag("dotfile-apply")) { Text(if (busy) "Применение…" else "Применить") }
+                    TextButton(onClick = onCancel, enabled = !busy) { Text(tr(R.string.ui_cancel)) }
+                    Button(onClick = onApply, enabled = !busy, modifier = Modifier.testTag("dotfile-apply")) { Text(if (busy) tr(R.string.ui_applying) else tr(R.string.ui_apply)) }
                 }
             }
         }

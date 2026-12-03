@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,18 +26,18 @@ fun AboutScreen(onClose: () -> Unit) {
     Surface(color = Hypr.colors.background, contentColor = Hypr.colors.text, modifier = Modifier.fillMaxSize().blockHomeBehind().testTag("about-screen")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().sidebarClosingGesture(onClose = onClose), verticalAlignment = Alignment.CenterVertically) {
-                Text("О приложении", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Закрыть сведения о приложении") }
+                Text(tr(R.string.ui_about), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close_app_info)) }
             }
             Text("HyprDroid", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = 20.dp))
             SelectionContainer {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    BuildValue("Версия · versionName", info.versionName, "about-version-name")
-                    BuildValue("Код сборки · versionCode", info.versionCode.toString(), "about-version-code")
-                    BuildValue("Идентификатор приложения", info.applicationId, "about-application-id")
-                    BuildValue("Коммит", info.commit, "about-commit")
-                    BuildValue("Сборка", if (info.distribution) "CI · ${info.runId}" else "Локальная / проверочная · ${info.runId}", "about-channel")
-                    BuildValue("Сертификат подписи · SHA-256", info.certificateSha256, "about-certificate")
+                    BuildValue(tr(R.string.ui_version_versionname), info.versionName, "about-version-name")
+                    BuildValue(tr(R.string.ui_build_code_versioncode), info.versionCode.toString(), "about-version-code")
+                    BuildValue(tr(R.string.ui_application_id), info.applicationId, "about-application-id")
+                    BuildValue(tr(R.string.ui_commit), info.commit, "about-commit")
+                    BuildValue(tr(R.string.ui_build), if (info.distribution) "CI · ${info.runId}" else tr(R.string.ui_fmt_local_build, info.runId), "about-channel")
+                    BuildValue(tr(R.string.ui_signing_certificate_sha_256), info.certificateSha256, "about-certificate")
                 }
             }
         }

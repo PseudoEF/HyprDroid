@@ -20,7 +20,7 @@ elif [ "${HYPRDROID_UI_SUITE:-all}" = interaction ]; then
 elif [ "${HYPRDROID_UI_SUITE:-all}" = topbar ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.TopbarOverlayTest,dev.hyprdroid.launcher.PowerMenuTest,dev.hyprdroid.launcher.PowerActionTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = showcase ]; then
-  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeShowcaseTest,dev.hyprdroid.launcher.ThemeEditorTest,dev.hyprdroid.launcher.DotfileRoundTripTest,dev.hyprdroid.launcher.TilingActionsTest,dev.hyprdroid.launcher.WorkspaceManagementTest --no-daemon --stacktrace
+  ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeShowcaseTest,dev.hyprdroid.launcher.ThemeEditorTest,dev.hyprdroid.launcher.DotfileRoundTripTest,dev.hyprdroid.launcher.TilingActionsTest,dev.hyprdroid.launcher.WorkspaceManagementTest,dev.hyprdroid.launcher.LocalizationTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = perf ]; then
   ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=dev.hyprdroid.launcher.ThemeIdleCostTest --no-daemon --stacktrace
 elif [ "${HYPRDROID_UI_SUITE:-all}" = quicksettings ]; then
@@ -35,6 +35,8 @@ if [ "$ui_status" -ne 0 ]; then
   # separate process-restoration fixture on an empty emulator app sandbox.
   adb shell pm clear --user 0 dev.hyprdroid.launcher | grep -Fx Success
 fi
+# Widget fixtures read Russian labels; keep the app language after a possible data clear.
+adb shell cmd locale set-app-locales dev.hyprdroid.launcher --locales ru-RU
 adb shell appwidget grantbind --package dev.hyprdroid.launcher --user 0
 for widget_phase in seed verify; do
   if [ "$widget_phase" = verify ]; then

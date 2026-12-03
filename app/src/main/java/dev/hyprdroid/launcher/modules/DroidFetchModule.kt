@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +34,7 @@ internal class DroidFetchState(windowId: WindowId) : ModuleState(windowId) {
 internal object DroidFetchModule : TileModule {
     override val id = "hyprdroid.droidfetch"
     override val title = "DroidFetch"
-    override val summary = "ASCII-информация об устройстве"
+    override val summary: String get() = tr(R.string.mod_ascii_device_info)
     override val glyph = ModuleGlyph.COMMAND
 
     override fun createState(windowId: WindowId): ModuleState =

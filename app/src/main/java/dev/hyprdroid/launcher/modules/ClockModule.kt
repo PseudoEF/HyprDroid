@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,8 +38,8 @@ internal class ClockState(windowId: WindowId) : ModuleState(windowId)
 
 internal object ClockModule : TileModule {
     override val id = "hyprdroid.clock"
-    override val title = "Часы"
-    override val summary = "Время и дата"
+    override val title: String get() = tr(R.string.mod_clock)
+    override val summary: String get() = tr(R.string.mod_time_and_date)
     override val glyph = ModuleGlyph.CLOCK
 
     override fun createState(windowId: WindowId): ModuleState = ClockState(windowId)

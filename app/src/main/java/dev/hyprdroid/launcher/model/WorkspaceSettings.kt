@@ -1,5 +1,11 @@
 package dev.hyprdroid.launcher.model
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
+import androidx.annotation.StringRes
+
 import java.io.IOException
 
 /** Workspaces of a fresh installation; the user can add up to [MAX_WORKSPACES] (ADR 0005). */
@@ -20,8 +26,9 @@ sealed interface WorkspaceItem {
     data class Unsupported(override val id: String, val record: String) : WorkspaceItem
 }
 
-enum class GridDensity(val cellDp: Int, val title: String) {
-    RELAXED(112, "Свободно"), BALANCED(92, "Обычно"), COMPACT(76, "Плотно"),
+enum class GridDensity(val cellDp: Int, @StringRes private val titleRes: Int) {
+    RELAXED(112, R.string.model_density_relaxed), BALANCED(92, R.string.model_density_balanced), COMPACT(76, R.string.model_density_compact);
+    val title: String get() = tr(titleRes)
 }
 
 data class WorkspaceAppearance(

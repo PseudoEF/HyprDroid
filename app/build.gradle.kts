@@ -41,6 +41,8 @@ android {
         buildConfigField("boolean", "V2_FIXTURE_LUA", "false")
         buildConfigField("boolean", "V2_OFFICIAL_LUA", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // UI tests read Russian labels; the listener sets the app language before the run.
+        testInstrumentationRunnerArguments["listener"] = "dev.hyprdroid.launcher.RussianLocaleListener"
     }
     buildFeatures { compose = true; buildConfig = true; aidl = true }
     sourceSets["androidTest"].assets.srcDir("src/test/resources/external")

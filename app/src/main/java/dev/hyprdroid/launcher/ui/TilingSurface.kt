@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import dev.hyprdroid.launcher.ui.theme.activeBorderBrush
 import androidx.compose.foundation.background
@@ -378,7 +380,7 @@ internal fun TilingSurface(
                                             ) {
                                                 Icon(
                                                     Icons.Default.Close,
-                                                    contentDescription = "Закрыть окно",
+                                                    contentDescription = tr(R.string.ui_close_window),
                                                     tint = Hypr.colors.error,
                                                     modifier = Modifier.size(14.dp),
                                                 )
@@ -414,8 +416,8 @@ internal fun TilingSurface(
                 border = BorderStroke(tokens.border.activeDp.coerceAtLeast(1).dp, colors.accent),
                 modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).testTag("tiling-swap-banner")) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
-                    Text("Коснитесь тайла для обмена", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
-                    androidx.compose.material3.TextButton(onClick = { swapSource = null }) { Text("Отмена") }
+                    Text(tr(R.string.ui_tap_a_tile_to_swap), style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.TextButton(onClick = { swapSource = null }) { Text(tr(R.string.ui_cancel)) }
                 }
             }
         }
@@ -427,7 +429,7 @@ internal fun TilingSurface(
                 .testTag("tiling-add-window")
                 .clickable { if (canAddWindow) onAddWindow(area, density.density) },
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Добавить окно", tint = Hypr.colors.text)
+            Icon(Icons.Default.Add, contentDescription = tr(R.string.ui_add_window), tint = Hypr.colors.text)
         }
     }
 }
@@ -439,14 +441,14 @@ private fun TileMenu(windowId: WindowId, canSwap: Boolean, onSplit: (Orientation
     Box {
         Box(Modifier.size(32.dp).clip(CircleShape).clickable { open = true }.testTag("tiling-tile-menu-${windowId.value}"),
             contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Действия тайла", tint = Hypr.colors.textMuted, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.MoreVert, contentDescription = tr(R.string.ui_tile_actions), tint = Hypr.colors.textMuted, modifier = Modifier.size(16.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Разделить вправо") }, onClick = { open = false; onSplit(Orientation.HORIZONTAL) },
+            DropdownMenuItem(text = { Text(tr(R.string.ui_split_right)) }, onClick = { open = false; onSplit(Orientation.HORIZONTAL) },
                 modifier = Modifier.testTag("tiling-split-right-${windowId.value}"))
-            DropdownMenuItem(text = { Text("Разделить вниз") }, onClick = { open = false; onSplit(Orientation.VERTICAL) },
+            DropdownMenuItem(text = { Text(tr(R.string.ui_split_down)) }, onClick = { open = false; onSplit(Orientation.VERTICAL) },
                 modifier = Modifier.testTag("tiling-split-down-${windowId.value}"))
-            if (canSwap) DropdownMenuItem(text = { Text("Поменять местами…") }, onClick = { open = false; onSwap() },
+            if (canSwap) DropdownMenuItem(text = { Text(tr(R.string.ui_swap)) }, onClick = { open = false; onSwap() },
                 modifier = Modifier.testTag("tiling-swap-${windowId.value}"))
         }
     }

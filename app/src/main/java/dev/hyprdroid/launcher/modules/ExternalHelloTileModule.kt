@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.util.Log
 import android.os.SystemClock
@@ -39,7 +43,7 @@ import kotlinx.coroutines.withContext
 internal object ExternalHelloTileModule : TileModule {
     override val id = HELLO_TILE_ID
     override val title = "Hello HyprDroid"
-    override val summary = "Экспериментальный внешний Lua"
+    override val summary: String get() = tr(R.string.mod_experimental_external_lua)
     override val glyph = ModuleGlyph.COMMAND
 
     override fun createState(windowId: WindowId): ModuleState = object : ModuleState(windowId) {}
@@ -75,7 +79,7 @@ internal object ExternalHelloTileModule : TileModule {
                 if (BuildConfig.V2_FIXTURE_LUA) Log.i("HyprLuaGate", "hello published generation=$generation screen=${session.screen.javaClass.simpleName}")
             }
         }) execute@{ request ->
-            if (!BuildConfig.EXTERNAL_LUA) return@execute PluginResult.Failure("Экспериментальный Lua отключён")
+            if (!BuildConfig.EXTERNAL_LUA) return@execute PluginResult.Failure(tr(R.string.mod_experimental_lua_is_disabled))
             try {
                 val (result, saved) = manager.externalAdmission.run(generation) {
                     val (bytes, state) = withContext(Dispatchers.IO) {
@@ -89,7 +93,7 @@ internal object ExternalHelloTileModule : TileModule {
                     ) {
                         manager.helloTileGeneration.value == generation
                     } to state
-                } ?: return@execute PluginResult.Failure("Доверенная запись Hello Tile изменилась")
+                } ?: return@execute PluginResult.Failure(tr(R.string.mod_the_trusted_hello_tile_record_changed))
                 val updated = (result as? PluginResult.Success)?.tile?.state
                 if (updated != null && request.event != null) {
                     val commitStarted = if (BuildConfig.V2_FIXTURE_LUA) SystemClock.elapsedRealtime() else 0L
@@ -100,7 +104,7 @@ internal object ExternalHelloTileModule : TileModule {
                 }
                 result
             } catch (error: IOException) {
-                PluginResult.Failure(error.message ?: "Пакет не подтверждён")
+                PluginResult.Failure(error.message ?: tr(R.string.mod_package_not_verified))
             }
         }
         LaunchedEffect(session) { update() }
@@ -113,13 +117,13 @@ internal object ExternalHelloTileModule : TileModule {
             }
             else -> Column(modifier.verticalScroll(rememberScrollState()).padding(6.dp)) {
                 Text(when (screen) {
-                    TileScreen.Loading -> "Загрузка Hello Tile…"
-                    TileScreen.Empty -> "Нет содержимого"
+                    TileScreen.Loading -> tr(R.string.mod_loading_hello_tile)
+                    TileScreen.Empty -> tr(R.string.mod_no_content)
                     is TileScreen.Error -> screen.reason
                     is TileScreen.Ready -> ""
                 }, color = Hypr.colors.text)
                 if (screen is TileScreen.Error) {
-                    TextButton(onClick = { scope.launch { update() } }) { Text("Повторить") }
+                    TextButton(onClick = { scope.launch { update() } }) { Text(tr(R.string.mod_retry)) }
                 }
             }
         }

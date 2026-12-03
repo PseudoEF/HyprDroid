@@ -1,5 +1,9 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.ui.tr
+
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
@@ -118,8 +122,8 @@ internal class SystemMonitorState(windowId: WindowId) : ModuleState(windowId) {
 
 internal object SystemMonitorModule : TileModule {
     override val id = "hyprdroid.system"
-    override val title = "Система"
-    override val summary = "ОЗУ, батарея, устройство"
+    override val title: String get() = tr(R.string.mod_system)
+    override val summary: String get() = tr(R.string.mod_ram_battery_device)
     override val glyph = ModuleGlyph.SYSTEM
 
     override fun createState(windowId: WindowId): ModuleState = SystemMonitorState(windowId)
@@ -148,19 +152,19 @@ internal object SystemMonitorModule : TileModule {
                 .testTag("module-system-${state.windowId.value}"),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            MonitorRow("ОЗУ", snapshot.memory?.let {
-                "${it.usedPercent}% · ${megabytes(it.usedBytes)} / ${megabytes(it.totalBytes)} МБ"
-            } ?: "недоступно")
+            MonitorRow(tr(R.string.mod_ram), snapshot.memory?.let {
+                tr(R.string.mod_fmt_ram, it.usedPercent, megabytes(it.usedBytes), megabytes(it.totalBytes))
+            } ?: tr(R.string.mod_unavailable))
             MonitorRow("Батарея", batteryText(snapshot.battery))
-            MonitorRow("Хранилище", snapshot.storage?.let {
-                "${gigabytes(it.availableBytes)} ГБ свободно из ${gigabytes(it.totalBytes)}"
-            } ?: "недоступно")
-            MonitorRow("Android", snapshot.androidVersion.ifBlank { "недоступно" })
-            MonitorRow("Устройство", snapshot.device.ifBlank { "недоступно" })
-            MonitorRow("Ядра ЦП", if (snapshot.cpuCores > 0) snapshot.cpuCores.toString() else "недоступно")
-            MonitorRow("Аптайм", if (snapshot.uptimeMillis > 0) uptimeText(snapshot.uptimeMillis) else "недоступно")
+            MonitorRow(tr(R.string.mod_storage), snapshot.storage?.let {
+                tr(R.string.mod_fmt_storage, gigabytes(it.availableBytes), gigabytes(it.totalBytes))
+            } ?: tr(R.string.mod_unavailable))
+            MonitorRow("Android", snapshot.androidVersion.ifBlank { tr(R.string.mod_unavailable) })
+            MonitorRow(tr(R.string.mod_device), snapshot.device.ifBlank { tr(R.string.mod_unavailable) })
+            MonitorRow(tr(R.string.mod_cpu_cores), if (snapshot.cpuCores > 0) snapshot.cpuCores.toString() else tr(R.string.mod_unavailable))
+            MonitorRow(tr(R.string.mod_uptime), if (snapshot.uptimeMillis > 0) uptimeText(snapshot.uptimeMillis) else tr(R.string.mod_unavailable))
             Text(
-                text = "Нагрузка ЦП и температура недоступны без root",
+                text = tr(R.string.mod_cpu_load_and_temperature_are_unavailable),
                 style = MaterialTheme.typography.labelSmall,
                 color = Hypr.colors.textMuted,
                 maxLines = 2,
@@ -249,12 +253,12 @@ private fun readBattery(context: Context, intent: Intent?): BatteryReading? {
 }
 
 private fun batteryText(reading: BatteryReading?): String {
-    if (reading == null) return "недоступно"
-    val percent = reading.percent?.let { "$it%" } ?: "процент недоступен"
+    if (reading == null) return tr(R.string.mod_unavailable)
+    val percent = reading.percent?.let { "$it%" } ?: tr(R.string.mod_percentage_unavailable)
     val state = when (reading.charging) {
-        true -> "заряжается"
-        false -> if (reading.plugged) "подключено, не заряжается" else "не заряжается"
-        null -> "состояние неизвестно"
+        true -> tr(R.string.mod_charging)
+        false -> if (reading.plugged) tr(R.string.mod_plugged_in_not_charging) else tr(R.string.mod_not_charging)
+        null -> tr(R.string.mod_state_unknown)
     }
     return "$percent · $state"
 }
@@ -269,8 +273,8 @@ private fun uptimeText(millis: Long): String {
     val hours = (totalMinutes / 60) % 24
     val minutes = totalMinutes % 60
     return when {
-        days > 0 -> "$days д $hours ч"
-        hours > 0 -> "$hours ч $minutes мин"
-        else -> "$minutes мин"
+        days > 0 -> tr(R.string.mod_fmt_uptime_days, days, hours)
+        hours > 0 -> tr(R.string.mod_fmt_uptime_hours, hours, minutes)
+        else -> tr(R.string.mod_fmt_uptime_minutes, minutes)
     }
 }

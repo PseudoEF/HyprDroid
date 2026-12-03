@@ -1,5 +1,7 @@
 package dev.hyprdroid.launcher.ui
 
+import dev.hyprdroid.launcher.R
+
 import dev.hyprdroid.launcher.ui.theme.Hypr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -22,7 +24,7 @@ internal fun WidgetResizeHandle(widget: PanelWidget, widthDp: Float, horizontal:
     val latest by rememberUpdatedState(onResize)
     val current by rememberUpdatedState(widget)
     Text("↔↕", color = Hypr.colors.text, modifier = Modifier.size(48.dp).background(Hypr.colors.surfaceAlt)
-        .testTag("widget-resize-${widget.appWidgetId}").semantics { contentDescription = "Изменить размер перетаскиванием; также доступны ползунки" }
+        .testTag("widget-resize-${widget.appWidgetId}").semantics { contentDescription = tr(R.string.ui_resize_by_dragging_sliders_are_also_avai) }
         .pointerInput(widget.appWidgetId, horizontal, vertical, density, widthDp) {
             var start = current
             var dx = 0f; var dy = 0f
