@@ -27,6 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -61,7 +62,15 @@ internal fun ModuleHost(
 ) {
     val module = registry.find(moduleId)
     Column(modifier.fillMaxSize()) {
-        ModuleHeader(windowId, module, registry, onSelectModule, headerActions, headerModifier)
+        // A tile started from the terminal (`todo`) offers the way back, like leaving a program.
+        val fromTerminal = windowId in TerminalExec.savedLogs && moduleId != CommandPanelModule.id
+        ModuleHeader(windowId, module, registry, onSelectModule, {
+            if (fromTerminal) TextButton(onClick = { onSelectModule(CommandPanelModule.id) },
+                modifier = Modifier.heightIn(min = 40.dp).testTag("terminal-module-exit")) {
+                Text("← " + tr(R.string.mod_back_to_terminal), maxLines = 1)
+            }
+            headerActions()
+        }, headerModifier)
         Box(Modifier.fillMaxWidth().weight(1f)) {
             if (module == null) {
                 ModulePicker(windowId, moduleId, registry, onSelectModule)

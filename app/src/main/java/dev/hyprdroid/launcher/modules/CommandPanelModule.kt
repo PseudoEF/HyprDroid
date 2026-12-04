@@ -261,13 +261,13 @@ internal object CommandPanelModule : TileModule {
             }
         } else null
 
-        val running = commandState.runningModule
-        val installedIds by remember(context) { AndroidPackages.manager(context).installedIds }.collectAsState()
-        val runningModule = running?.takeIf { it in installedIds }?.let { id -> registry?.modules?.firstOrNull { it.id == id } }
-        if (running != null && runningModule == null) LaunchedEffect(running) { commandState.runningModule = null }
-        if (runningModule != null) {
-            RunningModule(runningModule, commandState, modifier) { commandState.runningModule = null }
-            return
+        // `todo`: hand this tile to the module like exec; the log waits in TerminalExec until it returns.
+        LaunchedEffect(commandState.runningModule) {
+            val target = commandState.runningModule ?: return@LaunchedEffect
+            commandState.runningModule = null
+            val port = tilePort ?: return@LaunchedEffect
+            TerminalExec.savedLogs[commandState.windowId] = commandState.lines
+            port.replace(commandState.windowId, target)
         }
         Column(modifier.fillMaxSize().padding(horizontal = 6.dp)) {
             if (!followOutput || commandState.remaining > 0) {
@@ -448,22 +448,5 @@ internal object CommandPanelModule : TileModule {
                 },
             )
         }
-    }
-}
-
-/** An installed module running inside the terminal tile; the bar returns to the shell with its log intact. */
-@Composable
-private fun RunningModule(module: TileModule, terminal: CommandPanelState, modifier: Modifier, onExit: () -> Unit) {
-    val state = remember(module.id, terminal.windowId) { module.createState(terminal.windowId) }
-    DisposableEffect(state) { onDispose { state.dispose() } }
-    Column(modifier.fillMaxSize().testTag("terminal-running-${module.id}")) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onExit, modifier = Modifier.heightIn(min = 48.dp).testTag("terminal-module-exit")) {
-                Text("← " + tr(R.string.mod_back_to_terminal))
-            }
-            Text(module.title, style = MaterialTheme.typography.labelLarge, color = Hypr.colors.textMuted, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        }
-        module.Content(state, Modifier.weight(1f).fillMaxWidth())
     }
 }

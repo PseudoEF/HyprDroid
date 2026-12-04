@@ -33,8 +33,12 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
         private set
     val inputField = TextFieldState()
 
-    /** Installed module running inside this terminal tile (`todo`); null shows the shell. */
+    /** Module requested by `todo`; the panel hands the tile to it and clears this. */
     var runningModule by mutableStateOf<String?>(null)
+
+    init {
+        TerminalExec.savedLogs.remove(windowId)?.let { lines = it }
+    }
     val input: String get() = inputField.text.toString()
 
     /** True while a [CommandResult.Stream] is being played into [lines]. */
