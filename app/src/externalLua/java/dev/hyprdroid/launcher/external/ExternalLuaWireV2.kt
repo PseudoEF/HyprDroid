@@ -55,6 +55,7 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     token(device?.android.orEmpty())
     token(device?.sdk?.toString().orEmpty())
     token(device?.uptimeSeconds?.toString().orEmpty())
+    token(input.system.language?.takeIf { TILE_LANGUAGE.matches(it) }.orEmpty())
     require(input.interaction == null || input.signal == null)
     val interaction = input.interaction
     val id = interaction?.id ?: (input.signal as? TileSignal.Timer)?.id.orEmpty()

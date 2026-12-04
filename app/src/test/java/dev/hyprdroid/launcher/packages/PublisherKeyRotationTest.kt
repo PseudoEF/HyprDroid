@@ -60,6 +60,20 @@ class PublisherKeyRotationTest {
     }
 
     @Test
+    fun installedOlderVersionStaysConfirmedWhenTheCatalogueMovesOn() {
+        val cache = folder.newFolder().resolve("catalog.json")
+        offer("fixture-v2", new, 2, archive("-- tile"))
+        val repo = SignedPackageRepository(newTrust, cache, download, emptySet())
+        assertEquals(2, repo.refresh())
+        val proof = repo.signedEvidence(repo.packages().single())
+        offer("fixture-v2", new, 3, archive("-- tile 1.1", "1.1.0"), "1.1.0")
+        assertEquals(3, repo.refresh())
+        val confirmed = repo.verifyEvidence(manifest(), proof)
+        assertEquals("1.0.0", confirmed.manifest.version.toString())
+        assertThrows(PackageException::class.java) { repo.verifyEvidence(manifest("1.1.0"), proof) }
+    }
+
+    @Test
     fun currentKeyStillEnforcesTheMinimumRevision() {
         offer("fixture-v2", new, 1, archive("-- tile"))
         assertThrows(PackageException::class.java) {
@@ -67,19 +81,19 @@ class PublisherKeyRotationTest {
         }
     }
 
-    private fun manifest() = PackageManifest("hello-tile", PackageVersion.parse("1.0.0"), 1, "lua", "main.lua", setOf("ui.tile"), emptyMap())
+    private fun manifest(version: String = "1.0.0") = PackageManifest("hello-tile", PackageVersion.parse(version), 1, "lua", "main.lua", setOf("ui.tile"), emptyMap())
 
-    private fun archive(source: String) = ByteArrayOutputStream().apply {
+    private fun archive(source: String, version: String = "1.0.0") = ByteArrayOutputStream().apply {
         ZipOutputStream(this).use { zip ->
-            for ((name, text) in listOf("manifest.json" to manifest().encode().toString(), "main.lua" to source)) {
+            for ((name, text) in listOf("manifest.json" to manifest(version).encode().toString(), "main.lua" to source)) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(text.encodeToByteArray()); zip.closeEntry()
             }
         }
     }.toByteArray()
 
-    private fun offer(keyId: String, signer: KeyPair, revision: Int, archive: ByteArray) {
-        val url = "${SignedPackageRepository.RELEASE_ROOT}/hello-tile-v1.0.0/hello-tile-1.0.0.hyp"
-        val record = JSONObject().put("manifest", manifest().encode()).put("url", url).put("status", "active")
+    private fun offer(keyId: String, signer: KeyPair, revision: Int, archive: ByteArray, version: String = "1.0.0") {
+        val url = "${SignedPackageRepository.RELEASE_ROOT}/hello-tile-v$version/hello-tile-$version.hyp"
+        val record = JSONObject().put("manifest", manifest(version).encode()).put("url", url).put("status", "active")
             .put("sha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(archive)))
             .put("signature", signer.sign(archive))
         val payload = JSONObject().put("schemaVersion", 1).put("repository", SignedPackageRepository.REPOSITORY)

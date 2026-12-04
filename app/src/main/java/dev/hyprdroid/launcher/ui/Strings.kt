@@ -41,6 +41,9 @@ object HyprStrings {
     }
 
     /** JVM unit tests have no Android resources; they register a [StringResolver] service instead. */
+    /** Primary language of the interface HyprDroid currently shows (`en`, `ru`). */
+    fun language(): String = (localized ?: app)?.resources?.configuration?.locales?.get(0)?.language ?: "en"
+
     private val fallback: StringResolver? by lazy { ServiceLoader.load(StringResolver::class.java).firstOrNull() }
 
     internal fun get(@StringRes id: Int, args: Array<out Any?>): String {

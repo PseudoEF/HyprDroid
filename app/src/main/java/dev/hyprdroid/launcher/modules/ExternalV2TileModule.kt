@@ -253,6 +253,7 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
         TileDeviceV2(name.take(48), android.os.Build.VERSION.RELEASE.orEmpty().take(16), android.os.Build.VERSION.SDK_INT,
             SystemClock.elapsedRealtime() / 1000)
     },
+    readLanguage = { dev.hyprdroid.launcher.ui.HyprStrings.language() },
 )
 
 /**

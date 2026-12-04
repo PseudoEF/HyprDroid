@@ -12,11 +12,12 @@ class OfficialV2PackagesTest {
         assertEquals(officialV2Packages.size, officialV2Ids.size)
         for (entry in officialV2Packages) {
             assertTrue(entry.id, Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*").matches(entry.id))
-            assertTrue(entry.id, Regex("[0-9a-f]{64}").matches(entry.sha256))
+            assertTrue(entry.id, entry.releases.isNotEmpty() && entry.releases.values.all { Regex("[0-9a-f]{64}").matches(it) })
             assertTrue(entry.id, "ui.tile" in entry.permissions && knownPermissions.containsAll(entry.permissions))
             assertTrue(entry.id, entry.title.isNotBlank())
         }
-        assertEquals(officialV2Packages.size, officialV2Packages.map { it.sha256 }.toSet().size)
+        val digests = officialV2Packages.flatMap { it.releases.values }
+        assertEquals(digests.size, digests.toSet().size)
     }
 
     @Test

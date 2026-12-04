@@ -103,6 +103,15 @@ class PluginApiV2Test {
     }
 
     @Test
+    fun interfaceLanguageIsOnlyAPrimarySubtag() {
+        fun language(value: String) = tileSystemV2(setOf("ui.tile"), { error("time") }, { error("battery") }, { error("device") }, { value }).language
+        assertEquals("ru", language("ru"))
+        assertEquals(null, language("ru-RU"))
+        assertEquals(null, language("RU"))
+        assertEquals(null, tileSystemV2(emptySet(), { error("time") }, { error("battery") }, { error("device") }, { "ru" }).language)
+    }
+
+    @Test
     fun deviceSummaryIsReadOnlyWhenGrantedAndBounded() {
         val pixel = TileDeviceV2("Google Pixel 9", "17", 37, 3_600)
         val denied = tileSystemV2(setOf("system.time"), { TileClockV2("2026-12-04", "10:00:00", "10:00:00 AM") }, { error("battery exposed") },
