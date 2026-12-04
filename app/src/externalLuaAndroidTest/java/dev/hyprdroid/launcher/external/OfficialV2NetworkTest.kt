@@ -43,7 +43,7 @@ class OfficialV2NetworkTest {
     fun migrateLegacy(): Unit = runBlocking {
         assertTrue(BuildConfig.V2_OFFICIAL_LUA)
         assertTrue(app.assets.list("hypr-packages-v2").orEmpty().isEmpty())
-        assertEquals(2, manager.refreshRepository())
+        assertEquals(3, manager.refreshRepository())
         val official = TileStateSlot("clock-tile", 2, clockWindow, "github-v1")
         assertEquals(emptyMap<String, TileStateValue>(), store.loadTileStateV2(official))
         assertThrows(PackageException::class.java) { manager.install("clock-tile") }
@@ -80,11 +80,18 @@ class OfficialV2NetworkTest {
         val slot = TileStateSlot("clock-tile", 2, clockWindow, "github-v1")
         val state = store.loadTileStateV2(slot)
         assertEquals(format, state)
-        val (manifest, bytes) = manager.verifiedV2Tile("clock-tile")
         val snapshot = TileSystemSnapshotV2(TileClockV2("2026-11-24", "14:00:00", "2:00:00 PM"), null, null)
-        val frame = requireNotNull(ExperimentalExternalLua.runV2(app, bytes,
-            TileExecutionV2(manifest.permissions, state, snapshot)))
-        assertTrue("2:00:00 PM" in TileUiCodec.encode(frame.tree, 2))
+        fun runInstalledClock() {
+            val (manifest, bytes) = manager.verifiedV2Tile("clock-tile")
+            val frame = requireNotNull(ExperimentalExternalLua.runV2(app, bytes,
+                TileExecutionV2(manifest.permissions, state, snapshot)))
+            assertTrue("2:00:00 PM" in TileUiCodec.encode(frame.tree, 2))
+        }
+        // Seeded from revision 2 under the retired github-v1 key; it must work before and after the
+        // refresh to revision 3, which re-signed the same archive under github-v2.
+        runInstalledClock()
+        assertEquals(3, manager.refreshRepository())
+        runInstalledClock()
     }
 
     @Test
@@ -93,7 +100,7 @@ class OfficialV2NetworkTest {
         assertTrue(app.assets.list("hypr-packages-v2").orEmpty().isEmpty())
         assertTrue(manager.installed().isEmpty())
         assertTrue(manager.available("clock-tile").isEmpty())
-        assertEquals(2, manager.refreshRepository())
+        assertEquals(3, manager.refreshRepository())
         assertEquals("clock-tile", manager.available("clock").single().id)
         assertEquals("battery-tile", manager.available("battery").single().id)
         assertEquals(2, manager.info("clock-tile").available?.apiVersion)
