@@ -28,6 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import dev.hyprdroid.launcher.packages.AndroidPackages
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +113,7 @@ private fun ModuleHeader(
                 )
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                registry.modules.forEach { item ->
+                pickableModules(registry).forEach { item ->
                     DropdownMenuItem(
                         text = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { ModuleGlyph(item.glyph) },
@@ -136,6 +139,7 @@ private fun ModulePicker(
     onSelectModule: (String) -> Unit,
 ) {
     val unknown = moduleId.isNotBlank() && moduleId != ModuleRegistry.UNASSIGNED
+    val modules = pickableModules(registry)
     Column(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp)) {
         Text(
             text = if (unknown) tr(R.string.mod_module_unavailable_choose_another_one) else tr(R.string.mod_choose_a_module),
@@ -149,7 +153,7 @@ private fun ModulePicker(
             modifier = Modifier.fillMaxSize().testTag("module-picker-${windowId.value}"),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            items(registry.modules, key = { it.id }) { item ->
+            items(modules, key = { it.id }) { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .background(Hypr.colors.surface.copy(alpha = 0.35f), Hypr.shapes.chip)
@@ -203,4 +207,18 @@ internal fun ModuleGlyph(
         fontFamily = Hypr.monoFamily,
         maxLines = 1,
     )
+}
+
+/**
+ * Modules a tile can switch to: built-in ones, plus packaged ones only while installed. The list follows
+ * `hypr install` and `hypr remove` immediately through the package manager's installed-ids flow.
+ */
+@Composable
+private fun pickableModules(registry: ModuleRegistry): List<TileModule> {
+    val packaged = registry.modules.filter { it is ExternalV2TileModule || it is ExternalHelloTileModule }
+    if (packaged.isEmpty()) return registry.modules
+    val context = LocalContext.current
+    val installedIds = remember(context) { AndroidPackages.manager(context.applicationContext).installedIds }
+    val installed by installedIds.collectAsState()
+    return registry.modules.filter { it !in packaged || it.id in installed }
 }

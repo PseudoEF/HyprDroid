@@ -10,6 +10,9 @@ import java.nio.file.LinkOption
 import java.security.MessageDigest
 import java.util.Locale
 import dev.hyprdroid.launcher.plugins.ExecutionAdmission
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 
 /** The application keeps one manager per private registry. Terminal tiles share this instance. */
@@ -27,6 +30,15 @@ internal class HyprPackageManager(
     private val objects = root.resolve("objects")
     val externalAdmission = ExecutionAdmission()
     val helloTileGeneration = externalAdmission.generations
+
+    /** Installed package ids, updated on every install and removal so module pickers follow `hypr`. */
+    private val installedState = MutableStateFlow(runCatching { registry.read().keys.toSet() }.getOrDefault(emptySet()))
+    val installedIds: StateFlow<Set<String>> = installedState.asStateFlow()
+
+    private fun publish(next: Map<String, InstalledPackage>) {
+        registry.publish(next)
+        installedState.value = next.keys.toSet()
+    }
 
     // Package commands invoke synchronous registry mutations off the UI thread.
     private fun invalidateExternalAdmission() = runBlocking { externalAdmission.invalidate() }
@@ -218,7 +230,7 @@ internal class HyprPackageManager(
             throw PackageException(tr(R.string.msg_package_is_required_by, dependents.joinToString { it.id }))
         }
         val next = current - id
-        registry.publish(next)
+        publish(next)
         if (affectsExternalTile(id)) invalidateExternalAdmission()
         prune(next)
         removed.manifest
@@ -306,7 +318,7 @@ internal class HyprPackageManager(
                 next[manifest.id] = InstalledPackage(manifest, stage.name, retain, manifest.id == migratedId)
                 manifest
             }
-            registry.publish(next)
+            publish(next)
             published = true
             if ((next.keys + current.keys).any { it != migratedId && affectsExternalTile(it) && next[it] != current[it] }
             ) invalidateExternalAdmission()
