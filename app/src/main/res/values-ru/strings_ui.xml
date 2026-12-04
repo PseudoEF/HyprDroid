@@ -515,4 +515,5 @@
     <string name="ui_rice_hint">Одно касание меняет цвета, скругления, рамки и обои темы. Пространства, приложения и тайлы остаются.</string>
     <string name="ui_fmt_rice_applied">Применено: %1$s</string>
     <string name="ui_undo">Отменить</string>
+    <string name="mod_back_to_terminal">Терминал</string>
 </resources>

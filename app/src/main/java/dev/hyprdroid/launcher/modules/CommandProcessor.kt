@@ -15,6 +15,8 @@ internal sealed interface CommandResult {
     data class Output(val text: String, val failed: Boolean = false) : CommandResult
     object Clear : CommandResult
     data class Stream(val events: List<CommandEvent>) : CommandResult
+    /** Run an installed module inside this terminal tile, like a full-screen program in a Linux shell. */
+    data class RunModule(val id: String) : CommandResult
 }
 
 internal sealed interface CommandEvent {
@@ -43,6 +45,8 @@ internal class CommandProcessor(
     private val allowDemo: Boolean = !dev.hyprdroid.launcher.BuildConfig.DISTRIBUTION,
     /** Installed package tiles; typing one's id (`todo-tile`) or short name (`todo`) opens it in a new tile. */
     private val installedTiles: () -> Set<String> = { emptySet() },
+    /** Prints an installed package tile as text (public builds: `droidfetch` from droidfetch-tile). */
+    private val printTile: (suspend (String) -> List<String>)? = null,
 ) {
     private val whitespace = Regex("\\s+")
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss", Locale.getDefault())
@@ -91,14 +95,14 @@ internal class CommandProcessor(
                     tr(R.string.msg_history_clear_show_or_clear_command_hist),
                     tr(R.string.msg_modules_list_modules),
                     tr(R.string.msg_date_current_date_and_time),
-                ).let { if (droidfetch != null) it + tr(R.string.msg_droidfetch_ascii_device_info) else it }
+                ).let { if (droidfetch != null || printTile != null) it + tr(R.string.msg_droidfetch_ascii_device_info) else it }
                     .let { if (allowDemo) it + tr(R.string.msg_demo_install_simulated_streaming_install) else it }
                     .plus(tr(R.string.msg_hypr_help_package_manager))
                     .let { if (tileCommands != null) it + tr(R.string.msg_help_open_module_tile) else it }
                     .let { if (luaPluginCommands != null) it + tr(R.string.msg_lua_help_built_in_lua_modules) else it }
                     .joinToString("\n"),
             )
-            "droidfetch" -> droidfetch?.let { CommandResult.Output(it()) } ?: unknown(raw)
+            "droidfetch" -> droidfetch?.let { CommandResult.Output(it()) } ?: packageDroidFetch() ?: unknown(raw)
             "clear" -> CommandResult.Clear
             "modules" -> {
                 val items = modules()
@@ -116,13 +120,35 @@ internal class CommandProcessor(
         }
     }
 
-    /** `todo-tile` or `todo` = `hypr tile add todo-tile`, for installed package tiles only. */
+    /** Public builds: `droidfetch` prints the installed droidfetch-tile package into this terminal. */
+    private fun packageDroidFetch(): CommandResult? {
+        val print = printTile ?: return null
+        if (DROIDFETCH_TILE !in installedTiles()) {
+            return CommandResult.Output(tr(R.string.msg_droidfetch_install_hint), failed = true)
+        }
+        return CommandResult.Stream(listOf(CommandEvent.Operation {
+            try {
+                CommandOperationResult(print(DROIDFETCH_TILE))
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                CommandOperationResult(listOf(error.message ?: tr(R.string.msg_could_not_verify_the_installed_package)), failed = true)
+            }
+        }))
+    }
+
+    /**
+     * Linux-style launch of installed modules: `todo` (or `todo-tile`) runs the module in this terminal
+     * tile until the user returns; `todo &` opens it in a new tile, like `hypr tile add todo-tile`.
+     */
     private fun openInstalledTile(command: String): CommandResult? {
         val tiles = tileCommands ?: return null
-        if (command.any { it.isWhitespace() }) return null
+        val background = command.endsWith("&")
+        val name = command.removeSuffix("&").trim()
+        if (name.isEmpty() || name.any { it.isWhitespace() }) return null
         val installed = installedTiles()
-        val id = command.takeIf { it in installed } ?: "$command-tile".takeIf { it in installed } ?: return null
-        return tiles.execute(listOf("add", id))
+        val id = name.takeIf { it in installed } ?: "$name-tile".takeIf { it in installed } ?: return null
+        return if (background) tiles.execute(listOf("add", id)) else CommandResult.RunModule(id)
     }
 
     private fun unknown(raw: String) = CommandResult.Output(
@@ -186,3 +212,5 @@ internal class CommandProcessor(
         return CommandEvent.Progress(text, cursorOffset = label.length + 2 + filled)
     }
 }
+
+private const val DROIDFETCH_TILE = "droidfetch-tile"

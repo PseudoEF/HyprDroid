@@ -521,4 +521,5 @@
     <string name="ui_rice_hint">One tap changes colours, corners, borders and the theme wallpaper. Workspaces, apps and tiles stay.</string>
     <string name="ui_fmt_rice_applied">%1$s applied</string>
     <string name="ui_undo">Undo</string>
+    <string name="mod_back_to_terminal">Terminal</string>
 </resources>

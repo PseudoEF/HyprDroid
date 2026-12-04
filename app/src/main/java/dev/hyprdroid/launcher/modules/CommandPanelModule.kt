@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -112,6 +113,11 @@ internal object CommandPanelModule : TileModule {
                     registry?.modules?.filter { (it !is ExternalV2TileModule && it !is ExternalHelloTileModule) || it.id in installed }
                         ?.map { ModuleSummary(it.id, it.title) }.orEmpty()
                 },
+                printTile = if (BuildConfig.BUILTIN_EXTRAS) null else ({ id ->
+                    val tree = renderInstalledV2Once(context.applicationContext, id)
+                        ?: throw IllegalStateException(tr(R.string.msg_could_not_verify_the_installed_package))
+                    tileAsText(tree)
+                }),
                 installedTiles = {
                     AndroidPackages.manager(context).installedIds.value.filterTo(mutableSetOf()) { dev.hyprdroid.launcher.packages.allowsExternalTile(it) }
                 },
@@ -255,6 +261,14 @@ internal object CommandPanelModule : TileModule {
             }
         } else null
 
+        val running = commandState.runningModule
+        val installedIds by remember(context) { AndroidPackages.manager(context).installedIds }.collectAsState()
+        val runningModule = running?.takeIf { it in installedIds }?.let { id -> registry?.modules?.firstOrNull { it.id == id } }
+        if (running != null && runningModule == null) LaunchedEffect(running) { commandState.runningModule = null }
+        if (runningModule != null) {
+            RunningModule(runningModule, commandState, modifier) { commandState.runningModule = null }
+            return
+        }
         Column(modifier.fillMaxSize().padding(horizontal = 6.dp)) {
             if (!followOutput || commandState.remaining > 0) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -434,5 +448,22 @@ internal object CommandPanelModule : TileModule {
                 },
             )
         }
+    }
+}
+
+/** An installed module running inside the terminal tile; the bar returns to the shell with its log intact. */
+@Composable
+private fun RunningModule(module: TileModule, terminal: CommandPanelState, modifier: Modifier, onExit: () -> Unit) {
+    val state = remember(module.id, terminal.windowId) { module.createState(terminal.windowId) }
+    DisposableEffect(state) { onDispose { state.dispose() } }
+    Column(modifier.fillMaxSize().testTag("terminal-running-${module.id}")) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onExit, modifier = Modifier.heightIn(min = 48.dp).testTag("terminal-module-exit")) {
+                Text("← " + tr(R.string.mod_back_to_terminal))
+            }
+            Text(module.title, style = MaterialTheme.typography.labelLarge, color = Hypr.colors.textMuted, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        module.Content(state, Modifier.weight(1f).fillMaxWidth())
     }
 }

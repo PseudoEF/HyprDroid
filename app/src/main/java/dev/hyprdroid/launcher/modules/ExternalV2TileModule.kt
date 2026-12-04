@@ -37,6 +37,7 @@ import dev.hyprdroid.launcher.data.WorkspaceEngineStore
 import dev.hyprdroid.launcher.external.ExperimentalExternalLua
 import dev.hyprdroid.launcher.external.ExternalLuaBusy
 import dev.hyprdroid.launcher.packages.AndroidPackages
+import dev.hyprdroid.launcher.packages.allowsExternalTile
 import dev.hyprdroid.launcher.plugins.*
 import dev.hyprdroid.launcher.workspaceengine.WindowId
 import java.time.ZonedDateTime
@@ -253,3 +254,23 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
             SystemClock.elapsedRealtime() / 1000)
     },
 )
+
+/**
+ * Runs an installed official v2 package once, with no saved state and no event, through the same
+ * admission and isolated worker as its tile. The terminal prints the tree (`droidfetch`).
+ */
+internal suspend fun renderInstalledV2Once(app: Context, id: String): TileNode? {
+    if (!allowsExternalTile(id)) return null
+    val manager = AndroidPackages.manager(app)
+    val generation = manager.helloTileGeneration.value
+    val operation = currentCoroutineContext()
+    return manager.externalAdmission.run(generation) {
+        val (manifest, source) = withContext(Dispatchers.IO) { manager.verifiedV2Tile(id) }
+        val system = withContext(Dispatchers.IO) { captureSystem(app, manifest.permissions) }
+        val frame = ExperimentalExternalLua.runV2(app, source, TileExecutionV2(manifest.permissions, emptyMap(), system),
+            dispatch = { manager.externalAdmission.dispatch(generation, it) },
+            authorized = { operation.isActive && manager.helloTileGeneration.value == generation },
+        ) ?: error("Lua v2 did not return a valid frame")
+        frame.tree
+    }
+}
