@@ -17,10 +17,11 @@ internal class TerminalCompletion(input: String) {
         }
     } else CompletionPackages.NONE
 
-    fun suggestions(catalog: List<String>, installed: List<String>): List<String> {
+    /** [modules]: launch names of installed module tiles (`todo`, `todo-tile`, `droidfetch`). */
+    fun suggestions(catalog: List<String>, installed: List<String>, modules: List<String> = emptyList()): List<String> {
         if (prefix.isBlank() || '\n' in prefix || '\r' in prefix) return emptyList()
         val candidates = when {
-            !argument -> commands
+            !argument -> commands + modules.distinct().sorted()
             parts.size > 3 -> emptyList()
             parts[1].equals("repo", true) -> listOf("hypr repo list", "hypr repo update")
             parts[1].equals("list", true) -> listOf("hypr list --installed")
@@ -48,3 +49,7 @@ internal class TerminalCompletion(input: String) {
             if (dev.hyprdroid.launcher.BuildConfig.DISTRIBUTION) emptyList() else listOf("demo install")
     }
 }
+
+/** Terminal launch names for installed package tiles: the id, its short name, and `droidfetch`. */
+internal fun moduleLaunchNames(installedTiles: Set<String>): List<String> =
+    installedTiles.flatMap { id -> listOf(id.removeSuffix("-tile"), id) }.distinct().sorted()
