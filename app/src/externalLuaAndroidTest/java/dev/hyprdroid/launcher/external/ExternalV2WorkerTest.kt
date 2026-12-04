@@ -6,6 +6,7 @@ import dev.hyprdroid.launcher.BuildConfig
 import dev.hyprdroid.launcher.packages.AndroidPackages
 import dev.hyprdroid.launcher.packages.PackageException
 import dev.hyprdroid.launcher.plugins.TileClockV2
+import dev.hyprdroid.launcher.plugins.TileDeviceV2
 import dev.hyprdroid.launcher.plugins.TileExecutionV2
 import dev.hyprdroid.launcher.plugins.TileInteraction
 import dev.hyprdroid.launcher.plugins.TileStateValue
@@ -55,10 +56,10 @@ class ExternalV2WorkerTest {
     @Test
     fun workerRejectsInvalidTimersAndDoesNotExposeUngrantedSnapshot(): Unit = runBlocking {
         assumeTrue(BuildConfig.V2_FIXTURE_LUA)
-        val snapshot = TileSystemSnapshotV2(TileClockV2("date", "time24", "time12"), 55, true)
+        val snapshot = TileSystemSnapshotV2(TileClockV2("date", "time24", "time12"), 55, true, TileDeviceV2("Google Pixel 9", "17", 37, 42))
         val request = TileExecutionV2(setOf("ui.tile"), emptyMap(), snapshot)
         val source = """
-            if system.get("device.time") ~= nil or system.get("battery.level") ~= nil then
+            if system.get("device.time") ~= nil or system.get("battery.level") ~= nil or system.get("device.info") ~= nil then
                 state.set("unexpected", true)
             end
             ui.render({type = "text", value = "no data"})
@@ -69,5 +70,17 @@ class ExternalV2WorkerTest {
         assertNull(ExperimentalExternalLua.runV2(app, invalid.encodeToByteArray(), request))
         val denied = """state.set("private", true); ui.render({type = "text", value = "invalid"})"""
         assertNull(ExperimentalExternalLua.runV2(app, denied.encodeToByteArray(), request))
+    }
+
+    @Test
+    fun workerExposesTheDeviceSummaryOnlyWithSystemDevice(): Unit = runBlocking {
+        assumeTrue(BuildConfig.V2_FIXTURE_LUA)
+        val snapshot = TileSystemSnapshotV2(null, null, null, TileDeviceV2("Google Pixel 9", "17", 37, 42))
+        val source = """
+            local d = system.get("device.info")
+            ui.render({type = "text", value = d.model .. " · Android " .. d.android .. " · " .. d.sdk .. " · " .. d.uptime})
+        """.trimIndent().encodeToByteArray()
+        val frame = requireNotNull(ExperimentalExternalLua.runV2(app, source, TileExecutionV2(setOf("ui.tile", "system.device"), emptyMap(), snapshot)))
+        assertEquals(listOf("text", "Google Pixel 9 · Android 17 · 37 · 42"), TileUiCodec.encode(frame.tree, 2))
     }
 }
