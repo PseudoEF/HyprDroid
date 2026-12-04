@@ -410,32 +410,32 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         if (state.shellError) add(AppMenuAction(tr(R.string.ui_reload_panels_and_wallpaper), section = r, hint = tr(R.string.ui_data_is_not_changed_only_read_again), onClick = actions.retryShell))
 
         val d = SettingsSection.DESKTOP
-        add(AppMenuAction(tr(R.string.ui_appearance_2), shellReady, d, tr(R.string.ui_theme_colors_icons_theme_wallpaper_fonts), openTheme))
-        add(AppMenuAction(tr(R.string.ui_desktop_and_panels), shellReady, d, tr(R.string.ui_clean_or_classic_dock_top_bar_buttons_si), openPresentation))
-        add(AppMenuAction(tr(R.string.ui_workspaces), workspaceReady, d, tr(R.string.ui_fmt_workspaces_hint, MAX_WORKSPACES)) { workspaceManagerOpen = true })
-        add(AppMenuAction(tr(R.string.ui_edit_workspace), workspaceReady, d, tr(R.string.ui_fmt_edit_hint, labelOf(currentId)), enterEdit))
-        add(AppMenuAction(tr(R.string.ui_workspace_view), workspaceReady, d, tr(R.string.ui_grid_or_list_icon_size_density_and_spaci)) { appearanceWorkspace = currentId })
-        add(AppMenuAction(tr(R.string.ui_item_order), workspaceReady, d, tr(R.string.ui_reorder_with_buttons_easy_without_draggi)) { orderWorkspace = currentId })
+        add(AppMenuAction(tr(R.string.ui_appearance_2), shellReady, d, tr(R.string.ui_theme_colors_icons_theme_wallpaper_fonts), SettingsGlyph.THEME, openTheme))
+        add(AppMenuAction(tr(R.string.ui_desktop_and_panels), shellReady, d, tr(R.string.ui_clean_or_classic_dock_top_bar_buttons_si), SettingsGlyph.LAYOUT, openPresentation))
+        add(AppMenuAction(tr(R.string.ui_workspaces), workspaceReady, d, tr(R.string.ui_fmt_workspaces_hint, MAX_WORKSPACES), SettingsGlyph.WORKSPACES) { workspaceManagerOpen = true })
+        add(AppMenuAction(tr(R.string.ui_edit_workspace), workspaceReady, d, tr(R.string.ui_fmt_edit_hint, labelOf(currentId)), SettingsGlyph.EDIT, enterEdit))
+        add(AppMenuAction(tr(R.string.ui_workspace_view), workspaceReady, d, tr(R.string.ui_grid_or_list_icon_size_density_and_spaci), SettingsGlyph.VIEW) { appearanceWorkspace = currentId })
+        add(AppMenuAction(tr(R.string.ui_item_order), workspaceReady, d, tr(R.string.ui_reorder_with_buttons_easy_without_draggi), SettingsGlyph.ORDER) { orderWorkspace = currentId })
 
         val w = SettingsSection.WALLPAPER
-        add(AppMenuAction(tr(R.string.ui_choose_image), shellReady, w, tr(R.string.ui_your_photo_or_gif_access_only_to_the_cho), actions.chooseWallpaper))
-        add(AppMenuAction(tr(R.string.ui_system_wallpaper), shellReady, w, tr(R.string.ui_android_wallpaper_including_live_ones), actions.systemWallpaper))
+        add(AppMenuAction(tr(R.string.ui_choose_image), shellReady, w, tr(R.string.ui_your_photo_or_gif_access_only_to_the_cho), SettingsGlyph.IMAGE, actions.chooseWallpaper))
+        add(AppMenuAction(tr(R.string.ui_system_wallpaper), shellReady, w, tr(R.string.ui_android_wallpaper_including_live_ones), SettingsGlyph.PHONE, actions.systemWallpaper))
 
         val p = SettingsSection.PANELS
-        add(AppMenuAction(tr(R.string.ui_customize_dock), shellReady, p, tr(R.string.ui_dock_apps_and_their_order)) { dockEditorOpen = true })
-        add(AppMenuAction(tr(R.string.ui_panel_settings), shellReady, p, tr(R.string.ui_left_and_right_panels_modules_widgets_ge)) { overlaySettingsOpen = true })
-        add(AppMenuAction(tr(R.string.ui_quick_settings_editor_2), section = p, hint = tr(R.string.ui_shade_tiles_and_their_order)) { quickEditorOpen = true })
+        add(AppMenuAction(tr(R.string.ui_customize_dock), shellReady, p, tr(R.string.ui_dock_apps_and_their_order), SettingsGlyph.DOCK) { dockEditorOpen = true })
+        add(AppMenuAction(tr(R.string.ui_panel_settings), shellReady, p, tr(R.string.ui_left_and_right_panels_modules_widgets_ge), SettingsGlyph.PANELS) { overlaySettingsOpen = true })
+        add(AppMenuAction(tr(R.string.ui_quick_settings_editor_2), section = p, hint = tr(R.string.ui_shade_tiles_and_their_order), glyph = SettingsGlyph.TOGGLES) { quickEditorOpen = true })
 
         val t = SettingsSection.TILES
-        add(AppMenuAction(tr(R.string.ui_tiling_window), shellReady, t, tr(R.string.ui_fmt_tiling_hint, labelOf(currentId))) { actions.openTiling(currentId) })
+        add(AppMenuAction(tr(R.string.ui_tiling_window), shellReady, t, tr(R.string.ui_fmt_tiling_hint, labelOf(currentId)), SettingsGlyph.TILES) { actions.openTiling(currentId) })
         if (currentId !in state.workspacesWithWindows) {
-            add(AppMenuAction(tr(R.string.ui_terminal), shellReady, t, tr(R.string.ui_open_the_workspace_straight_into_the_hyp)) { actions.openTerminal(currentId) })
+            add(AppMenuAction(tr(R.string.ui_terminal), shellReady, t, tr(R.string.ui_open_the_workspace_straight_into_the_hyp), SettingsGlyph.TERMINAL) { actions.openTerminal(currentId) })
         }
 
         val y = SettingsSection.SYSTEM
-        add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), onClick = openPower))
-        add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), onClick = actions.otherLauncher))
-        add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate)) { aboutOpen = true })
+        add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), glyph = SettingsGlyph.POWER, onClick = openPower))
+        add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), glyph = SettingsGlyph.HOME, onClick = actions.otherLauncher))
+        add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate), glyph = SettingsGlyph.INFO) { aboutOpen = true })
     }
     Box(Modifier.fillMaxSize().testTag("home-panel-root")
         .homePanelGesture(PanelSide.LEFT, panels.left, !overlayOpen && !editing && !dockDragging && panels.left.scope.home) { leftPanelOpen = true }

@@ -105,7 +105,7 @@ private fun SettingsRow(item: AppMenuAction, section: String, onClick: () -> Uni
     val colors = Hypr.colors
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(enabled = item.enabled, role = Role.Button, onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionGlyph(section)
+        SettingsGlyphIcon(item.glyph ?: SettingsGlyph.forSection(section))
         Column(Modifier.weight(1f)) {
             Text(item.label, style = MaterialTheme.typography.bodyLarge, color = if (item.enabled) colors.text else colors.textMuted)
             item.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMuted) }

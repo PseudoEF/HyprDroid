@@ -69,7 +69,6 @@ internal fun RiceCarousel(currentId: String?, onApply: (HyprTokens) -> Unit) {
                     Text(title, style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (selected) Hypr.colors.accent else Hypr.colors.text, modifier = Modifier.weight(1f))
-                    if (selected) Text("✓", color = Hypr.colors.accent, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -126,52 +125,117 @@ private fun DrawScope.drawMiniHome(c: HyprColors, tileRadius: Float) {
     }
 }
 
-/** Vector glyph for a settings section, drawn in the theme colour (no bitmap or third-party icon set). */
+/** Picture ids for settings rows (see [AppMenuAction.glyph]). */
+internal object SettingsGlyph {
+    const val THEME = "theme"; const val LAYOUT = "layout"; const val WORKSPACES = "workspaces"; const val EDIT = "edit"
+    const val VIEW = "view"; const val ORDER = "order"; const val IMAGE = "image"; const val PHONE = "phone"
+    const val DOCK = "dock"; const val PANELS = "panels"; const val TOGGLES = "toggles"; const val TILES = "tiles"
+    const val TERMINAL = "terminal"; const val POWER = "power"; const val HOME = "home"; const val INFO = "info"
+    const val REFRESH = "refresh"
+
+    fun forSection(section: String) = when (section) {
+        SettingsSection.DESKTOP -> WORKSPACES; SettingsSection.WALLPAPER -> IMAGE; SettingsSection.PANELS -> PANELS
+        SettingsSection.TILES -> TILES; SettingsSection.SYSTEM -> INFO; else -> REFRESH
+    }
+}
+
+/** Vector glyph on a tinted tile, drawn in the theme accent (no bitmap or third-party icon set). */
 @Composable
-internal fun SectionGlyph(section: String, modifier: Modifier = Modifier) {
+internal fun SettingsGlyphIcon(glyph: String, modifier: Modifier = Modifier) {
     val tint = Hypr.colors.accent
-    Box(modifier.size(40.dp).clip(Hypr.shapes.control).padding(0.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(40.dp).clip(Hypr.shapes.control), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(tint.copy(alpha = .16f))
             val s = size.minDimension
-            val stroke = Stroke(s * .06f, cap = StrokeCap.Round)
+            val w = s * .06f
+            val stroke = Stroke(w, cap = StrokeCap.Round)
             val o = s * .27f
             val e = s - o
-            when (section) {
-                SettingsSection.DESKTOP -> {
+            val c = s / 2
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(tint, Offset(x1, y1), Offset(x2, y2), w, StrokeCap.Round)
+            fun frame(x: Float, y: Float, fw: Float, fh: Float, r: Float = s * .05f) =
+                drawRoundRect(tint, Offset(x, y), Size(fw, fh), CornerRadius(r), style = stroke)
+            when (glyph) {
+                SettingsGlyph.THEME -> {
+                    drawCircle(tint, s * .23f, Offset(c, c), style = stroke)
+                    listOf(-90.0, 30.0, 150.0).forEach { a ->
+                        val r = Math.toRadians(a)
+                        drawCircle(tint, s * .05f, Offset(c + s * .11f * Math.cos(r).toFloat(), c + s * .11f * Math.sin(r).toFloat()))
+                    }
+                }
+                SettingsGlyph.LAYOUT -> {
+                    frame(o, o, e - o, e - o)
+                    line(o + s * .06f, o + s * .09f, e - s * .06f, o + s * .09f)
+                    line(c - s * .1f, e - s * .08f, c + s * .1f, e - s * .08f)
+                }
+                SettingsGlyph.WORKSPACES -> {
                     val g = s * .06f
                     val cell = (e - o - g) / 2
-                    for (x in 0..1) for (y in 0..1) drawRoundRect(tint, Offset(o + x * (cell + g), o + y * (cell + g)), Size(cell, cell), CornerRadius(s * .04f), style = stroke)
+                    for (x in 0..1) for (y in 0..1) frame(o + x * (cell + g), o + y * (cell + g), cell, cell, s * .04f)
                 }
-                SettingsSection.WALLPAPER -> {
-                    drawRoundRect(tint, Offset(o, o), Size(e - o, e - o), CornerRadius(s * .05f), style = stroke)
+                SettingsGlyph.EDIT -> {
+                    line(o + s * .04f, e - s * .04f, e - s * .06f, o + s * .06f)
+                    line(o + s * .04f, e - s * .04f, o + s * .14f, e - s * .04f)
+                    line(o + s * .04f, e - s * .04f, o + s * .04f, e - s * .14f)
+                }
+                SettingsGlyph.VIEW -> for (i in 0..2) {
+                    val y = o + s * .04f + i * s * .17f
+                    drawCircle(tint, s * .035f, Offset(o + s * .04f, y))
+                    line(o + s * .14f, y, e, y)
+                }
+                SettingsGlyph.ORDER -> {
+                    line(c - s * .1f, o, c - s * .1f, e); line(c - s * .1f, o, c - s * .19f, o + s * .1f); line(c - s * .1f, o, c - s * .01f, o + s * .1f)
+                    line(c + s * .1f, o, c + s * .1f, e); line(c + s * .1f, e, c + s * .01f, e - s * .1f); line(c + s * .1f, e, c + s * .19f, e - s * .1f)
+                }
+                SettingsGlyph.IMAGE -> {
+                    frame(o, o, e - o, e - o)
                     drawCircle(tint, s * .05f, Offset(e - s * .14f, o + s * .14f))
-                    drawLine(tint, Offset(o + s * .04f, e - s * .06f), Offset(o + s * .2f, o + s * .24f), stroke.width, StrokeCap.Round)
-                    drawLine(tint, Offset(o + s * .2f, o + s * .24f), Offset(e - s * .04f, e - s * .06f), stroke.width, StrokeCap.Round)
+                    line(o + s * .04f, e - s * .06f, o + s * .2f, o + s * .24f)
+                    line(o + s * .2f, o + s * .24f, e - s * .04f, e - s * .06f)
                 }
-                SettingsSection.PANELS -> {
-                    drawRoundRect(tint, Offset(o, o), Size(s * .12f, e - o), CornerRadius(s * .04f), style = stroke)
-                    drawRoundRect(tint, Offset(e - s * .12f, o), Size(s * .12f, e - o), CornerRadius(s * .04f), style = stroke)
-                    drawLine(tint, Offset(s * .42f, e - s * .02f), Offset(s * .58f, e - s * .02f), stroke.width, StrokeCap.Round)
+                SettingsGlyph.PHONE -> {
+                    frame(c - s * .15f, o - s * .02f, s * .3f, e - o + s * .04f, s * .06f)
+                    line(c - s * .04f, e - s * .06f, c + s * .04f, e - s * .06f)
                 }
-                SettingsSection.TILES -> {
-                    drawRoundRect(tint, Offset(o, o), Size(e - o, e - o), CornerRadius(s * .05f), style = stroke)
-                    drawLine(tint, Offset(s * .5f, o), Offset(s * .5f, e), stroke.width)
-                    drawLine(tint, Offset(s * .5f, s * .5f), Offset(e, s * .5f), stroke.width)
+                SettingsGlyph.DOCK -> {
+                    frame(o - s * .03f, c, e - o + s * .06f, s * .16f, s * .08f)
+                    for (i in 0..2) drawCircle(tint, s * .035f, Offset(o + s * .08f + i * s * .15f, c + s * .08f))
+                    line(o, o + s * .04f, e, o + s * .04f)
                 }
-                SettingsSection.SYSTEM -> {
-                    drawCircle(tint, s * .1f, Offset(s / 2, s / 2), style = stroke)
-                    for (i in 0 until 8) {
-                        val a = Math.toRadians(i * 45.0)
-                        val inner = s * .17f
-                        val outer = s * .24f
-                        drawLine(tint, Offset(s / 2 + inner * Math.cos(a).toFloat(), s / 2 + inner * Math.sin(a).toFloat()),
-                            Offset(s / 2 + outer * Math.cos(a).toFloat(), s / 2 + outer * Math.sin(a).toFloat()), stroke.width, StrokeCap.Round)
-                    }
+                SettingsGlyph.PANELS -> {
+                    frame(o, o, s * .12f, e - o, s * .04f)
+                    frame(e - s * .12f, o, s * .12f, e - o, s * .04f)
+                    line(c - s * .06f, c, c + s * .06f, c)
+                }
+                SettingsGlyph.TOGGLES -> {
+                    frame(o, o, e - o, s * .16f, s * .08f); drawCircle(tint, s * .05f, Offset(e - s * .08f, o + s * .08f))
+                    frame(o, e - s * .16f, e - o, s * .16f, s * .08f); drawCircle(tint, s * .05f, Offset(o + s * .08f, e - s * .08f), style = stroke)
+                }
+                SettingsGlyph.TILES -> {
+                    frame(o, o, e - o, e - o)
+                    line(c, o, c, e); line(c, c, e, c)
+                }
+                SettingsGlyph.TERMINAL -> {
+                    frame(o - s * .03f, o, e - o + s * .06f, e - o)
+                    line(o + s * .07f, c - s * .08f, o + s * .17f, c); line(o + s * .17f, c, o + s * .07f, c + s * .08f)
+                    line(c, c + s * .09f, e - s * .07f, c + s * .09f)
+                }
+                SettingsGlyph.POWER -> {
+                    drawArc(tint, -60f, 300f, false, Offset(o, o), Size(e - o, e - o), style = stroke)
+                    line(c, o - s * .02f, c, c)
+                }
+                SettingsGlyph.HOME -> {
+                    line(o - s * .02f, c, c, o); line(c, o, e + s * .02f, c)
+                    frame(o + s * .06f, c - s * .02f, e - o - s * .12f, e - c + s * .02f, s * .03f)
+                }
+                SettingsGlyph.INFO -> {
+                    drawCircle(tint, s * .23f, Offset(c, c), style = stroke)
+                    drawCircle(tint, s * .035f, Offset(c, c - s * .1f))
+                    line(c, c - s * .01f, c, c + s * .11f)
                 }
                 else -> {
                     drawArc(tint, 40f, 290f, false, Offset(o, o), Size(e - o, e - o), style = stroke)
-                    drawLine(tint, Offset(e, o + s * .02f), Offset(e, o + s * .16f), stroke.width, StrokeCap.Round)
+                    line(e, o + s * .02f, e, o + s * .16f)
                 }
             }
         }
