@@ -46,7 +46,8 @@ class PanelDockInteractionTest {
             compose.onNodeWithText("Настроить dock").performScrollTo().performClick()
             awaitTag("dock-editor")
             compose.onNodeWithTag("dock-add").performScrollTo().performClick()
-            compose.onNodeWithTag("dock-editor-content").performScrollToNode(hasTestTag("dock-pin-${apps[2]}"))
+            // The app list loads asynchronously; wait until the lazy list can reach the checkbox.
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("dock-editor-content").performScrollToNode(hasTestTag("dock-pin-${apps[2]}")) }.isSuccess }
             compose.onNodeWithTag("dock-pin-${apps[2]}").performClick()
             compose.waitUntil(5_000) { runBlocking { repo.settings.first().dockComponents.size == 3 } }
             compose.onNodeWithContentDescription("Закрыть настройки dock").performClick()

@@ -31,6 +31,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -124,15 +131,7 @@ internal fun RenderTileTree(node: TileNode, modifier: Modifier, enabled: Boolean
         is TileNode.Spacer -> Spacer(modifier.height(node.size.dp))
         TileNode.Divider -> HorizontalDivider(modifier)
         is TileNode.Switch -> Switch(node.value, { onEvent(TileInteraction.Toggle(node.id, it)) }, modifier = modifier, enabled = enabled)
-        is TileNode.TextInput -> OutlinedTextField(
-            value = node.value,
-            onValueChange = { if (validTileInput(it)) onEvent(TileInteraction.Change(node.id, it)) },
-            modifier = modifier,
-            enabled = enabled,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onEvent(TileInteraction.Submit(node.id, node.value)) }),
-        )
+        is TileNode.TextInput -> TileTextInput(node, modifier, enabled, onEvent)
         is TileNode.Icon -> Text(when (node.glyph.name) {
             "CLOCK" -> "◷"
             "BATTERY" -> "▰"
@@ -157,4 +156,43 @@ internal fun RenderTileTree(node: TileNode, modifier: Modifier, enabled: Boolean
             }
         }
     }
+}
+
+/** Pause in typing after which the module receives onChange. */
+internal const val TILE_INPUT_SETTLE_MS = 350L
+
+/**
+ * Text input whose text lives in the field while the user types. Every module event runs a cold
+ * worker and the tile refuses input while one runs, so sending each keystroke lost characters.
+ * onChange is sent once typing pauses; Done sends onSubmit with the full current text and shows the
+ * module's value again, so whatever the module renders next (for example a cleared field) wins.
+ * A rendered value is adopted unless the user has typed past what was last sent.
+ */
+@Composable
+private fun TileTextInput(node: TileNode.TextInput, modifier: Modifier, enabled: Boolean, onEvent: (TileInteraction) -> Unit) {
+    var field by remember(node.id) { mutableStateOf(TextFieldValue(node.value, TextRange(node.value.length))) }
+    var sent by remember(node.id) { mutableStateOf(node.value) }
+    LaunchedEffect(node.value) {
+        if (field.text == sent && node.value != field.text) field = TextFieldValue(node.value, TextRange(node.value.length))
+        sent = node.value.takeIf { field.text == it } ?: sent
+    }
+    LaunchedEffect(field.text) {
+        if (field.text == sent || field.text == node.value) return@LaunchedEffect
+        delay(TILE_INPUT_SETTLE_MS)
+        sent = field.text
+        onEvent(TileInteraction.Change(node.id, field.text))
+    }
+    OutlinedTextField(
+        value = field,
+        onValueChange = { if (validTileInput(it.text)) field = it },
+        modifier = modifier,
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            onEvent(TileInteraction.Submit(node.id, field.text))
+            sent = node.value
+            field = TextFieldValue(node.value, TextRange(node.value.length))
+        }),
+    )
 }

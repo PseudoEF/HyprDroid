@@ -64,4 +64,5 @@ internal val v2FixtureIds = setOf("clock-tile", "battery-tile")
 internal val helloTileAllowed: Boolean get() = BuildConfig.EXTERNAL_LUA && !BuildConfig.V2_OFFICIAL_LUA
 
 internal fun allowsExternalTile(id: String): Boolean =
-    BuildConfig.EXTERNAL_LUA && (id == HELLO_TILE_ID && helloTileAllowed || (BuildConfig.V2_FIXTURE_LUA || BuildConfig.V2_OFFICIAL_LUA) && id in v2FixtureIds)
+    BuildConfig.EXTERNAL_LUA && (id == HELLO_TILE_ID && helloTileAllowed ||
+        BuildConfig.V2_FIXTURE_LUA && id in v2FixtureIds || BuildConfig.V2_OFFICIAL_LUA && id in officialV2Ids)
