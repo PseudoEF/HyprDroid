@@ -2,6 +2,8 @@ package dev.hyprdroid.launcher.modules
 
 import dev.hyprdroid.launcher.BuildConfig
 import dev.hyprdroid.launcher.packages.helloTileAllowed
+import dev.hyprdroid.launcher.packages.officialV2Packages
+import dev.hyprdroid.launcher.packages.v2FixtureIds
 
 /**
  * The fixed set of internal modules shipped with HyprDroid; no dynamic code loading.
@@ -14,10 +16,11 @@ internal object BuiltInModules {
             (listOf(AppLauncherModule, CommandPanelModule) +
                 if (BuildConfig.BUILTIN_EXTRAS) listOf(ClockModule, SystemMonitorModule, DroidFetchModule, DroidFetchTileModule) else emptyList<TileModule>()
             ) + listOfNotNull(ExternalHelloTileModule.takeIf { helloTileAllowed }) +
-                if (BuildConfig.V2_FIXTURE_LUA || BuildConfig.V2_OFFICIAL_LUA) listOf(
-                    ExternalV2TileModule("clock-tile", "Clock Tile"),
-                    ExternalV2TileModule("battery-tile", "Battery Tile"),
-                ) else emptyList(),
+                when {
+                    BuildConfig.V2_OFFICIAL_LUA -> officialV2Packages.map { ExternalV2TileModule(it.id, it.title) }
+                    BuildConfig.V2_FIXTURE_LUA -> officialV2Packages.filter { it.id in v2FixtureIds }.map { ExternalV2TileModule(it.id, it.title) }
+                    else -> emptyList()
+                },
         )
     }
 }

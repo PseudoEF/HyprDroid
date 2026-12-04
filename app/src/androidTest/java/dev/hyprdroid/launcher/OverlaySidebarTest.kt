@@ -113,8 +113,14 @@ class OverlaySidebarTest {
             assertTrue(device.wait(Until.hasObject(By.desc("Открыть глобальную Sidebar")), 5_000))
             assertEquals(before, runBlocking { repository.settings.first().sidebar })
             device.findObject(By.desc("Открыть глобальную Sidebar")).click()
-            val tile = device.wait(Until.findObject(By.text(app.label)), 8_000)
-            assertNotNull("The existing launcher catalogue must provide an icon and label; expected '${app.label}', visible: ${device.findObjects(By.textContains("")).map { it.text }.filter { !it.isNullOrBlank() }}", tile)
+            // The overlay process may still label apps in the language it started with; accept the label in
+            // the app's current locale or in Russian, which the suite sets before any test.
+            val ru = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
+                setLocales(android.os.LocaleList.forLanguageTags("ru-RU"))
+            })
+            val labels = (listOf(app.label) + LauncherCatalog(ru).load().filter { it.componentId == app.componentId }.map { it.label }).distinct()
+            val tile = device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile(labels.joinToString("|") { java.util.regex.Pattern.quote(it) }))), 8_000)
+            assertNotNull("The existing launcher catalogue must provide an icon and label; expected one of $labels, visible: ${device.findObjects(By.textContains("")).map { it.text }.filter { !it.isNullOrBlank() }}", tile)
             tile!!.click()
             waitFor { device.currentPackageName == app.componentId.substringBefore('/') }
             context.startActivity(Intent().setClassName(context.packageName + ".test", OverlayTestHostActivity::class.java.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

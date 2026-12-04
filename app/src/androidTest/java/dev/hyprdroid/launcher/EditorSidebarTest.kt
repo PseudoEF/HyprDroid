@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -70,8 +72,20 @@ class EditorSidebarTest {
             compose.onNodeWithText("Панель пуста", substring = true).assertExists()
             compose.onNodeWithText("Редактировать", substring = false).performClick()
             compose.onNodeWithText("Добавить ярлык").performClick()
-            for (app in apps.take(2)) compose.onNodeWithTag("sidebar-choice-app:${app.componentId}").performScrollTo().performClick()
-            compose.waitUntil(5_000) { runBlocking { shell.settings.first().sidebar.size == 2 } }
+            // The picker grid is lazy and its app list loads asynchronously (slow on API 35): wait until each
+            // choice can be scrolled to, and until each pick is stored before the next one recomposes the grid.
+            for (app in apps.take(2)) {
+                val choice = hasTestTag("sidebar-choice-app:${app.componentId}")
+                compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("sidebar-picker").performScrollToNode(choice) }.isSuccess }
+                compose.onNode(choice).performClick()
+                compose.waitUntil(5_000) { runBlocking { shell.settings.first().sidebar.any { it.id == "app:${app.componentId}" } } }
+            }
+            try {
+                compose.waitUntil(5_000) { runBlocking { shell.settings.first().sidebar.size == 2 } }
+            } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+                throw AssertionError("Two picked shortcuts must be stored; picked ${apps.take(2).map { it.componentId }}, " +
+                    "stored ${runBlocking { shell.settings.first().sidebar.map { it.id } }}", e)
+            }
             compose.onNodeWithText("К панели").performClick()
             val second = "app:${apps[1].componentId}"
             compose.onNodeWithTag("sidebar-item-$second").performClick()
