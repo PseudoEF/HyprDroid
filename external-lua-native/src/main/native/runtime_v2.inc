@@ -81,7 +81,8 @@ static int state_set_v2(lua_State *L) {
 
 static int system_get_v2(lua_State *L) {
     const char *key = strict_string(L, 1, 24);
-    if (strcmp(key, "device.time") && strcmp(key, "battery.level") && strcmp(key, "battery.charging")) {
+    if (strcmp(key, "device.time") && strcmp(key, "battery.level") && strcmp(key, "battery.charging") &&
+        strcmp(key, "device.info")) {
         return luaL_error(L, "unknown system field");
     }
     lua_getfield(L, LUA_REGISTRYINDEX, "system.v2");
@@ -169,6 +170,34 @@ static void init_context_v2(lua_State *L, Reader *in) {
         lua_pushboolean(L, flag);
         lua_setfield(L, -2, "battery.charging");
     } else lua_pop(L, 1);
+    // system.device: model, Android release, SDK level and uptime seconds; all four or none.
+    const char *device_text[] = {"model", "android"};
+    const size_t device_limit[] = {64, 16};
+    lua_newtable(L);
+    int device_fields = 0;
+    for (int i = 0; i < 2; i++) {
+        push_token(L, in);
+        const char *text = strict_string(L, -1, device_limit[i]);
+        if (*text && (r->capabilities & 8)) { lua_setfield(L, -2, device_text[i]); device_fields++; } else lua_pop(L, 1);
+    }
+    const char *device_number[] = {"sdk", "uptime"};
+    const lua_Integer device_max[] = {999, 3153600000LL};
+    for (int i = 0; i < 2; i++) {
+        push_token(L, in);
+        const char *text = strict_string(L, -1, 10);
+        if (*text && (r->capabilities & 8)) {
+            char *number_end;
+            long long value = strtoll(text, &number_end, 10);
+            if (*number_end || value < 0 || value > device_max[i]) luaL_error(L, "invalid device field");
+            lua_pop(L, 1);
+            lua_pushinteger(L, (lua_Integer) value);
+            lua_setfield(L, -2, device_number[i]);
+            device_fields++;
+        } else lua_pop(L, 1);
+    }
+    if (device_fields == 4) lua_setfield(L, -2, "device.info");
+    else if (device_fields == 0) lua_pop(L, 1);
+    else luaL_error(L, "incomplete device fields");
     lua_setfield(L, LUA_REGISTRYINDEX, "system.v2");
 }
 

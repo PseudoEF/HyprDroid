@@ -94,7 +94,7 @@ class ExternalLuaService : Service() {
         ) {
             try {
                 if (!authorized() || source == null || context == null || reply == null ||
-                    wireVersion != TILE_WIRE_V2 || capabilities !in 0..7 || eventKind !in 0..5 ||
+                    wireVersion != TILE_WIRE_V2 || capabilities !in 0..TILE_CAPABILITIES_V2 || eventKind !in 0..5 ||
                     !gate.create(id, 2, expectedApi = 2)
                 ) return
                 val script = checkedBytes(source, TILE_SOURCE_LIMIT)

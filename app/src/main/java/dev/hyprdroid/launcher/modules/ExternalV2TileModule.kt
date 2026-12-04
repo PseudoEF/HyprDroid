@@ -245,4 +245,11 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
         }
         TileBatteryV2(if (scale > 0 && current in 0..scale) (current * 100L / scale).toInt() else null, charging)
     },
+    readDevice = {
+        val maker = android.os.Build.MANUFACTURER.orEmpty().replaceFirstChar { it.titlecase(java.util.Locale.ROOT) }
+        val model = android.os.Build.MODEL.orEmpty()
+        val name = if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model".trim()
+        TileDeviceV2(name.take(48), android.os.Build.VERSION.RELEASE.orEmpty().take(16), android.os.Build.VERSION.SDK_INT,
+            SystemClock.elapsedRealtime() / 1000)
+    },
 )
