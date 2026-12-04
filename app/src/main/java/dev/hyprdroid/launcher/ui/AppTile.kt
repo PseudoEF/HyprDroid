@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.sp
 import dev.hyprdroid.launcher.data.LauncherApp
 
 /** A menu action; [section] and [hint] place and explain it on the settings screen. */
-data class AppMenuAction(val label: String, val enabled: Boolean = true, val section: String? = null, val hint: String? = null, val onClick: () -> Unit)
+data class AppMenuAction(val label: String, val enabled: Boolean = true, val section: String? = null, val hint: String? = null,
+    /** Settings row picture; the section glyph is used when null. */
+    val glyph: String? = null, val onClick: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

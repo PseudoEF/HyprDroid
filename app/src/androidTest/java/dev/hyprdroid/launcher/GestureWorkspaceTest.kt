@@ -51,7 +51,7 @@ class GestureWorkspaceTest {
         fun order(id: Int) = runBlocking { repo.settings.first().workspaces[id].items.map { it.id } }
         fun openMenu(text: String) {
             compose.onNodeWithContentDescription("Меню оболочки").performClick()
-            compose.onNodeWithText(text).performClick()
+            compose.onNodeWithText(text).performScrollTo().performClick()
         }
         try {
             awaitTag("workspace-app-$a")
