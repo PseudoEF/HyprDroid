@@ -107,7 +107,14 @@ internal object CommandPanelModule : TileModule {
         var pluginWindow by remember { mutableStateOf<PluginWindow?>(null) }
         val processor = remember(registry, context, tilePort, extension) {
             CommandProcessor(
-                modules = { registry?.modules?.map { ModuleSummary(it.id, it.title) }.orEmpty() },
+                modules = {
+                    val installed = AndroidPackages.manager(context).installedIds.value
+                    registry?.modules?.filter { (it !is ExternalV2TileModule && it !is ExternalHelloTileModule) || it.id in installed }
+                        ?.map { ModuleSummary(it.id, it.title) }.orEmpty()
+                },
+                installedTiles = {
+                    AndroidPackages.manager(context).installedIds.value.filterTo(mutableSetOf()) { dev.hyprdroid.launcher.packages.allowsExternalTile(it) }
+                },
                 droidfetch = if (BuildConfig.BUILTIN_EXTRAS) ({ DroidFetchFormatter.format(DroidFetchSystem.read(context)) }) else null,
                 history = history,
                 extension = extension,

@@ -251,4 +251,5 @@
     <string name="msg_does_not_look_like_an_app_component_and">%1$s: “%2$s” does not look like an app component and was skipped.</string>
     <string name="msg_no_entry">no entry</string>
     <string name="msg_none">none</string>
+    <string name="msg_help_open_module_tile">&lt;module&gt; — open an installed module in a new tile (todo, pomodoro…)</string>
 </resources>

@@ -41,6 +41,8 @@ internal class CommandProcessor(
     private val extension: ((List<String>) -> CommandResult?)? = null,
     /** The simulated `demo install` stream exists for tests and local builds, never in distributed APKs. */
     private val allowDemo: Boolean = !dev.hyprdroid.launcher.BuildConfig.DISTRIBUTION,
+    /** Installed package tiles; typing one's id (`todo-tile`) or short name (`todo`) opens it in a new tile. */
+    private val installedTiles: () -> Set<String> = { emptySet() },
 ) {
     private val whitespace = Regex("\\s+")
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss", Locale.getDefault())
@@ -92,6 +94,7 @@ internal class CommandProcessor(
                 ).let { if (droidfetch != null) it + tr(R.string.msg_droidfetch_ascii_device_info) else it }
                     .let { if (allowDemo) it + tr(R.string.msg_demo_install_simulated_streaming_install) else it }
                     .plus(tr(R.string.msg_hypr_help_package_manager))
+                    .let { if (tileCommands != null) it + tr(R.string.msg_help_open_module_tile) else it }
                     .let { if (luaPluginCommands != null) it + tr(R.string.msg_lua_help_built_in_lua_modules) else it }
                     .joinToString("\n"),
             )
@@ -109,8 +112,17 @@ internal class CommandProcessor(
             "demo" -> if (!allowDemo) unknown(raw) else CommandResult.Output(
                 tr(R.string.msg_usage_demo_install_simulated_streaming_i),
             )
-            else -> unknown(raw)
+            else -> openInstalledTile(command) ?: unknown(raw)
         }
+    }
+
+    /** `todo-tile` or `todo` = `hypr tile add todo-tile`, for installed package tiles only. */
+    private fun openInstalledTile(command: String): CommandResult? {
+        val tiles = tileCommands ?: return null
+        if (command.any { it.isWhitespace() }) return null
+        val installed = installedTiles()
+        val id = command.takeIf { it in installed } ?: "$command-tile".takeIf { it in installed } ?: return null
+        return tiles.execute(listOf("add", id))
     }
 
     private fun unknown(raw: String) = CommandResult.Output(
