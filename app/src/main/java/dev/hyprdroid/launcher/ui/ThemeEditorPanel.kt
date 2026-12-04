@@ -41,9 +41,6 @@ import kotlin.math.roundToInt
 /** Accent swatches offered in addition to the current preset accent. */
 private val ACCENTS = listOf(0xF2F2F2, 0xC7A4FF, 0xCBA6F7, 0x7FB6FF, 0x89DCEB, 0x3DDC97, 0xF9E2AF, 0xFF6A1A, 0xFF5C8A)
 
-private fun presetTitle(id: String) = when (id) {
-    "monolith" -> "Monolith"; "velvet" -> "Velvet"; "forge" -> "Forge"; "mocha" -> "Mocha"; else -> id
-}
 
 /** Accent change keeps terminal prompt/cursor on the accent and picks readable text on it. */
 internal fun HyprTokens.withAccent(accent: Int): HyprTokens {
@@ -79,14 +76,8 @@ internal fun ThemeEditorPanel(draft: HyprTokens, setting: ThemeSetting, saving: 
                     color = colors.error, modifier = Modifier.padding(top = 8.dp))
 
                 Section(tr(R.string.ui_style))
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    HyprPresets.ALL.forEach { preset ->
-                        val modified = draft.id == preset.id && draft != preset
-                        FilterChip(selected = draft.id == preset.id, enabled = editable, onClick = { onChange(preset) },
-                            label = { Text(presetTitle(preset.id) + if (modified) tr(R.string.ui_modified) else "") },
-                            modifier = Modifier.padding(end = 8.dp).testTag("theme-preset-${preset.id}"))
-                    }
-                }
+                RiceCarousel(draft.id, onChange, tagPrefix = "theme-preset", enabled = editable,
+                    modified = HyprPresets.byId(draft.id)?.let { draft != it } == true, compact = true)
 
                 Section(tr(R.string.ui_accent))
                 Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {

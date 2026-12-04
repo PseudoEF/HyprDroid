@@ -1,34 +1,58 @@
 package dev.hyprdroid.launcher.modules
 
+import dev.hyprdroid.launcher.plugins.TileElement
+import dev.hyprdroid.launcher.plugins.TileNode
 import dev.hyprdroid.launcher.workspaceengine.WindowId
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Typing an installed module's id or short name is `hypr tile add <id>`; anything else stays unknown. */
+/** Linux-style module launch: `todo` runs here, `todo &` opens a new tile, `droidfetch` prints. */
 class ModuleShortcutCommandTest {
     private val tiles = TileCommands(TileCommandPort(add = { WindowId("t") }, list = { emptyList() }, remove = { false }), authorize = {})
-    private val processor = CommandProcessor(tileCommands = tiles, installedTiles = { setOf("todo-tile", "pomodoro-tile") }, allowDemo = false)
-    private fun text(result: CommandResult) = (result as CommandResult.Output).text
+    private var installed = setOf("todo-tile", "pomodoro-tile", "droidfetch-tile")
+    private val printed = mutableListOf<String>()
+    private val processor = CommandProcessor(tileCommands = tiles, installedTiles = { installed }, allowDemo = false,
+        printTile = { id -> printed += id; listOf("user@hyprdroid", "OS  Android 17") })
 
     @Test
-    fun idAndShortNameRouteToTileAddOnlyForInstalledModules() {
-        val expected = text(tiles.execute(listOf("add", "todo-tile")))
-        assertEquals(expected, text(processor.execute("todo-tile")))
-        assertEquals(expected, text(processor.execute("Todo")))
+    fun installedModulesRunInPlaceOrInANewTile() {
+        assertEquals(CommandResult.RunModule("todo-tile"), processor.execute("todo"))
+        assertEquals(CommandResult.RunModule("todo-tile"), processor.execute("Todo-Tile"))
+        assertEquals(tiles.execute(listOf("add", "pomodoro-tile")), processor.execute("pomodoro &"))
         val unknown = processor.execute("counter") as CommandResult.Output
         assertTrue(unknown.failed)
-        assertNotEquals(expected, unknown.text)
-        assertNotEquals(expected, text(processor.execute("todo tile")))
+        assertTrue(processor.execute("todo tile") is CommandResult.Output)
     }
 
     @Test
-    fun helpMentionsTheShortcutOnlyInsideATiledWorkspace() {
-        val withTiles = text(processor.execute("help"))
-        val without = text(CommandProcessor(allowDemo = false).execute("help"))
-        assertTrue(withTiles.lines().size == without.lines().size + 1)
-        assertFalse(without.contains("todo, pomodoro"))
+    fun droidfetchPrintsTheInstalledPackageOrExplainsHowToGetIt() = runBlocking {
+        val stream = processor.execute("droidfetch") as CommandResult.Stream
+        val result = (stream.events.single() as CommandEvent.Operation).run()
+        assertFalse(result.failed)
+        assertEquals(listOf("user@hyprdroid", "OS  Android 17"), result.lines)
+        assertEquals(listOf("droidfetch-tile"), printed)
+        installed = emptySet()
+        val hint = processor.execute("droidfetch") as CommandResult.Output
+        assertTrue(hint.failed && "hypr install droidfetch-tile" in hint.text)
+    }
+
+    @Test
+    fun tileTextAlignsFieldsLikeNeofetch() {
+        fun row(key: String, value: String) = TileNode.Group(TileElement.ROW, listOf(TileNode.Text(key), TileNode.Text(value)))
+        val tree = TileNode.Group(TileElement.COLUMN, listOf(
+            TileNode.Text("user@hyprdroid"), TileNode.Divider,
+            row("OS", "Android 17 (API 37)"), row("Uptime", "1d 1h 1m"),
+            TileNode.Progress(.5f), TileNode.Button("refresh", "Refresh"),
+        ))
+        assertEquals(listOf(
+            "user@hyprdroid",
+            "-".repeat(27),
+            "OS      Android 17 (API 37)",
+            "Uptime  1d 1h 1m",
+            "[##########----------]",
+        ), tileAsText(tree))
     }
 }

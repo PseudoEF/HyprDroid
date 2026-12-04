@@ -32,6 +32,13 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
     )
         private set
     val inputField = TextFieldState()
+
+    /** Module requested by `todo`; the panel hands the tile to it and clears this. */
+    var runningModule by mutableStateOf<String?>(null)
+
+    init {
+        TerminalExec.savedLogs.remove(windowId)?.let { lines = it }
+    }
     val input: String get() = inputField.text.toString()
 
     /** True while a [CommandResult.Stream] is being played into [lines]. */
@@ -78,7 +85,7 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
                     when (result) {
                         is CommandResult.Output -> result.failed
                         is CommandResult.Stream -> !play(checkNotNull(events), pause)
-                        CommandResult.Clear -> false
+                        CommandResult.Clear, is CommandResult.RunModule -> false
                     }
                 } catch (error: CancellationException) {
                     throw error
@@ -131,6 +138,11 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
             }
             CommandResult.Clear -> {
                 lines = emptyList()
+                null
+            }
+            is CommandResult.RunModule -> {
+                lines = (lines + newLine("› $raw", CommandLineKind.INPUT)).takeLast(MAX_LINES)
+                runningModule = result.id
                 null
             }
             is CommandResult.Stream -> {

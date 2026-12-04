@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -112,6 +113,11 @@ internal object CommandPanelModule : TileModule {
                     registry?.modules?.filter { (it !is ExternalV2TileModule && it !is ExternalHelloTileModule) || it.id in installed }
                         ?.map { ModuleSummary(it.id, it.title) }.orEmpty()
                 },
+                printTile = if (BuildConfig.BUILTIN_EXTRAS) null else ({ id ->
+                    val tree = renderInstalledV2Once(context.applicationContext, id)
+                        ?: throw IllegalStateException(tr(R.string.msg_could_not_verify_the_installed_package))
+                    tileAsText(tree)
+                }),
                 installedTiles = {
                     AndroidPackages.manager(context).installedIds.value.filterTo(mutableSetOf()) { dev.hyprdroid.launcher.packages.allowsExternalTile(it) }
                 },
@@ -255,6 +261,14 @@ internal object CommandPanelModule : TileModule {
             }
         } else null
 
+        // `todo`: hand this tile to the module like exec; the log waits in TerminalExec until it returns.
+        LaunchedEffect(commandState.runningModule) {
+            val target = commandState.runningModule ?: return@LaunchedEffect
+            commandState.runningModule = null
+            val port = tilePort ?: return@LaunchedEffect
+            TerminalExec.savedLogs[commandState.windowId] = commandState.lines
+            port.replace(commandState.windowId, target)
+        }
         Column(modifier.fillMaxSize().padding(horizontal = 6.dp)) {
             if (!followOutput || commandState.remaining > 0) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
