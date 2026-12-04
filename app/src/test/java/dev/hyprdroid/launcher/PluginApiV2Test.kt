@@ -10,6 +10,8 @@ import dev.hyprdroid.launcher.plugins.TileSignal
 import dev.hyprdroid.launcher.plugins.TileSystemSnapshotV2
 import dev.hyprdroid.launcher.plugins.TileTimer
 import dev.hyprdroid.launcher.plugins.tileSystemV2
+import dev.hyprdroid.launcher.plugins.TileDeviceV2
+import dev.hyprdroid.launcher.plugins.TileClockV2
 import dev.hyprdroid.launcher.plugins.TileStateV2
 import dev.hyprdroid.launcher.plugins.TileStateValue
 import dev.hyprdroid.launcher.plugins.TileUiCodec
@@ -101,14 +103,28 @@ class PluginApiV2Test {
     }
 
     @Test
+    fun deviceSummaryIsReadOnlyWhenGrantedAndBounded() {
+        val pixel = TileDeviceV2("Google Pixel 9", "17", 37, 3_600)
+        val denied = tileSystemV2(setOf("system.time"), { TileClockV2("2026-12-04", "10:00:00", "10:00:00 AM") }, { error("battery exposed") },
+            { error("device exposed") })
+        assertEquals(null, denied.device)
+        assertEquals(pixel, tileSystemV2(setOf("system.device"), { error("time exposed") }, { error("battery exposed") }, { pixel }).device)
+        val oversized = pixel.copy(model = "x".repeat(65))
+        assertEquals(null, tileSystemV2(setOf("system.device"), { error("time") }, { error("battery") }, { oversized }).device)
+        assertEquals(null, tileSystemV2(setOf("system.device"), { error("time") }, { error("battery") }, { pixel.copy(uptimeSeconds = -1) }).device)
+    }
+
+    @Test
     fun manifestV2RejectsUnlistedAndDuplicateCapabilities() {
         fun manifest(api: Int, vararg permissions: String) = JSONObject()
             .put("id", "clock-tile").put("version", "1.0.0").put("apiVersion", api)
             .put("runtime", "lua").put("entry", "main.lua").put("dependencies", JSONObject())
             .put("permissions", JSONArray(permissions.toList()))
         assertEquals(2, PackageManifest.decode(manifest(2, "ui.tile", "system.time", "state.local")).apiVersion)
+        // system.device joined v2 with owner approval (2026-12-04); v1-only capabilities stay out.
+        assertEquals(2, PackageManifest.decode(manifest(2, "ui.tile", "system.device")).apiVersion)
         for (denied in listOf(manifest(1, "system.time"), manifest(2, "ui.tile", "ui.tile"),
-            manifest(2, "ui.tile", "system.device"), manifest(2, "state.local"))) {
+            manifest(2, "ui.tile", "terminal.print"), manifest(2, "ui.tile", "ui.window"), manifest(2, "state.local"))) {
             assertThrows(PackageException::class.java) { PackageManifest.decode(denied) }
         }
     }

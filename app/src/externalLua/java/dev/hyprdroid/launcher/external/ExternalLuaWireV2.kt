@@ -9,6 +9,9 @@ internal const val TILE_WIRE_V2 = 1
 internal const val TILE_CONTEXT_V2_LIMIT = 2_048
 internal const val TILE_SOURCE_LIMIT = 16_384
 internal const val TILE_FRAME_LIMIT = 16_385
+internal const val TILE_CAPABILITY_DEVICE = 8
+/** Every capability bit the worker accepts: state, time, battery, device. */
+internal const val TILE_CAPABILITIES_V2 = 15
 
 internal data class WireRequestV2(val context: ByteArray, val event: Int, val capabilities: Int)
 
@@ -17,7 +20,9 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     val stateAllowed = "state.local" in input.permissions
     val clockAllowed = "system.time" in input.permissions
     val batteryAllowed = "system.battery" in input.permissions
-    val capabilities = (if (stateAllowed) 1 else 0) or (if (clockAllowed) 2 else 0) or (if (batteryAllowed) 4 else 0)
+    val deviceAllowed = "system.device" in input.permissions
+    val capabilities = (if (stateAllowed) 1 else 0) or (if (clockAllowed) 2 else 0) or (if (batteryAllowed) 4 else 0) or
+        (if (deviceAllowed) TILE_CAPABILITY_DEVICE else 0)
     require(stateAllowed || input.state.isEmpty())
     TileStateV2.encode(input.state)
     val buffer = ByteArrayOutputStream()
@@ -45,6 +50,11 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     token(clock?.time12.orEmpty())
     token(input.system.batteryLevel?.takeIf { batteryAllowed && it in 0..100 }?.toString().orEmpty())
     token(input.system.charging?.takeIf { batteryAllowed }?.let { if (it) "1" else "0" }.orEmpty())
+    val device = input.system.device.takeIf { deviceAllowed }
+    token(device?.model.orEmpty())
+    token(device?.android.orEmpty())
+    token(device?.sdk?.toString().orEmpty())
+    token(device?.uptimeSeconds?.toString().orEmpty())
     require(input.interaction == null || input.signal == null)
     val interaction = input.interaction
     val id = interaction?.id ?: (input.signal as? TileSignal.Timer)?.id.orEmpty()
