@@ -13,7 +13,7 @@
 
 *The same layout in four rices — Monolith, Velvet, Forge and Mocha. Every look is data: one token system, no hard-coded themes. Screenshots come from the CI emulator (Android 17).*
 
-> **Status: pre-alpha.** Tested on the author's Pixel 9 and on Android 15/17 emulators in CI; expect rough edges. The interface is currently in Russian — English localization is planned. See [Known limitations](#known-limitations).
+> **Status: public Alpha (v1.0.0-alpha.1).** Tested on the author's Pixel 9 and on Android 15/17 emulators in CI; expect rough edges. English and Russian interface. See [Known limitations](#known-limitations).
 
 ## What it does
 
@@ -29,8 +29,9 @@
 
 1. Install HyprDroid and pick it as your home app.
 2. Download one of the rices: [`monolith.toml`](rices/monolith.toml), [`velvet.toml`](rices/velvet.toml), [`forge.toml`](rices/forge.toml).
-3. Open **⋮ → Settings → Appearance → Dotfiles → Import** (*Настройки → Оформление → Dotfiles → Импорт*), choose the file, check the preview, tap **Apply** (*Применить*).
-4. Didn't like it? **Undo import** (*Откатить импорт*) brings your previous setup back.
+3. The rices use the clock and battery tiles, which install from the signed catalog. In a terminal tile run `hypr repo update`, `hypr install clock-tile` and `hypr install battery-tile` (the import preview lists anything missing).
+4. Open **⋮ → Settings → Appearance → Dotfiles → Import** (*Настройки → Оформление → Dotfiles → Импорт*), choose the file, check the preview, tap **Apply** (*Применить*).
+5. Didn't like it? **Undo import** (*Откатить импорт*) brings your previous setup back.
 
 | Settings | Imported rice | Tile actions |
 | --- | --- | --- |
@@ -38,7 +39,7 @@
 
 ## Install
 
-- **Download:** public Alpha APKs will be published on the Releases page. Until then, signed test builds are produced by [CI](https://github.com/PseudoEF/HyprDroid/actions/workflows/android.yml) (artifact `HyprDroid-debug-<versionCode>`).
+- **Download** the APK from [Releases](https://github.com/PseudoEF/HyprDroid/releases) and check it against the `.sha256` file next to it.
 - Android 10 (API 29) or newer. No root, Shizuku, ADB or unlocked bootloader.
 - After installing, press Home and choose HyprDroid. You can switch back to any launcher in Android settings or from **⋮ → Settings → System → Other launcher** (*Система → Другой лаунчер*).
 - Updates install over the previous version and keep your data. → [Updating and signing](docs/UPDATING.md)
@@ -50,7 +51,7 @@
 - **Quick settings use public Android APIs.** Wi-Fi and Bluetooth tiles open the system panel where Android requires it instead of pretending to toggle.
 - **Optional permissions are opt-in:** panels over other apps (display over other apps) and the power menu shortcut (a minimal accessibility service with no event access). The launcher works without both.
 - **Running your own Lua packages** is limited to the separate Developer Edition and currently disabled while the runtime gate is closed. → [Developer Edition](docs/DEVELOPER_EDITION.md)
-- Work profiles are not supported yet; the UI is Russian-only for now.
+- Work profiles are not supported yet.
 
 ## Roadmap
 
