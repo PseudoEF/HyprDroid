@@ -81,7 +81,7 @@ class OfficialV2NetworkTest {
         val state = store.loadTileStateV2(slot)
         assertEquals(format, state)
         val snapshot = TileSystemSnapshotV2(TileClockV2("2026-11-24", "14:00:00", "2:00:00 PM"), null, null)
-        fun runInstalledClock() {
+        suspend fun runInstalledClock() {
             val (manifest, bytes) = manager.verifiedV2Tile("clock-tile")
             val frame = requireNotNull(ExperimentalExternalLua.runV2(app, bytes,
                 TileExecutionV2(manifest.permissions, state, snapshot)))
