@@ -12,16 +12,27 @@ import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
 import org.bouncycastle.math.ec.rfc8032.Ed25519
 import org.json.JSONObject
 
+/**
+ * [keyId]/[publicKey] sign every catalogue accepted from the network. [retired] keys (id to key) only
+ * read what this device already stored under them: the cached catalogue and installation proofs.
+ * A catalogue signed by a retired key is never accepted as an update.
+ */
 internal data class PackageRepositoryTrust(
     val keyId: String,
     val publicKey: String,
     val minimumRevision: Int,
+    val retired: Map<String, String> = emptyMap(),
 ) {
     init {
         require(minimumRevision > 0)
-        require(keyId.matches(Regex("[a-z0-9-]{1,64}")) && keyId != AndroidPackages.SAMPLE_KEY_ID)
+        require((retired.keys + keyId).all { it.matches(Regex("[a-z0-9-]{1,64}")) && it != AndroidPackages.SAMPLE_KEY_ID })
+        require(keyId !in retired)
     }
 }
+
+/** Same published bytes: a re-signed entry (publisher key rotation) is not a substitution. */
+internal fun CatalogPackage.sameContent(other: CatalogPackage) =
+    manifest == other.manifest && sha256 == other.sha256 && downloadUrl == other.downloadUrl
 
 /** Network catalogue and artifact transport only. Installation stays in HyprPackageManager. */
 internal class SignedPackageRepository(
@@ -50,7 +61,7 @@ internal class SignedPackageRepository(
         requireTrust()
         val previous = load()
         val bytes = download.read(catalogUrl, ENVELOPE_LIMIT)
-        val next = decode(bytes)
+        val next = decode(bytes, current = true)
         if (previous != null) {
             if (next.revision < previous.revision ||
                 next.revision == previous.revision && !next.payload.contentEquals(previous.payload)
@@ -60,7 +71,7 @@ internal class SignedPackageRepository(
                 val replacement = next.records[id] ?: throw PackageException(tr(R.string.msg_the_catalog_lost_the_entry, id))
                 if (replacement.entry.manifest.version < old.entry.manifest.version ||
                     replacement.entry.manifest.version == old.entry.manifest.version &&
-                    (replacement.entry != old.entry || !old.active && replacement.active)
+                    (!replacement.entry.sameContent(old.entry) || !old.active && replacement.active)
                 ) throw PackageException(tr(R.string.msg_rollback_or_substitution_of_version_dete, id))
             }
         }
@@ -100,9 +111,10 @@ internal class SignedPackageRepository(
         val record = proof.records[manifest.id]
         val latest = load()?.records?.get(manifest.id)
         if (record?.active != true || record.entry.manifest != manifest ||
-            latest?.active != true || latest.entry != record.entry
+            latest?.active != true || !latest.entry.sameContent(record.entry)
         ) throw PackageException(tr(R.string.msg_the_installed_version_is_not_confirmed_b))
-        return record.entry
+        // The current catalogue's entry carries the current key and signature for the same bytes.
+        return latest.entry
     }
 
     private fun load(): Snapshot? {
@@ -113,12 +125,18 @@ internal class SignedPackageRepository(
 
     private fun requireTrust() = trust ?: throw PackageException(tr(R.string.msg_the_github_repository_public_key_is_not))
 
-    private fun decode(bytes: ByteArray): Snapshot = packageMetadata(tr(R.string.msg_the_signed_catalog_is_corrupted)) {
+    /** [current] = a network update: only the current key and the pinned minimum revision count. */
+    private fun decode(bytes: ByteArray, current: Boolean = false): Snapshot = packageMetadata(tr(R.string.msg_the_signed_catalog_is_corrupted)) {
         val pinned = requireTrust()
         if (bytes.size > ENVELOPE_LIMIT) throw PackageException(tr(R.string.msg_catalog_is_too_large))
         val envelope = parsePackageJson(bytes)
         envelope.requireFields("keyId", "payload", "signature")
-        if (envelope.requiredString("keyId") != pinned.keyId) throw PackageException(tr(R.string.msg_unknown_catalog_key))
+        val keyId = envelope.requiredString("keyId")
+        val publicKey = when {
+            keyId == pinned.keyId -> pinned.publicKey
+            !current -> pinned.retired[keyId]
+            else -> null
+        } ?: throw PackageException(tr(R.string.msg_unknown_catalog_key))
         val payload = try {
             Base64.getDecoder().decode(envelope.requiredString("payload"))
         } catch (_: IllegalArgumentException) {
@@ -126,7 +144,7 @@ internal class SignedPackageRepository(
         }
         if (payload.size > PAYLOAD_LIMIT) throw PackageException(tr(R.string.msg_catalog_is_too_large))
         val signature = envelope.requiredString("signature").decodeHex(64)
-        val key = Ed25519PublicKeyParameters(pinned.publicKey.decodeHex(32), 0)
+        val key = Ed25519PublicKeyParameters(publicKey.decodeHex(32), 0)
         val message = DOMAIN.toByteArray() + payload
         if (!key.verify(Ed25519.Algorithm.Ed25519, null, message, 0, message.size, signature, 0)) {
             throw PackageException(tr(R.string.msg_catalog_ed25519_signature_is_invalid))
@@ -137,7 +155,7 @@ internal class SignedPackageRepository(
             throw PackageException(tr(R.string.msg_unknown_catalog_schema_or_identifier))
         }
         val revision = json.get("revision") as? Int ?: throw PackageException(tr(R.string.msg_invalid_catalog_revision))
-        if (revision < pinned.minimumRevision) throw PackageException(tr(R.string.msg_revision_is_lower_than_the_one_pinned_in))
+        if (keyId == pinned.keyId && revision < pinned.minimumRevision) throw PackageException(tr(R.string.msg_revision_is_lower_than_the_one_pinned_in))
         val entries = json.getJSONArray("packages")
         if (entries.length() > 64) throw PackageException(tr(R.string.msg_the_catalog_contains_too_many_packages))
         val records = linkedMapOf<String, Record>()
@@ -158,7 +176,7 @@ internal class SignedPackageRepository(
                 "revoked" -> false
                 else -> throw PackageException(tr(R.string.msg_unknown_package_status))
             }
-            records[manifest.id] = Record(CatalogPackage(manifest, digest, artifactSignature, pinned.keyId, url), active)
+            records[manifest.id] = Record(CatalogPackage(manifest, digest, artifactSignature, keyId, url), active)
         }
         Snapshot(revision, payload, records, bytes.copyOf())
     }

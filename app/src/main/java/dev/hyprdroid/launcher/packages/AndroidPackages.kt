@@ -9,10 +9,15 @@ internal object AndroidPackages {
     internal const val SAMPLE_KEY_ID = "bundled-sample-v1"
     internal const val SAMPLE_PUBLIC_KEY = "fd0745ace1a4be23d7f618f2921bca733d206771753832df17c5f080d57d69da"
 
+    /**
+     * Publisher key github-v2 (owner decision 2026-12-04: the github-v1 private key was lost). Revision 3
+     * re-signed every published archive unchanged; github-v1 only reads catalogues and proofs stored before.
+     */
     internal val repositoryTrust = PackageRepositoryTrust(
-        keyId = "github-v1",
-        publicKey = "6c8604bfb78dcadbd20554d47c686b04d3ea98f6339eaa3a4b54ef5f2839c093",
-        minimumRevision = 1,
+        keyId = "github-v2",
+        publicKey = "92e67f0a23e7089f96f80e903d5ad2bacb6a46bf6f73f6bb9916711bc12defa5",
+        minimumRevision = 3,
+        retired = mapOf("github-v1" to "6c8604bfb78dcadbd20554d47c686b04d3ea98f6339eaa3a4b54ef5f2839c093"),
     )
 
     private const val EMPTY_CATALOG = """{"schemaVersion":1,"packages":[]}"""
@@ -36,7 +41,7 @@ internal object AndroidPackages {
             },
         ) else emptyMap()
         val keys = mapOf(SAMPLE_KEY_ID to SAMPLE_PUBLIC_KEY) +
-            mapOf(repositoryTrust.keyId to repositoryTrust.publicKey) + fixtureKey
+            repositoryTrust.retired + mapOf(repositoryTrust.keyId to repositoryTrust.publicKey) + fixtureKey
         HyprPackageManager(
             root = root,
             catalog = bundled,

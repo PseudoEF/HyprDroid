@@ -346,9 +346,15 @@ internal const val DROIDFETCH_SAMPLE_ID = "hyprdroid.droidfetch-sample"
 
 internal const val HELLO_TILE_ID = "hello-tile"
 
+/**
+ * Current or retired publisher key: until `hypr repo update` the cached catalogue may still be signed by
+ * the retired key. The archive digest stays pinned below, so either key names the same bytes.
+ */
+private fun trustedPublisher(keyId: String) = AndroidPackages.repositoryTrust.let { keyId == it.keyId || keyId in it.retired }
+
 private fun requirePublishedHello(entry: CatalogPackage) {
     val manifest = entry.manifest
-    if (entry.keyId != "github-v1" ||
+    if (!trustedPublisher(entry.keyId) ||
         entry.sha256 != "6b3eebbae549dea3cc6c2cf6ebafe327ca62ce4fbdf06feac184536ff25ff438" ||
         manifest.id != HELLO_TILE_ID || manifest.version.toString() != "1.0.0" ||
         manifest.apiVersion != 1 || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
@@ -372,7 +378,7 @@ private fun requireOfficialV2(entry: CatalogPackage) {
     val official = officialV2Packages.singleOrNull { it.id == entry.manifest.id }
         ?: throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
     val manifest = entry.manifest
-    if (entry.keyId != "github-v1" || entry.downloadUrl == null || entry.sha256 != official.sha256 || manifest.apiVersion != 2 ||
+    if (!trustedPublisher(entry.keyId) || entry.downloadUrl == null || entry.sha256 != official.sha256 || manifest.apiVersion != 2 ||
         manifest.version.toString() != official.version || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
         manifest.permissions != official.permissions || manifest.dependencies.isNotEmpty()
     ) throw PackageException(tr(R.string.msg_the_v2_artifact_is_not_on_the_official_a))
