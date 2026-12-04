@@ -511,7 +511,6 @@
     <string name="model_brightness_unavailable">Уровень API недоступен</string>
     <string name="model_brightness_estimate">≈%1$d%% · оценка HLG</string>
     <string name="ui_rice">Rice</string>
-    <string name="ui_apply">Применить</string>
     <string name="ui_fmt_rice_card">Оформление %1$s</string>
     <string name="ui_rice_hint">Одно касание меняет цвета, скругления, рамки и обои темы. Пространства, приложения и тайлы остаются.</string>
     <string name="ui_fmt_rice_applied">Применено: %1$s</string>

@@ -517,7 +517,6 @@
     <string name="model_swipe_only" translatable="false">Swipe only</string>
     <string name="model_tap_swipe" translatable="false">Tap + Swipe</string>
     <string name="ui_rice">Rice</string>
-    <string name="ui_apply">Apply</string>
     <string name="ui_fmt_rice_card">%1$s look</string>
     <string name="ui_rice_hint">One tap changes colours, corners, borders and the theme wallpaper. Workspaces, apps and tiles stay.</string>
     <string name="ui_fmt_rice_applied">%1$s applied</string>
