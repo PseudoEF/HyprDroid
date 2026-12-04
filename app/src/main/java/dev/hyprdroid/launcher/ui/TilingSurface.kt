@@ -109,6 +109,7 @@ internal fun TilingSurface(
         val addPlugin by rememberUpdatedState(onAddPluginTile)
         val addExternal by rememberUpdatedState(onAddExternalTile)
         val removePlugin by rememberUpdatedState(onRemovePluginTile)
+        val selectModule by rememberUpdatedState(onSelectModule)
         val port = remember(onAddPluginTile != null && onRemovePluginTile != null) {
             if (onAddPluginTile == null || onRemovePluginTile == null) null
             else TileCommandPort(
@@ -123,6 +124,7 @@ internal fun TilingSurface(
                     currentEngine.windowsById().values
                         .filter { allowsExternalTile(it.moduleId) }.map { it.windowId to it.moduleId }
                 },
+                replace = { window, moduleId -> selectModule(window, moduleId) },
             )
         }
         val previewEngine = remember(engine) { mutableStateOf<WorkspaceEngine?>(null) }

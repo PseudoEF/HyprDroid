@@ -19,7 +19,17 @@ internal class TileCommandPort(
     val remove: (WindowId) -> Boolean,
     val addExternal: (String) -> WindowId? = { null },
     val externalTiles: () -> List<Pair<WindowId, String>> = { emptyList() },
+    /** Switches a tile to another module (terminal `todo`, like exec in a shell). */
+    val replace: (WindowId, String) -> Unit = { _, _ -> },
 )
+
+/**
+ * Terminal tiles that handed themselves to a module (`todo`): their log waits here until the tile
+ * returns to the terminal. In memory only; a restart starts a fresh terminal.
+ */
+internal object TerminalExec {
+    val savedLogs = androidx.compose.runtime.mutableStateMapOf<WindowId, List<CommandLine>>()
+}
 
 internal val LocalTileCommandPort = staticCompositionLocalOf<TileCommandPort?> { null }
 
