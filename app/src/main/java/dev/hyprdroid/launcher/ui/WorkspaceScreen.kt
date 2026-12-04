@@ -548,7 +548,19 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     }
     if (aboutOpen) AboutScreen { aboutOpen = false }
     if (quickEditorOpen) QuickSettingsEditor { quickEditorOpen = false }
-    if (settingsOpen) ShellSettingsScreen(panelMenu) { settingsOpen = false }
+    if (settingsOpen) {
+        // Undo restores both the previous look and the wallpaper choice it replaced.
+        val savedTheme = state.shell?.theme?.tokens
+        val savedWallpaper = state.shell?.themeWallpaper ?: false
+        var undoTo by remember { mutableStateOf<Pair<HyprTokens, Boolean>?>(null) }
+        ShellSettingsScreen(panelMenu, RiceControl(savedTheme,
+            apply = { preset, done ->
+                val before = savedTheme?.let { it to savedWallpaper }
+                actions.theme(preset, true) { undoTo = before; done() }
+            },
+            undo = { done -> undoTo?.let { (tokens, wallpaper) -> actions.theme(tokens, wallpaper) { undoTo = null; done() } } },
+        )) { settingsOpen = false }
+    }
     if (workspaceManagerOpen) WorkspaceManagerScreen(settings.workspaces, workspaceEditing) { workspaceManagerOpen = false }
     workspaceMenuId?.let { id ->
         WorkspaceQuickActions(settings.workspaces, id, workspaceEditing,

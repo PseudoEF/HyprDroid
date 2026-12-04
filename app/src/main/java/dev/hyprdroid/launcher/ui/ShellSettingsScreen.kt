@@ -12,6 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyprdroid.launcher.ui.theme.Hypr
+import dev.hyprdroid.launcher.ui.theme.HyprTokens
 
 /** Section order of the settings screen; actions without a section are not shown there. */
 internal object SettingsSection {
@@ -53,7 +58,11 @@ internal object SettingsSection {
  * the quick-access row keeps gesture alternatives (drawer, shade, panels) reachable for TalkBack.
  */
 @Composable
-internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Unit) {
+internal fun ShellSettingsScreen(
+    actions: List<AppMenuAction>,
+    rice: RiceControl? = null,
+    onClose: () -> Unit,
+) {
     val colors = Hypr.colors
     Surface(color = colors.background, contentColor = colors.text, modifier = Modifier.fillMaxSize().testTag("shell-settings")) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -63,6 +72,7 @@ internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Un
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr(R.string.ui_close_menu)) }
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                rice?.let { RiceSection(it) }
                 val grouped = actions.filter { it.section != null }.groupBy { it.section!! }
                 SettingsSection.order.forEach { section ->
                     val items = grouped[section].orEmpty()
@@ -79,8 +89,8 @@ internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Un
                     } else Surface(color = colors.surface.copy(alpha = Hypr.tokens.alpha.surface), shape = Hypr.shapes.panel) {
                         Column {
                             items.forEachIndexed { index, item ->
-                                if (index > 0) HorizontalDivider(color = colors.outline.copy(alpha = .35f), modifier = Modifier.padding(horizontal = 16.dp))
-                                SettingsRow(item) { onClose(); item.onClick() }
+                                if (index > 0) HorizontalDivider(color = colors.outline.copy(alpha = .35f), modifier = Modifier.padding(start = 68.dp, end = 16.dp))
+                                SettingsRow(item, section) { onClose(); item.onClick() }
                             }
                         }
                     }
@@ -91,13 +101,37 @@ internal fun ShellSettingsScreen(actions: List<AppMenuAction>, onClose: () -> Un
 }
 
 @Composable
-private fun SettingsRow(item: AppMenuAction, onClick: () -> Unit) {
+private fun SettingsRow(item: AppMenuAction, section: String, onClick: () -> Unit) {
     val colors = Hypr.colors
-    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = item.enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
-        Text(item.label, style = MaterialTheme.typography.bodyLarge, color = if (item.enabled) colors.text else colors.textMuted)
-        item.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMuted) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(enabled = item.enabled, role = Role.Button, onClick = onClick)
+        .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionGlyph(section)
+        Column(Modifier.weight(1f)) {
+            Text(item.label, style = MaterialTheme.typography.bodyLarge, color = if (item.enabled) colors.text else colors.textMuted)
+            item.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMuted) }
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = colors.textMuted)
     }
+}
+
+/** What the rice carousel needs from the shell: the saved look and a way to save another or go back. */
+internal class RiceControl(
+    val current: HyprTokens?,
+    val apply: (HyprTokens, () -> Unit) -> Unit,
+    val undo: (() -> Unit) -> Unit,
+)
+
+@Composable
+private fun RiceSection(control: RiceControl) {
+    val colors = Hypr.colors
+    var applied by remember { mutableStateOf<String?>(null) }
+    Text(tr(R.string.ui_rice), style = MaterialTheme.typography.labelLarge, color = colors.accent, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+    RiceCarousel(control.current?.id) { preset -> control.apply(preset) { applied = preset.id } }
+    val done = applied
+    if (done != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("settings-rice-applied"), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr(R.string.ui_fmt_rice_applied, riceTitle(done)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { control.undo { applied = null } }, modifier = Modifier.heightIn(min = 48.dp).testTag("settings-rice-undo")) { Text(tr(R.string.ui_undo)) }
+    } else Text(tr(R.string.ui_rice_hint), style = MaterialTheme.typography.bodySmall, color = colors.textMuted, modifier = Modifier.padding(top = 6.dp))
 }
 
 /** Power symbol drawn as vectors: the font glyph U+23FB is missing on many devices and showed a box. */
