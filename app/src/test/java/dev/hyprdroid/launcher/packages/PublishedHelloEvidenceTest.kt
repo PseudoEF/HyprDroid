@@ -17,7 +17,8 @@ class PublishedHelloEvidenceTest {
         val root = folder.newFolder()
         val catalog = fixture("catalog.json")
         val archive = fixture("hello-tile-1.0.0.hyp")
-        val trust = AndroidPackages.repositoryTrust
+        // The fixture catalogue is the published revision signed by github-v1, before the key rotation.
+        val trust = PackageRepositoryTrust("github-v1", AndroidPackages.repositoryTrust.retired.getValue("github-v1"), 1)
         val registry = FilePackageRegistry(root)
         val repo = SignedPackageRepository(trust, root.resolve("catalog.json"), PackageDownload { url, limit ->
             val bytes = when (url) {
