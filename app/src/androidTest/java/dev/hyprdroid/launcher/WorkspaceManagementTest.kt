@@ -48,6 +48,8 @@ class WorkspaceManagementTest {
             compose.onNodeWithTag("workspace-name-field").performTextReplacement("chat")
             compose.onNodeWithTag("workspace-name-save").performClick()
             compose.waitUntil(5_000) { names().last() == "chat" }
+            // The stored name lands before the badge recomposes; wait for the label as well.
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("chat").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("chat").assertExists()
             captureShellScreen("w2-named-workspaces")
 
