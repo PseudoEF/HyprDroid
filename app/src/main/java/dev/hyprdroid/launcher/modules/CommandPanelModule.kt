@@ -187,7 +187,9 @@ internal object CommandPanelModule : TileModule {
                 } catch (_: IOException) {
                     emptyList()
                 }
-                completion.suggestions(catalog, installed)
+                val modules = if (tilePort == null) emptyList() else
+                    moduleLaunchNames(manager.installedIds.value.filterTo(mutableSetOf()) { dev.hyprdroid.launcher.packages.allowsExternalTile(it) })
+                completion.suggestions(catalog, installed, modules)
             }
         }
 

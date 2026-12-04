@@ -55,4 +55,12 @@ class ModuleShortcutCommandTest {
             "[##########----------]",
         ), tileAsText(tree))
     }
+
+    @Test
+    fun completionOffersInstalledModuleNames() {
+        val names = moduleLaunchNames(setOf("todo-tile", "droidfetch-tile"))
+        assertEquals(listOf("droidfetch", "droidfetch-tile", "todo", "todo-tile"), names)
+        assertEquals(listOf("todo", "todo-tile"), TerminalCompletion("to").suggestions(emptyList(), emptyList(), names))
+        assertEquals(listOf("droidfetch", "droidfetch-tile"), TerminalCompletion("dr").suggestions(emptyList(), emptyList(), names))
+    }
 }
