@@ -51,25 +51,34 @@ internal fun riceTitle(id: String) = when (id) {
  * miniature home drawn from that preset's own tokens, so the picture always matches what one tap applies.
  */
 @Composable
-internal fun RiceCarousel(currentId: String?, onApply: (HyprTokens) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).testTag("settings-rice"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun RiceCarousel(
+    currentId: String?,
+    onApply: (HyprTokens) -> Unit,
+    tagPrefix: String = "settings-rice",
+    enabled: Boolean = true,
+    /** The selected preset has local edits: tapping it again restores the preset. */
+    modified: Boolean = false,
+    compact: Boolean = false,
+) {
+    val width = if (compact) 88.dp else 116.dp
+    Row(Modifier.horizontalScroll(rememberScrollState()).testTag(tagPrefix), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HyprPresets.ALL.forEach { preset ->
             val selected = preset.id == currentId
-            val title = riceTitle(preset.id)
+            val title = riceTitle(preset.id) + if (selected && modified) tr(R.string.ui_modified) else ""
             Column(
-                Modifier.width(116.dp).clip(Hypr.shapes.item)
-                    .clickable(role = Role.Button, onClickLabel = tr(R.string.ui_apply)) { if (!selected) onApply(preset) }
+                Modifier.width(width).clip(Hypr.shapes.item)
+                    .clickable(enabled = enabled, role = Role.Button, onClickLabel = tr(R.string.ui_apply)) {
+                        if (!selected || modified) onApply(preset)
+                    }
                     .semantics { this.selected = selected; contentDescription = tr(R.string.ui_fmt_rice_card, title) }
-                    .testTag("settings-rice-${preset.id}")
+                    .testTag("$tagPrefix-${preset.id}")
                     .padding(bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                RicePreview(preset, selected)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) Hypr.colors.accent else Hypr.colors.text, modifier = Modifier.weight(1f))
-                }
+                RicePreview(preset, selected, width, if (compact) 148.dp else 196.dp)
+                Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) Hypr.colors.accent else Hypr.colors.text)
             }
         }
     }
@@ -77,10 +86,10 @@ internal fun RiceCarousel(currentId: String?, onApply: (HyprTokens) -> Unit) {
 
 /** Phone-shaped miniature: wallpaper, top bar, three tiles and the dock, in the preset's colours and corners. */
 @Composable
-private fun RicePreview(tokens: HyprTokens, selected: Boolean) {
+private fun RicePreview(tokens: HyprTokens, selected: Boolean, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
     val colors = tokens.palette.toColors()
     val frame = Hypr.shapes.item
-    Box(Modifier.size(116.dp, 196.dp).clip(frame)
+    Box(Modifier.size(width, height).clip(frame)
         .border(if (selected) 2.dp else 1.dp, if (selected) Hypr.colors.accent else Hypr.colors.outline, frame)) {
         Canvas(Modifier.fillMaxSize()) { drawMiniHome(colors, tokens.shape.tileDp.dp.toPx() / 3f) }
     }

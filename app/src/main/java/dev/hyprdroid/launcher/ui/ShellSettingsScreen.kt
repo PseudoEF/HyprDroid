@@ -126,7 +126,7 @@ private fun RiceSection(control: RiceControl) {
     val colors = Hypr.colors
     var applied by remember { mutableStateOf<String?>(null) }
     Text(tr(R.string.ui_rice), style = MaterialTheme.typography.labelLarge, color = colors.accent, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-    RiceCarousel(control.current?.id) { preset -> control.apply(preset) { applied = preset.id } }
+    RiceCarousel(control.current?.id, onApply = { preset -> control.apply(preset) { applied = preset.id } })
     val done = applied
     if (done != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("settings-rice-applied"), verticalAlignment = Alignment.CenterVertically) {
         Text(tr(R.string.ui_fmt_rice_applied, riceTitle(done)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

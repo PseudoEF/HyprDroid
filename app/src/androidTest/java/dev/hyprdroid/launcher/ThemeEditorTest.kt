@@ -40,7 +40,7 @@ class ThemeEditorTest {
         try {
             await("home-pager")
             openEditor(capture = true)
-            compose.onNodeWithTag("theme-preset-forge").performClick()
+            compose.onNodeWithTag("theme-preset-forge").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals("A draft is only a preview", HyprPresets.MOCHA, stored())
             UiDevice.getInstance(instrumentation).pressBack()
@@ -48,7 +48,7 @@ class ThemeEditorTest {
             assertEquals(HyprPresets.MOCHA, stored())
 
             openEditor()
-            compose.onNodeWithTag("theme-preset-forge").performClick()
+            compose.onNodeWithTag("theme-preset-forge").performScrollTo().performClick()
             compose.onNodeWithTag("theme-apply").performScrollTo().performClick()
             gone("theme-editor")
             compose.waitUntil(5_000) { stored() == HyprPresets.FORGE }
