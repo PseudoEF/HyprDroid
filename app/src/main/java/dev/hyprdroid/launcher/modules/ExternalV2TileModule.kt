@@ -233,7 +233,7 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
     readTime = {
         val now = ZonedDateTime.now()
         TileClockV2(now.toLocalDate().toString(), now.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
-            now.format(DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.ROOT)))
+            now.format(DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.ROOT)), now.offset.totalSeconds / 60)
     },
     readBattery = {
         val sticky = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -254,6 +254,9 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
             SystemClock.elapsedRealtime() / 1000)
     },
     readLanguage = { dev.hyprdroid.launcher.ui.HyprStrings.language() },
+    readWeather = {
+        dev.hyprdroid.launcher.weather.WeatherStore.snapshot(app)?.let { TileWeatherV2(it.place, it.temperature, it.code, it.updated) }
+    },
 )
 
 /**

@@ -287,7 +287,7 @@ static int deadline(timer_t *timer) {
 
 static jbyteArray run(JNIEnv *env, jbyteArray input, jbyteArray state, jint event, int api, int capabilities) {
     jsize n = (*env)->GetArrayLength(env, input), state_len = (*env)->GetArrayLength(env, state);
-    if (n <= 0 || n > (jsize) SOURCE_LIMIT || state_len > (api == 2 ? 2048 : 512) || event < 0 || event > (api == 2 ? 5 : 2) || capabilities < 0 || capabilities > 15) return NULL;
+    if (n <= 0 || n > (jsize) SOURCE_LIMIT || state_len > (api == 2 ? 2048 : 512) || event < 0 || event > (api == 2 ? 5 : 2) || capabilities < 0 || capabilities > 31) return NULL;
     timer_t timer;
     if (!deadline(&timer)) return NULL;
     unsigned char source[SOURCE_LIMIT];

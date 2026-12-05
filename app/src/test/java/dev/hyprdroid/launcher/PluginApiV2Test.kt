@@ -11,6 +11,7 @@ import dev.hyprdroid.launcher.plugins.TileSystemSnapshotV2
 import dev.hyprdroid.launcher.plugins.TileTimer
 import dev.hyprdroid.launcher.plugins.tileSystemV2
 import dev.hyprdroid.launcher.plugins.TileDeviceV2
+import dev.hyprdroid.launcher.plugins.TileWeatherV2
 import dev.hyprdroid.launcher.plugins.TileClockV2
 import dev.hyprdroid.launcher.plugins.TileStateV2
 import dev.hyprdroid.launcher.plugins.TileStateValue
@@ -100,6 +101,18 @@ class PluginApiV2Test {
         assertEquals(TileSystemSnapshotV2(null, null, null), none)
         val battery = tileSystemV2(setOf("system.battery"), { error("time exposed") }, { TileBatteryV2(101, true) })
         assertEquals(TileSystemSnapshotV2(null, null, true), battery)
+    }
+
+    @Test
+    fun weatherIsReadOnlyWithSystemWeatherAndBounded() {
+        val moscow = TileWeatherV2("Moscow, Russia", -3.2, 73, "14:05")
+        fun weather(permissions: Set<String>, value: TileWeatherV2?) =
+            tileSystemV2(permissions, { error("time") }, { error("battery") }, { error("device") }, { "en" }, { value }).weather
+        assertEquals(moscow, weather(setOf("ui.tile", "system.weather"), moscow))
+        assertEquals(null, weather(setOf("ui.tile"), moscow))
+        assertEquals(null, weather(setOf("system.weather"), moscow.copy(temperature = 140.0)))
+        assertEquals(null, weather(setOf("system.weather"), moscow.copy(code = 120)))
+        assertEquals(null, weather(setOf("system.weather"), moscow.copy(place = "x".repeat(65))))
     }
 
     @Test

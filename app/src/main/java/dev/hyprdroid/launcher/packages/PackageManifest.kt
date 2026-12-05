@@ -62,7 +62,7 @@ internal data class PackageManifest(
         private val fields = setOf("id", "version", "apiVersion", "runtime", "entry", "permissions", "dependencies")
         private val permissionsV1 = setOf("terminal.print", "system.device", "system.battery", "ui.window", "ui.tile")
 
-        private val permissionsV2 = setOf("ui.tile", "state.local", "system.battery", "system.time", "system.device")
+        private val permissionsV2 = setOf("ui.tile", "state.local", "system.battery", "system.time", "system.device", "system.weather")
 
         fun decode(json: JSONObject): PackageManifest {
             if (json.keys().asSequence().toSet() != fields) throw PackageException(tr(R.string.msg_invalid_manifest_fields))

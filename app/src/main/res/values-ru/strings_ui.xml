@@ -516,4 +516,15 @@
     <string name="ui_fmt_rice_applied">Применено: %1$s</string>
     <string name="ui_undo">Отменить</string>
     <string name="mod_back_to_terminal">Терминал</string>
+    <string name="ui_weather">Погода</string>
+    <string name="ui_weather_not_set">Место не выбрано: модули погоды пока ничего не показывают.</string>
+    <string name="ui_fmt_weather_current">Место: %1$s</string>
+    <string name="ui_weather_city">Город</string>
+    <string name="ui_weather_search">Найти</string>
+    <string name="ui_weather_not_found">Ничего не найдено</string>
+    <string name="ui_weather_no_connection">Нет связи с Open-Meteo</string>
+    <string name="ui_weather_remove">Удалить</string>
+    <string name="ui_weather_hint_set">Для модулей погоды: %1$s</string>
+    <string name="ui_weather_hint_unset">Место для модулей погоды</string>
+    <string name="ui_weather_privacy">HyprDroid отправляет в Open-Meteo (open-meteo.com) название города для поиска, а затем координаты места, округлённые примерно до километра, — не чаще раза в 30 минут и только пока модуль погоды на экране. Без аккаунта и ключа. Сами модули доступа к сети не имеют.</string>
 </resources>

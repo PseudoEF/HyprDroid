@@ -10,8 +10,9 @@ internal const val TILE_CONTEXT_V2_LIMIT = 2_048
 internal const val TILE_SOURCE_LIMIT = 16_384
 internal const val TILE_FRAME_LIMIT = 16_385
 internal const val TILE_CAPABILITY_DEVICE = 8
-/** Every capability bit the worker accepts: state, time, battery, device. */
-internal const val TILE_CAPABILITIES_V2 = 15
+internal const val TILE_CAPABILITY_WEATHER = 16
+/** Every capability bit the worker accepts: state, time, battery, device, weather. */
+internal const val TILE_CAPABILITIES_V2 = 31
 
 internal data class WireRequestV2(val context: ByteArray, val event: Int, val capabilities: Int)
 
@@ -21,8 +22,9 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     val clockAllowed = "system.time" in input.permissions
     val batteryAllowed = "system.battery" in input.permissions
     val deviceAllowed = "system.device" in input.permissions
+    val weatherAllowed = "system.weather" in input.permissions
     val capabilities = (if (stateAllowed) 1 else 0) or (if (clockAllowed) 2 else 0) or (if (batteryAllowed) 4 else 0) or
-        (if (deviceAllowed) TILE_CAPABILITY_DEVICE else 0)
+        (if (deviceAllowed) TILE_CAPABILITY_DEVICE else 0) or (if (weatherAllowed) TILE_CAPABILITY_WEATHER else 0)
     require(stateAllowed || input.state.isEmpty())
     TileStateV2.encode(input.state)
     val buffer = ByteArrayOutputStream()
@@ -56,6 +58,12 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     token(device?.sdk?.toString().orEmpty())
     token(device?.uptimeSeconds?.toString().orEmpty())
     token(input.system.language?.takeIf { TILE_LANGUAGE.matches(it) }.orEmpty())
+    token(clock?.utcOffsetMinutes?.takeIf { it in -1080..1080 }?.toString().orEmpty())
+    val weather = input.system.weather.takeIf { weatherAllowed }
+    token(weather?.place.orEmpty())
+    token(weather?.temperature?.let { String.format(java.util.Locale.ROOT, "%.1f", it) }.orEmpty())
+    token(weather?.code?.toString().orEmpty())
+    token(weather?.updated.orEmpty())
     require(input.interaction == null || input.signal == null)
     val interaction = input.interaction
     val id = interaction?.id ?: (input.signal as? TileSignal.Timer)?.id.orEmpty()
