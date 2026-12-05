@@ -13,7 +13,7 @@
 
 *The same layout in four rices — Monolith, Velvet, Forge and Mocha. Every look is data: one token system, no hard-coded themes. Screenshots come from the CI emulator (Android 17).*
 
-> **Status: public Alpha (v1.0.0-alpha.2).** Tested on the author's Pixel 9 and on Android 15/17 emulators in CI; expect rough edges. English and Russian interface. See [Known limitations](#known-limitations).
+> **Status: public Alpha (v1.0.0-alpha.3).** Tested on the author's Pixel 9 and on Android 15/17 emulators in CI; expect rough edges. English and Russian interface. See [Known limitations](#known-limitations).
 
 ## What it does
 
