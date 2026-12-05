@@ -142,7 +142,9 @@ private fun ShellClock() {
             }
         }
     }
-    Text(DateFormat.getTimeFormat(context).format(Date(now)), maxLines = 1, softWrap = false,
+    // Like the Android status bar: no AM/PM in the bar. "8:15 AM" squeezed the workspace row and cut "+".
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+    Text(DateFormat.format(pattern, now).toString(), maxLines = 1, softWrap = false,
         fontFamily = Hypr.monoFamily, style = MaterialTheme.typography.labelLarge, color = Hypr.colors.text)
 }
 
