@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-VERSION_NAME="${HYPRDROID_VERSION_NAME:-1.0.0-alpha.4}"
+VERSION_NAME="${HYPRDROID_VERSION_NAME:-1.0.0-alpha.5}"
 package=dev.hyprdroid.launcher
 report=.local/upgrade-report
 mkdir -p "$report"
