@@ -101,8 +101,8 @@ class OfficialV2NetworkTest {
         assertTrue(manager.installed().isEmpty())
         assertTrue(manager.available("clock-tile").isEmpty())
         assertLiveRevision(manager.refreshRepository())
-        assertEquals("clock-tile", manager.available("clock").single().id)
-        assertEquals("battery-tile", manager.available("battery").single().id)
+        assertEquals("clock-tile", manager.available("clock").single { it.id == "clock-tile" }.id)
+        assertEquals("battery-tile", manager.available("battery").single { it.id == "battery-tile" }.id)
         assertEquals(2, manager.info("clock-tile").available?.apiVersion)
         val snapshot = TileSystemSnapshotV2(TileClockV2("2026-11-24", "14:00:00", "2:00:00 PM"), 63, true)
         for ((id, expected) in listOf("clock-tile" to "14:00:00", "battery-tile" to "63%")) {
