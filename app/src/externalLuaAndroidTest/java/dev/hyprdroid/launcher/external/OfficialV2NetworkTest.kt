@@ -43,7 +43,7 @@ class OfficialV2NetworkTest {
     fun migrateLegacy(): Unit = runBlocking {
         assertTrue(BuildConfig.V2_OFFICIAL_LUA)
         assertTrue(app.assets.list("hypr-packages-v2").orEmpty().isEmpty())
-        assertEquals(3, manager.refreshRepository())
+        assertLiveRevision(manager.refreshRepository())
         val official = TileStateSlot("clock-tile", 2, clockWindow, "github-v1")
         assertEquals(emptyMap<String, TileStateValue>(), store.loadTileStateV2(official))
         assertThrows(PackageException::class.java) { manager.install("clock-tile") }
@@ -90,7 +90,7 @@ class OfficialV2NetworkTest {
         // Seeded from revision 2 under the retired github-v1 key; it must work before and after the
         // refresh to revision 3, which re-signed the same archive under github-v2.
         runInstalledClock()
-        assertEquals(3, manager.refreshRepository())
+        assertLiveRevision(manager.refreshRepository())
         runInstalledClock()
     }
 
@@ -100,7 +100,7 @@ class OfficialV2NetworkTest {
         assertTrue(app.assets.list("hypr-packages-v2").orEmpty().isEmpty())
         assertTrue(manager.installed().isEmpty())
         assertTrue(manager.available("clock-tile").isEmpty())
-        assertEquals(3, manager.refreshRepository())
+        assertLiveRevision(manager.refreshRepository())
         assertEquals("clock-tile", manager.available("clock").single().id)
         assertEquals("battery-tile", manager.available("battery").single().id)
         assertEquals(2, manager.info("clock-tile").available?.apiVersion)
@@ -119,4 +119,8 @@ class OfficialV2NetworkTest {
         assertNotNull(ExperimentalExternalLua.run(app, manager.verifiedHelloTile(),
             dev.hyprdroid.launcher.plugins.TileRequest()))
     }
+
+    /** The live catalogue keeps growing; it must be at least the revision this APK pins for github-v2. */
+    private fun assertLiveRevision(revision: Int) =
+        assertTrue("live catalogue revision $revision", revision >= dev.hyprdroid.launcher.packages.AndroidPackages.repositoryTrust.minimumRevision)
 }
