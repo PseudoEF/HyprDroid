@@ -99,6 +99,12 @@ android {
     }
     // Showcase rices from the repository root are test fixtures for the dotfile round trip.
     sourceSets["androidTest"].assets.srcDir("../rices")
+    // Trusted Lua v1 sample runtime (LuaJ, LuaPluginService, v1 sample assets): developer and experimental only.
+    for (variant in listOf("developer", "experimental")) sourceSets[variant].apply {
+        java.srcDir("src/trustedLua/java")
+        assets.srcDir("src/trustedLua/assets")
+    }
+    for (variant in listOf("debug", "release")) sourceSets[variant].java.srcDir("src/noTrustedLua/java")
     sourceSets["experimental"].java.srcDir("src/externalLua/java")
     sourceSets["experimental"].aidl.srcDir("src/externalLua/aidl")
     sourceSets["release"].java.srcDir("src/noExternalLua/java")
@@ -178,7 +184,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.bouncycastle:bcprov-jdk18on:1.86")
     implementation("com.google.code.gson:gson:2.13.2")
-    implementation("org.luaj:luaj-jse:3.0.1")
+    // Trusted Lua v1 sample runtime only; public builds carry no LuaJ.
+    "developerImplementation"("org.luaj:luaj-jse:3.0.1")
+    "experimentalImplementation"("org.luaj:luaj-jse:3.0.1")
     implementation("org.tomlj:tomlj:2.2.0") // Apache-2.0, bundles ANTLR runtime (BSD-3); dotfiles parser and writer
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

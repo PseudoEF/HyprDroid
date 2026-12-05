@@ -15,7 +15,7 @@ class TilePluginTest {
 
     @Test
     fun bundledTileRendersDeviceAndFreshBatteryOnRefresh() {
-        val source = sequenceOf(File("src/main/assets", plugin.asset), File("app/src/main/assets", plugin.asset))
+        val source = sequenceOf(File("src/trustedLua/assets", plugin.asset), File("app/src/trustedLua/assets", plugin.asset))
             .first { it.isFile }.readBytes()
         fun frame(percent: Int?, event: String?): List<TileNode> {
             val snapshot = PluginInputs(PluginDevice("Test", "Device", "15", 35), PluginBattery(percent, false))

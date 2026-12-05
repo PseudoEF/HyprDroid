@@ -42,7 +42,7 @@ class HyprPackageManagerTest {
     @Test
     fun bundledCatalogInstallsAuthenticArchiveAndRegistrySurvivesReopen() {
         val root = temporaryFolder.newFolder()
-        val assetPath = "src/main/assets/hypr-packages"
+        val assetPath = "src/trustedLua/assets/hypr-packages"
         val assets = sequenceOf(File(assetPath), File("app", assetPath)).first { it.isDirectory }
         val catalog = BundledPackageCatalog { assets.resolve("catalog.json").inputStream() }
         val source = PackageArtifactSource { assets.resolve(it.filename).inputStream() }

@@ -13,7 +13,7 @@ class TrustedLuaRuntimeTest {
     @Test
     fun bundledDroidFetchDisplaysPermissionBoundDeviceAndBatteryData() {
         val plugin = BuiltInLuaPlugin.DROIDFETCH
-        val path = "src/main/assets/${plugin.asset}"
+        val path = "src/trustedLua/assets/${plugin.asset}"
         val asset = sequenceOf(File(path), File("app", path)).first { it.isFile }
         val text = "Google Pixel\nAndroid 15 (API 35)\nБатарея: 73% (зарядка)"
 

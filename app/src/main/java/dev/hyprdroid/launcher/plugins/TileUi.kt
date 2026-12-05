@@ -4,8 +4,6 @@ import dev.hyprdroid.launcher.ui.tr
 
 import dev.hyprdroid.launcher.R
 
-import org.luaj.vm2.LuaError
-import org.luaj.vm2.LuaValue
 
 internal enum class TileElement(val wire: String, val minimumApi: Int = 1) {
     TEXT("text"), BUTTON("button"), COLUMN("column"), ROW("row"), PROGRESS("progress"),
@@ -42,55 +40,10 @@ internal const val TILE_STATE_LIMIT = 512
 
 /** A bounded preorder stream of scalar strings. The receiver independently decodes it. */
 internal object TileUiCodec {
-    private const val MAX_NODES = 48
-    private const val MAX_DEPTH = 6
-    private const val MAX_TEXT = 256
-    private const val MAX_TOTAL_TEXT = 4096
-
-    fun fromLua(value: LuaValue): TileNode {
-        val fields = mutableListOf<String>()
-        fun walk(node: LuaValue, depth: Int) {
-            require(depth <= MAX_DEPTH && fields.size < MAX_NODES * 3)
-            val table = node.checktable()
-            val type = element(luaString(table.rawget("type"), 24))
-            require(type.minimumApi == 1)
-            val allowed = when (type) {
-                TileElement.TEXT, TileElement.PROGRESS -> setOf("type", "value")
-                TileElement.BUTTON -> setOf("type", "id", "text")
-                TileElement.SPACER -> setOf("type", "size")
-                else -> setOf("type", "children")
-            }
-            require(table.keys().size <= allowed.size && table.keys().all {
-                it.type() == LuaValue.TSTRING && it.tojstring() in allowed
-            })
-            fields += type.wire
-            when (type) {
-                TileElement.TEXT -> fields += luaString(table.rawget("value"), MAX_TEXT)
-                TileElement.BUTTON -> {
-                    fields += luaString(table.rawget("id"), 32)
-                    fields += luaString(table.rawget("text"), MAX_TEXT)
-                }
-                TileElement.PROGRESS, TileElement.SPACER -> {
-                    val value = table.rawget(if (type == TileElement.SPACER) "size" else "value")
-                    require(value.type() == LuaValue.TNUMBER)
-                    fields += value.tojstring()
-                }
-                else -> {
-                    val children = table.rawget("children").checktable()
-                    val count = children.rawlen()
-                    require(count in 0..MAX_NODES && children.keys().size == count)
-                    fields += count.toString()
-                    for (index in 1..count) walk(children.rawget(index), depth + 1)
-                }
-            }
-        }
-        return try {
-            walk(value, 1)
-            decode(fields)
-        } catch (_: IllegalArgumentException) {
-            throw LuaError(tr(R.string.msg_invalid_tile_interface_description))
-        }
-    }
+    internal const val MAX_NODES = 48
+    internal const val MAX_DEPTH = 6
+    internal const val MAX_TEXT = 256
+    internal const val MAX_TOTAL_TEXT = 4096
 
     fun encode(root: TileNode, apiVersion: Int = 1): ArrayList<String> = arrayListOf<String>().also { fields ->
         fun walk(node: TileNode) {
@@ -162,12 +115,8 @@ internal object TileUiCodec {
         return requireNotNull(toFloatOrNull()).also { require(it.isFinite()) }
     }
 
-    private fun element(name: String) = requireNotNull(TileElement.entries.firstOrNull { it.wire == name })
+    internal fun element(name: String) = requireNotNull(TileElement.entries.firstOrNull { it.wire == name })
 
-    fun luaString(value: LuaValue, limit: Int): String {
-        require(value.type() == LuaValue.TSTRING && value.checkstring().m_length <= limit * 3)
-        return value.tojstring().also { require(it.isPluginText(limit)) }
-    }
 }
 
 internal fun TileNode.containsButton(id: String): Boolean = when (this) {
