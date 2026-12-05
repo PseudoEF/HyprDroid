@@ -110,11 +110,14 @@ internal class SignedPackageRepository(
         val proof = decode(bytes)
         val record = proof.records[manifest.id]
         val latest = load()?.records?.get(manifest.id)
-        if (record?.active != true || record.entry.manifest != manifest ||
-            latest?.active != true || !latest.entry.sameContent(record.entry)
+        val installed = record?.entry
+        if (record?.active != true || installed?.manifest != manifest || latest?.active != true ||
+            latest.entry.manifest.version < manifest.version ||
+            latest.entry.manifest.version == manifest.version && !latest.entry.sameContent(installed)
         ) throw PackageException(tr(R.string.msg_the_installed_version_is_not_confirmed_b))
-        // The current catalogue's entry carries the current key and signature for the same bytes.
-        return latest.entry
+        // Same bytes: the current entry carries the current key and signature. An older installed version
+        // keeps its own signed record until the user updates it or the catalogue revokes the package.
+        return if (latest.entry.sameContent(installed)) latest.entry else installed
     }
 
     private fun load(): Snapshot? {

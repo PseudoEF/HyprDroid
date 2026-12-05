@@ -390,8 +390,8 @@ private fun requireOfficialV2(entry: CatalogPackage) {
     val official = officialV2Packages.singleOrNull { it.id == entry.manifest.id }
         ?: throw PackageException(tr(R.string.msg_the_v2_package_is_not_allowed))
     val manifest = entry.manifest
-    if (!trustedPublisher(entry.keyId) || entry.downloadUrl == null || entry.sha256 != official.sha256 || manifest.apiVersion != 2 ||
-        manifest.version.toString() != official.version || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
+    if (!trustedPublisher(entry.keyId) || entry.downloadUrl == null || official.releases[manifest.version.toString()] != entry.sha256 ||
+        manifest.apiVersion != 2 || manifest.runtime != "lua" || manifest.entry != "main.lua" ||
         manifest.permissions != official.permissions || manifest.dependencies.isNotEmpty()
     ) throw PackageException(tr(R.string.msg_the_v2_artifact_is_not_on_the_official_a))
 }

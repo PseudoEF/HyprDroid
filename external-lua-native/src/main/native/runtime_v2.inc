@@ -82,7 +82,7 @@ static int state_set_v2(lua_State *L) {
 static int system_get_v2(lua_State *L) {
     const char *key = strict_string(L, 1, 24);
     if (strcmp(key, "device.time") && strcmp(key, "battery.level") && strcmp(key, "battery.charging") &&
-        strcmp(key, "device.info")) {
+        strcmp(key, "device.info") && strcmp(key, "ui.language")) {
         return luaL_error(L, "unknown system field");
     }
     lua_getfield(L, LUA_REGISTRYINDEX, "system.v2");
@@ -198,6 +198,15 @@ static void init_context_v2(lua_State *L, Reader *in) {
     if (device_fields == 4) lua_setfield(L, -2, "device.info");
     else if (device_fields == 0) lua_pop(L, 1);
     else luaL_error(L, "incomplete device fields");
+    // ui.language: 2-3 lowercase letters or empty; part of ui.tile, which every v2 tile holds.
+    push_token(L, in);
+    size_t language_len;
+    const char *language = strict_string(L, -1, 3);
+    language_len = strlen(language);
+    int language_ok = language_len >= 2;
+    for (size_t i = 0; i < language_len; i++) language_ok &= language[i] >= 'a' && language[i] <= 'z';
+    if (language_len && !language_ok) luaL_error(L, "invalid language");
+    if (language_ok) lua_setfield(L, -2, "ui.language"); else lua_pop(L, 1);
     lua_setfield(L, LUA_REGISTRYINDEX, "system.v2");
 }
 
