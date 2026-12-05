@@ -82,7 +82,7 @@ static int state_set_v2(lua_State *L) {
 static int system_get_v2(lua_State *L) {
     const char *key = strict_string(L, 1, 24);
     if (strcmp(key, "device.time") && strcmp(key, "battery.level") && strcmp(key, "battery.charging") &&
-        strcmp(key, "device.info") && strcmp(key, "ui.language")) {
+        strcmp(key, "device.info") && strcmp(key, "ui.language") && strcmp(key, "weather.now")) {
         return luaL_error(L, "unknown system field");
     }
     lua_getfield(L, LUA_REGISTRYINDEX, "system.v2");
@@ -207,6 +207,47 @@ static void init_context_v2(lua_State *L, Reader *in) {
     for (size_t i = 0; i < language_len; i++) language_ok &= language[i] >= 'a' && language[i] <= 'z';
     if (language_len && !language_ok) luaL_error(L, "invalid language");
     if (language_ok) lua_setfield(L, -2, "ui.language"); else lua_pop(L, 1);
+    // device.time.utcOffset: minutes in -1080..1080, only next to a granted device.time.
+    push_token(L, in);
+    const char *offset = strict_string(L, -1, 5);
+    if (*offset) {
+        char *offset_end;
+        long minutes = strtol(offset, &offset_end, 10);
+        if (*offset_end || minutes < -1080 || minutes > 1080) luaL_error(L, "invalid utc offset");
+        lua_pop(L, 1);
+        lua_getfield(L, -1, "device.time");
+        if (lua_istable(L, -1) && (r->capabilities & 2)) {
+            lua_pushinteger(L, minutes);
+            lua_setfield(L, -2, "utcOffset");
+        }
+        lua_pop(L, 1);
+    } else lua_pop(L, 1);
+    // weather.now: place, temp (°C), code (WMO 0..99), updated; all four or none, only with system.weather.
+    {
+        push_token(L, in);
+        const char *place = strict_string(L, -1, 64);
+        push_token(L, in);
+        const char *temp = strict_string(L, -1, 8);
+        push_token(L, in);
+        const char *code = strict_string(L, -1, 2);
+        push_token(L, in);
+        const char *updated = strict_string(L, -1, 8);
+        int present = (*place != 0) + (*temp != 0) + (*code != 0) + (*updated != 0);
+        if (present != 0 && present != 4) luaL_error(L, "incomplete weather fields");
+        if (present == 4 && (r->capabilities & 16)) {
+            char *temp_end, *code_end;
+            double degrees = strtod(temp, &temp_end);
+            long wmo = strtol(code, &code_end, 10);
+            if (*temp_end || degrees < -100 || degrees > 100 || *code_end || wmo < 0 || wmo > 99) luaL_error(L, "invalid weather");
+            lua_createtable(L, 0, 4);
+            lua_pushvalue(L, -5); lua_setfield(L, -2, "place");
+            lua_pushnumber(L, degrees); lua_setfield(L, -2, "temp");
+            lua_pushinteger(L, wmo); lua_setfield(L, -2, "code");
+            lua_pushvalue(L, -2); lua_setfield(L, -2, "updated");
+            lua_setfield(L, -6, "weather.now");
+        }
+        lua_pop(L, 4);
+    }
     lua_setfield(L, LUA_REGISTRYINDEX, "system.v2");
 }
 

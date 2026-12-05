@@ -232,6 +232,9 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     var quickEditorOpen by rememberSaveable { mutableStateOf(false) }
     var powerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var weatherOpen by rememberSaveable { mutableStateOf(false) }
+    val weatherContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val weatherPlace by remember(weatherContext) { dev.hyprdroid.launcher.weather.WeatherStore.place(weatherContext) }.collectAsState()
     var workspaceManagerOpen by rememberSaveable { mutableStateOf(false) }
     var workspaceMenuId by remember { mutableStateOf<Int?>(null) }
     var renameWorkspaceId by remember { mutableStateOf<Int?>(null) }
@@ -433,6 +436,9 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         }
 
         val y = SettingsSection.SYSTEM
+        add(AppMenuAction(tr(R.string.ui_weather), section = y,
+            hint = weatherPlace?.let { tr(R.string.ui_weather_hint_set, it.name) } ?: tr(R.string.ui_weather_hint_unset),
+            glyph = SettingsGlyph.WEATHER) { weatherOpen = true })
         add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), glyph = SettingsGlyph.POWER, onClick = openPower))
         add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), glyph = SettingsGlyph.HOME, onClick = actions.otherLauncher))
         add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate), glyph = SettingsGlyph.INFO) { aboutOpen = true })
@@ -547,6 +553,7 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         ControlCenter(onClose = { controlOpen = false }, onEdit = { controlOpen = false; quickEditorOpen = true }, onPower = { controlOpen = false; openPower() })
     }
     if (aboutOpen) AboutScreen { aboutOpen = false }
+    if (weatherOpen) WeatherPlaceDialog { weatherOpen = false }
     if (quickEditorOpen) QuickSettingsEditor { quickEditorOpen = false }
     if (settingsOpen) {
         // Undo restores both the previous look and the wallpaper choice it replaced.

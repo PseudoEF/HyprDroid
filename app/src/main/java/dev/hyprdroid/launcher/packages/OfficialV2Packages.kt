@@ -25,6 +25,11 @@ internal val officialV2Packages = listOf(
     OfficialV2Package("droidfetch-tile", "DroidFetch", mapOf("1.0.0" to "e92e068790036f175e78316f59a2c55184c823dd2c32dc92aced649990743da8", "1.1.0" to "5af1920d4382c04d80bbdd97106996e2270a47be01faee07563e681dd97bef3f"),
         setOf("ui.tile", "system.device", "system.battery")),
     OfficialV2Package("counter-tile", "Counter", mapOf("1.0.0" to "300b13a05e62aca637b9c2e56198d836039f8a7be66a91416fba94a03817e8ce", "1.1.0" to "79ebd08a1bd704c5d054fc89d4490db22b7633cb2bf70da7f954156bb2da11ef"), TIME_STATE),
+    OfficialV2Package("stopwatch-tile", "Stopwatch", mapOf("1.0.0" to "43a3adce680be6df4a7f3410bd864104a37bc1589c2c8bb5598ce60ee0a96dee"), TIME_STATE),
+    OfficialV2Package("calculator-tile", "Calculator", mapOf("1.0.0" to "745ce84673d7ceb2a1ab789cbdcaaf7ba6dd6d4b479ecd51081721548ee94d7a"), setOf("ui.tile", "state.local")),
+    OfficialV2Package("note-tile", "Note", mapOf("1.0.0" to "81a6162197892fa6a7f6e7b95e087d165f40df2af487fff74a1b9d5aa9f5e528"), setOf("ui.tile", "state.local")),
+    OfficialV2Package("worldclock-tile", "World clock", mapOf("1.0.0" to "08c507456781faa6d9c16df2b7d5164f3aaf3175cbf0d3427914b3fbd652453a"), TIME_STATE),
+    OfficialV2Package("weather-tile", "Weather", mapOf("1.0.0" to "81bdb410d6e72d518772f84d03bdcb5145334857e11947448a8df69877162be4"), setOf("ui.tile", "system.weather")),
 )
 
 internal val officialV2Ids: Set<String> = officialV2Packages.mapTo(linkedSetOf()) { it.id }

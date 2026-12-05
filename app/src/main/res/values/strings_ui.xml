@@ -522,4 +522,15 @@
     <string name="ui_fmt_rice_applied">%1$s applied</string>
     <string name="ui_undo">Undo</string>
     <string name="mod_back_to_terminal">Terminal</string>
+    <string name="ui_weather">Weather</string>
+    <string name="ui_weather_not_set">No place chosen: weather modules show nothing yet.</string>
+    <string name="ui_fmt_weather_current">Place: %1$s</string>
+    <string name="ui_weather_city">City</string>
+    <string name="ui_weather_search">Find</string>
+    <string name="ui_weather_not_found">Nothing found</string>
+    <string name="ui_weather_no_connection">No connection to Open-Meteo</string>
+    <string name="ui_weather_remove">Remove</string>
+    <string name="ui_weather_hint_set">For weather modules: %1$s</string>
+    <string name="ui_weather_hint_unset">Place for weather modules</string>
+    <string name="ui_weather_privacy">HyprDroid sends the city name to find it, and then the place’s coordinates rounded to about a kilometre, to Open-Meteo (open-meteo.com), every 30 minutes at most while a weather module is on screen. No account or key. Modules themselves have no network access.</string>
 </resources>

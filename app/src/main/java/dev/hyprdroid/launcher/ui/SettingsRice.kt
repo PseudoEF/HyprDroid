@@ -140,7 +140,7 @@ internal object SettingsGlyph {
     const val VIEW = "view"; const val ORDER = "order"; const val IMAGE = "image"; const val PHONE = "phone"
     const val DOCK = "dock"; const val PANELS = "panels"; const val TOGGLES = "toggles"; const val TILES = "tiles"
     const val TERMINAL = "terminal"; const val POWER = "power"; const val HOME = "home"; const val INFO = "info"
-    const val REFRESH = "refresh"
+    const val REFRESH = "refresh"; const val WEATHER = "weather"
 
     fun forSection(section: String) = when (section) {
         SettingsSection.DESKTOP -> WORKSPACES; SettingsSection.WALLPAPER -> IMAGE; SettingsSection.PANELS -> PANELS
@@ -236,6 +236,10 @@ internal fun SettingsGlyphIcon(glyph: String, modifier: Modifier = Modifier) {
                 SettingsGlyph.HOME -> {
                     line(o - s * .02f, c, c, o); line(c, o, e + s * .02f, c)
                     frame(o + s * .06f, c - s * .02f, e - o - s * .12f, e - c + s * .02f, s * .03f)
+                }
+                SettingsGlyph.WEATHER -> {
+                    drawCircle(tint, s * .1f, Offset(c - s * .07f, c - s * .08f), style = stroke)
+                    drawRoundRect(tint, Offset(o, c), Size(e - o, s * .18f), CornerRadius(s * .09f), style = stroke)
                 }
                 SettingsGlyph.INFO -> {
                     drawCircle(tint, s * .23f, Offset(c, c), style = stroke)
