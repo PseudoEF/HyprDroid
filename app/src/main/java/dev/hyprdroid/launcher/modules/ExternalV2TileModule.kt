@@ -79,7 +79,11 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         val gate = remember { TileEventGateV2() }
         var revision by remember { mutableLongStateOf(0) }
         var sequence by remember { mutableLongStateOf(0) }
-        var frame by remember { mutableStateOf<TileFrameV2?>(null) }
+        // The last frame of this tile is shown at once when it becomes visible again (workspace switch),
+        // inactive until the worker returns a fresh one; the cache is keyed by package generation.
+        val cacheKey = "$id|${window.value}|$generation"
+        var frame by remember { mutableStateOf(TileFrameCache[cacheKey]) }
+        var fresh by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
         var inputProblem by remember { mutableStateOf<String?>(null) }
         var busy by remember { mutableStateOf(false) }
@@ -129,6 +133,8 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                     schedule.configure(result.timers, SystemClock.elapsedRealtime())
                     revision = gate.publish(result.tree)
                     frame = result
+                    fresh = true
+                    TileFrameCache[cacheKey] = result
                     failed = false
                     TileInputTrace.stage(trace, "published")
                     if (BuildConfig.V2_FIXTURE_LUA) {
@@ -172,7 +178,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                 delay(pause)
                 if (run(signal = TileSignal.Resume) || failed) return@LaunchedEffect
             }
-            manager.externalAdmission.commit(generation) { if (frame == null) failed = true }
+            manager.externalAdmission.commit(generation) { if (!fresh) { frame = null; failed = true } }
         }
         LaunchedEffect(frame?.timers) {
             if (frame?.timers.isNullOrEmpty()) return@LaunchedEffect
@@ -205,7 +211,7 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                 // The guard below supplies feedback without accepting a second operation.
                 val body = Modifier.fillMaxWidth().weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                RenderTileTree(current.tree, body, enabled = true) { event ->
+                RenderTileTree(current.tree, body, enabled = fresh) { event ->
                     val trace = if (BuildConfig.V2_FIXTURE_LUA) TileInputTrace.current else null
                     TileInputTrace.stage(trace, "handler tile=${window.value}")
                     when {
@@ -277,4 +283,15 @@ internal suspend fun renderInstalledV2Once(app: Context, id: String): TileNode? 
         ) ?: error("Lua v2 did not return a valid frame")
         frame.tree
     }
+}
+
+/** Last frames of recently visible package tiles, in memory only; bounded so hidden tiles cost little. */
+internal object TileFrameCache {
+    private const val LIMIT = 32
+    private val frames = object : LinkedHashMap<String, TileFrameV2>(LIMIT, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TileFrameV2>?) = size > LIMIT
+    }
+
+    @Synchronized operator fun get(key: String): TileFrameV2? = frames[key]
+    @Synchronized operator fun set(key: String, frame: TileFrameV2) { frames[key] = frame }
 }
