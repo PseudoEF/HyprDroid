@@ -41,7 +41,7 @@ class ReadmeScreenshotTest {
             tileCommands = tiles, allowDemo = false,
         )
         try {
-            for (preset in listOf(HyprPresets.MONOLITH, HyprPresets.VELVET, HyprPresets.FORGE)) {
+            for (preset in listOf(HyprPresets.MONOLITH, HyprPresets.VELVET, HyprPresets.FORGE, HyprPresets.MOCHA)) {
                 runBlocking { shell.setTheme(preset, useThemeWallpaper = true) }
                 // Typing keeps the focused field animating, so the terminals start with real command output
                 // instead: the same processor runs help and modules, and the log is handed over like `todo`.
