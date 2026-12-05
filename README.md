@@ -5,7 +5,7 @@
 [Русская версия](README.ru.md)
 
 <p>
-  <img src="docs/images/alpha/monolith.png" width="24%" alt="Monolith rice: monochrome tiles, light clock, monochrome icons, rain wallpaper">
+  <img src="docs/images/alpha/monolith.png" width="24%" alt="Monolith rice: monochrome tiles and icons, rain wallpaper, terminal with help output">
   <img src="docs/images/alpha/velvet.png" width="24%" alt="Velvet rice: translucent purple tiles, gradient focus border, glow wallpaper">
   <img src="docs/images/alpha/forge.png" width="24%" alt="Forge rice: JetBrains Mono, square tiles, orange accent icons, grid wallpaper">
   <img src="docs/images/alpha/mocha.png" width="24%" alt="Mocha rice: the classic HyprDroid look with a starfield">
@@ -35,7 +35,7 @@
 
 | Settings | Imported rice | Tile actions |
 | --- | --- | --- |
-| <img src="docs/images/alpha/shell-settings.png" width="220" alt="Settings screen grouped by section"> | <img src="docs/images/alpha/dotfile-velvet-applied.png" width="220" alt="Velvet rice applied from a dotfile"> | <img src="docs/images/alpha/w1-tiling-actions.png" width="220" alt="Tiles after split and swap"> |
+| <img src="docs/images/alpha/shell-settings.png" width="220" alt="Settings: rice carousel with live miniatures, sections with icons"> | <img src="docs/images/alpha/dotfile-velvet-applied.png" width="220" alt="Velvet rice applied from a dotfile"> | <img src="docs/images/alpha/w1-tiling-actions.png" width="220" alt="Tiles after split and swap"> |
 
 ## Install
 
