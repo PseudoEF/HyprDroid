@@ -118,7 +118,11 @@ internal object CommandPanelModule : TileModule {
                         ?: throw IllegalStateException(tr(R.string.msg_could_not_verify_the_installed_package))
                     tileAsText(tree)
                 }),
+                crashLog = { clear ->
+                    if (clear) { dev.hyprdroid.launcher.CrashLog.clear(context); null } else dev.hyprdroid.launcher.CrashLog.read(context)
+                },
                 installedTiles = {
+
                     AndroidPackages.manager(context).installedIds.value.filterTo(mutableSetOf()) { dev.hyprdroid.launcher.packages.allowsExternalTile(it) }
                 },
                 droidfetch = if (BuildConfig.BUILTIN_EXTRAS) ({ DroidFetchFormatter.format(DroidFetchSystem.read(context)) }) else null,

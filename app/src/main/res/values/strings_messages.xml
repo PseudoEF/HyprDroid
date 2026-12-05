@@ -253,4 +253,7 @@
     <string name="msg_none">none</string>
     <string name="msg_help_open_module_tile">&lt;module&gt; — run an installed module here (todo, pomodoro…); add &amp; to open it in a new tile</string>
     <string name="msg_droidfetch_install_hint">DroidFetch is a package: hypr install droidfetch-tile</string>
+    <string name="msg_hypr_internal_error">hypr: internal error — %1$s. HyprDroid keeps running; please report it.</string>
+    <string name="msg_no_crash_recorded">No crash recorded.</string>
+    <string name="msg_crash_log_cleared">Crash log cleared.</string>
 </resources>

@@ -49,6 +49,9 @@ internal object WeatherStore {
         load(context)
         val place = placeState.value ?: return null
         val prefs = prefs(context)
+        // First observation for a newly chosen place: fetch now (the caller is off the main thread, and
+        // OpenMeteo times out after 5 s) instead of showing "choose a place" until the next timer tick.
+        if (!prefs.contains("temp")) fetch(context.applicationContext, place)
         val age = System.currentTimeMillis() - prefs.getLong("fetched", 0)
         if (age !in 0..MAX_AGE_MS) refresh(context.applicationContext, place)
         if (!prefs.contains("temp")) return null
@@ -57,16 +60,21 @@ internal object WeatherStore {
 
     private fun refresh(app: Context, place: WeatherPlace) {
         if (refreshing.isLocked) return
-        scope.launch {
-            refreshing.withLock {
-                val (temperature, code) = runCatching { OpenMeteo.current(place) }.getOrNull() ?: return@withLock
-                if (placeState.value != place) return@withLock
-                prefs(app).edit()
-                    .putFloat("temp", temperature.toFloat()).putInt("code", code)
-                    .putString("updated", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")))
-                    .putLong("fetched", System.currentTimeMillis()).apply()
-            }
-        }
+        scope.launch { refreshing.withLock { store(app, place) } }
+    }
+
+    private fun fetch(app: Context, place: WeatherPlace) {
+        if (!refreshing.tryLock()) return
+        try { store(app, place) } finally { refreshing.unlock() }
+    }
+
+    private fun store(app: Context, place: WeatherPlace) {
+        val (temperature, code) = runCatching { OpenMeteo.current(place) }.getOrNull() ?: return
+        if (placeState.value != place) return
+        prefs(app).edit()
+            .putFloat("temp", temperature.toFloat()).putInt("code", code)
+            .putString("updated", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")))
+            .putLong("fetched", System.currentTimeMillis()).commit()
     }
 
     private fun load(context: Context) {
