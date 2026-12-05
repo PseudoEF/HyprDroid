@@ -439,6 +439,11 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
         add(AppMenuAction(tr(R.string.ui_weather), section = y,
             hint = weatherPlace?.let { tr(R.string.ui_weather_hint_set, it.name) } ?: tr(R.string.ui_weather_hint_unset),
             glyph = SettingsGlyph.WEATHER) { weatherOpen = true })
+        add(AppMenuAction(tr(R.string.ui_media_for_modules), section = y,
+            hint = if (dev.hyprdroid.launcher.media.MediaAccess.granted(weatherContext)) tr(R.string.ui_media_access_on) else tr(R.string.ui_media_access_off),
+            glyph = SettingsGlyph.MEDIA) {
+            runCatching { weatherContext.startActivity(dev.hyprdroid.launcher.media.MediaAccess.settingsIntent(weatherContext).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        })
         add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), glyph = SettingsGlyph.POWER, onClick = openPower))
         add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), glyph = SettingsGlyph.HOME, onClick = actions.otherLauncher))
         add(AppMenuAction(tr(R.string.ui_about), section = y, hint = tr(R.string.ui_version_commit_signing_certificate), glyph = SettingsGlyph.INFO) { aboutOpen = true })

@@ -30,6 +30,7 @@ internal val officialV2Packages = listOf(
     OfficialV2Package("note-tile", "Note", mapOf("1.0.0" to "81a6162197892fa6a7f6e7b95e087d165f40df2af487fff74a1b9d5aa9f5e528"), setOf("ui.tile", "state.local")),
     OfficialV2Package("worldclock-tile", "World clock", mapOf("1.0.0" to "08c507456781faa6d9c16df2b7d5164f3aaf3175cbf0d3427914b3fbd652453a"), TIME_STATE),
     OfficialV2Package("weather-tile", "Weather", mapOf("1.0.0" to "81bdb410d6e72d518772f84d03bdcb5145334857e11947448a8df69877162be4"), setOf("ui.tile", "system.weather")),
+    OfficialV2Package("media-tile", "Media", mapOf("1.0.0" to "2d4bc81005ec454a34fe225e96e4984d0f2bcb3ae414e2f6440d6ae1cc535d5c"), setOf("ui.tile", "system.media")),
 )
 
 internal val officialV2Ids: Set<String> = officialV2Packages.mapTo(linkedSetOf()) { it.id }

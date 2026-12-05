@@ -11,8 +11,11 @@ internal const val TILE_SOURCE_LIMIT = 16_384
 internal const val TILE_FRAME_LIMIT = 16_385
 internal const val TILE_CAPABILITY_DEVICE = 8
 internal const val TILE_CAPABILITY_WEATHER = 16
-/** Every capability bit the worker accepts: state, time, battery, device, weather. */
-internal const val TILE_CAPABILITIES_V2 = 31
+internal const val TILE_CAPABILITY_MEDIA = 32
+/** Every capability bit the worker accepts: state, time, battery, device, weather, media. */
+internal const val TILE_CAPABILITIES_V2 = 63
+/** Frame marker after the timers: the module's media.control request. */
+internal const val TILE_MEDIA_MARKER = "@media"
 
 internal data class WireRequestV2(val context: ByteArray, val event: Int, val capabilities: Int)
 
@@ -23,8 +26,10 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     val batteryAllowed = "system.battery" in input.permissions
     val deviceAllowed = "system.device" in input.permissions
     val weatherAllowed = "system.weather" in input.permissions
+    val mediaAllowed = "system.media" in input.permissions
     val capabilities = (if (stateAllowed) 1 else 0) or (if (clockAllowed) 2 else 0) or (if (batteryAllowed) 4 else 0) or
-        (if (deviceAllowed) TILE_CAPABILITY_DEVICE else 0) or (if (weatherAllowed) TILE_CAPABILITY_WEATHER else 0)
+        (if (deviceAllowed) TILE_CAPABILITY_DEVICE else 0) or (if (weatherAllowed) TILE_CAPABILITY_WEATHER else 0) or
+        (if (mediaAllowed) TILE_CAPABILITY_MEDIA else 0)
     require(stateAllowed || input.state.isEmpty())
     TileStateV2.encode(input.state)
     val buffer = ByteArrayOutputStream()
@@ -64,6 +69,10 @@ internal fun encodeRequestV2(input: TileExecutionV2): WireRequestV2 {
     token(weather?.temperature?.let { String.format(java.util.Locale.ROOT, "%.1f", it) }.orEmpty())
     token(weather?.code?.toString().orEmpty())
     token(weather?.updated.orEmpty())
+    val media = input.system.media.takeIf { mediaAllowed }
+    token(media?.title.orEmpty())
+    token(media?.artist.orEmpty())
+    token(media?.playing?.let { if (it) "1" else "0" }.orEmpty())
     require(input.interaction == null || input.signal == null)
     val interaction = input.interaction
     val id = interaction?.id ?: (input.signal as? TileSignal.Timer)?.id.orEmpty()
@@ -129,10 +138,18 @@ internal fun decodeFrameV2(bytes: ByteArray, capabilities: Int): TileFrameV2 {
     }
     TileStateV2.encode(state)
     val timers = mutableListOf<TileTimer>()
+    var mediaAction: String? = null
     while (buffer.hasRemaining()) {
+        val id = token()
+        if (id == TILE_MEDIA_MARKER) {
+            require(capabilities and TILE_CAPABILITY_MEDIA != 0 && mediaAction == null)
+            mediaAction = token().also { require(it in setOf("play", "pause", "next", "previous")) }
+            require(!buffer.hasRemaining())
+            break
+        }
         require(timers.size < 2)
-        timers += TileTimer(token(), requireNotNull(token().toLongOrNull()))
+        timers += TileTimer(id, requireNotNull(token().toLongOrNull()))
     }
     TileScheduleV2().configure(timers, 0)
-    return TileFrameV2(tree, state, timers)
+    return TileFrameV2(tree, state, timers, mediaAction)
 }

@@ -527,4 +527,8 @@
     <string name="ui_weather_hint_set">Для модулей погоды: %1$s</string>
     <string name="ui_weather_hint_unset">Место для модулей погоды</string>
     <string name="ui_weather_privacy">HyprDroid отправляет в Open-Meteo (open-meteo.com) название города для поиска, а затем координаты места, округлённые примерно до километра, — не чаще раза в 30 минут и только пока модуль погоды на экране. Без аккаунта и ключа. Сами модули доступа к сети не имеют.</string>
+    <string name="ui_media_for_modules">Медиа для модулей</string>
+    <string name="ui_media_access_on">Включено: модули видят трек и могут ставить паузу и переключать</string>
+    <string name="ui_media_access_off">Выключено. Android попросит доступ к уведомлениям; HyprDroid читает только плеер, не уведомления</string>
+    <string name="media_access_label">HyprDroid · медиа</string>
 </resources>

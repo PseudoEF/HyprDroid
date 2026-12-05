@@ -82,7 +82,7 @@ static int state_set_v2(lua_State *L) {
 static int system_get_v2(lua_State *L) {
     const char *key = strict_string(L, 1, 24);
     if (strcmp(key, "device.time") && strcmp(key, "battery.level") && strcmp(key, "battery.charging") &&
-        strcmp(key, "device.info") && strcmp(key, "ui.language") && strcmp(key, "weather.now")) {
+        strcmp(key, "device.info") && strcmp(key, "ui.language") && strcmp(key, "weather.now") && strcmp(key, "media.now")) {
         return luaL_error(L, "unknown system field");
     }
     lua_getfield(L, LUA_REGISTRYINDEX, "system.v2");
@@ -103,6 +103,17 @@ static int timer_every_v2(lua_State *L) {
     strcpy(r->timers[r->timer_count].id, id);
     r->timers[r->timer_count++].ms = interval;
     return 0;
+}
+
+static int media_control_v2(lua_State *L) {
+    Runtime *r = runtime(L);
+    if (!(r->capabilities & 32)) return luaL_error(L, "media denied");
+    const char *action = strict_string(L, 1, 8);
+    static const char *actions[] = {"play", "pause", "next", "previous"};
+    for (int i = 0; i < 4; i++) {
+        if (!strcmp(action, actions[i])) { r->media_action = i + 1; return 0; }
+    }
+    return luaL_error(L, "invalid media action");
 }
 
 static const char *event_name(int event) {
@@ -248,6 +259,26 @@ static void init_context_v2(lua_State *L, Reader *in) {
         }
         lua_pop(L, 4);
     }
+    // media.now: title, artist, playing ("1"/"0"); all three or none, only with system.media.
+    {
+        push_token(L, in);
+        const char *title = strict_string(L, -1, 512);
+        push_token(L, in);
+        strict_string(L, -1, 512);
+        push_token(L, in);
+        const char *playing = strict_string(L, -1, 1);
+        int present = (*title != 0) + (*playing != 0);
+        if (present == 1) luaL_error(L, "incomplete media fields");
+        if (present == 2 && (r->capabilities & 32)) {
+            if (strcmp(playing, "0") && strcmp(playing, "1")) luaL_error(L, "invalid media state");
+            lua_createtable(L, 0, 3);
+            lua_pushvalue(L, -4); lua_setfield(L, -2, "title");
+            lua_pushvalue(L, -3); lua_setfield(L, -2, "artist");
+            lua_pushboolean(L, *playing == '1'); lua_setfield(L, -2, "playing");
+            lua_setfield(L, -5, "media.now");
+        }
+        lua_pop(L, 3);
+    }
     lua_setfield(L, LUA_REGISTRYINDEX, "system.v2");
 }
 
@@ -269,6 +300,8 @@ static int execute_v2(lua_State *L) {
     luaL_newlib(L, state); lua_setglobal(L, "state");
     luaL_newlib(L, system); lua_setglobal(L, "system");
     luaL_newlib(L, timer); lua_setglobal(L, "timer");
+    static const luaL_Reg media[] = {{"control", media_control_v2}, {NULL, NULL}};
+    luaL_newlib(L, media); lua_setglobal(L, "media");
     r->used = 2;
     if (luaL_loadbufferx(L, (const char *)r->source, r->source_len, "@entry.lua", "t") != LUA_OK) return lua_error(L);
     lua_call(L, 0, 0);
@@ -307,6 +340,12 @@ static int execute_v2(lua_State *L) {
         const char *interval = lua_tolstring(L, -1, &n);
         token(L, interval, n);
         lua_pop(L, 1);
+    }
+    if (r->media_action) {
+        static const char *actions[] = {"play", "pause", "next", "previous"};
+        const char *action = actions[r->media_action - 1];
+        token(L, "@media", 6);
+        token(L, action, strlen(action));
     }
     return 0;
 }
