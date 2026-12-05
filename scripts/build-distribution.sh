@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-VERSION_NAME="${HYPRDROID_VERSION_NAME:-1.0.0-alpha.3}"
+VERSION_NAME="${HYPRDROID_VERSION_NAME:-1.0.0-alpha.4}"
 destination="$RUNNER_TEMP/hyprdroid-distribution"
 mkdir "$destination"
 mkdir "$RUNNER_TEMP/hyprdroid-upgrade"
