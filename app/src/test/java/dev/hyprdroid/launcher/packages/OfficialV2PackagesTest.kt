@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OfficialV2PackagesTest {
-    private val knownPermissions = setOf("ui.tile", "state.local", "system.time", "system.battery", "system.device", "system.weather")
+    private val knownPermissions = setOf("ui.tile", "state.local", "system.time", "system.battery", "system.device", "system.weather", "system.media")
 
     @Test
     fun everyOfficialPackageIsPinnedAndNarrow() {

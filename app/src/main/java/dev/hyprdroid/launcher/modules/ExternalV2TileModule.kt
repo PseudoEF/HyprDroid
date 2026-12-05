@@ -135,6 +135,8 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                     frame = result
                     fresh = true
                     TileFrameCache[cacheKey] = result
+                    // Only a module holding system.media can produce an action (checked by the worker and the decoder).
+                    result.mediaAction?.let { action -> dev.hyprdroid.launcher.media.MediaAccess.control(app, action) }
                     failed = false
                     TileInputTrace.stage(trace, "published")
                     if (BuildConfig.V2_FIXTURE_LUA) {
@@ -260,6 +262,7 @@ private fun captureSystem(app: Context, permissions: Set<String>) = tileSystemV2
             SystemClock.elapsedRealtime() / 1000)
     },
     readLanguage = { dev.hyprdroid.launcher.ui.HyprStrings.language() },
+    readMedia = { dev.hyprdroid.launcher.media.MediaAccess.snapshot(app) },
     readWeather = {
         dev.hyprdroid.launcher.weather.WeatherStore.snapshot(app)?.let { TileWeatherV2(it.place, it.temperature, it.code, it.updated) }
     },

@@ -12,4 +12,6 @@ internal data class TileFrameV2(
     val tree: TileNode,
     val state: Map<String, TileStateValue>,
     val timers: List<TileTimer>,
+    /** play, pause, next or previous, requested with media.control (system.media). */
+    val mediaAction: String? = null,
 )

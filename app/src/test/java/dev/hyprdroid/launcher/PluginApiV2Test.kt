@@ -12,6 +12,7 @@ import dev.hyprdroid.launcher.plugins.TileTimer
 import dev.hyprdroid.launcher.plugins.tileSystemV2
 import dev.hyprdroid.launcher.plugins.TileDeviceV2
 import dev.hyprdroid.launcher.plugins.TileWeatherV2
+import dev.hyprdroid.launcher.plugins.TileMediaV2
 import dev.hyprdroid.launcher.plugins.TileClockV2
 import dev.hyprdroid.launcher.plugins.TileStateV2
 import dev.hyprdroid.launcher.plugins.TileStateValue
@@ -101,6 +102,17 @@ class PluginApiV2Test {
         assertEquals(TileSystemSnapshotV2(null, null, null), none)
         val battery = tileSystemV2(setOf("system.battery"), { error("time exposed") }, { TileBatteryV2(101, true) })
         assertEquals(TileSystemSnapshotV2(null, null, true), battery)
+    }
+
+    @Test
+    fun mediaIsVisibleOnlyWithSystemMedia() {
+        val song = TileMediaV2("Song", "Artist", true)
+        fun media(permissions: Set<String>, value: TileMediaV2?) =
+            tileSystemV2(permissions, { error("time") }, { error("battery") }, { error("device") }, { "en" }, { null }, { value }).media
+        assertEquals(song, media(setOf("ui.tile", "system.media"), song))
+        assertEquals(null, media(setOf("ui.tile"), song))
+        assertEquals(null, media(setOf("system.media"), song.copy(title = "")))
+        assertEquals(null, media(setOf("system.media"), song.copy(title = "x".repeat(129))))
     }
 
     @Test

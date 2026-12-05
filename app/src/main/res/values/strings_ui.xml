@@ -533,4 +533,8 @@
     <string name="ui_weather_hint_set">For weather modules: %1$s</string>
     <string name="ui_weather_hint_unset">Place for weather modules</string>
     <string name="ui_weather_privacy">HyprDroid sends the city name to find it, and then the place’s coordinates rounded to about a kilometre, to Open-Meteo (open-meteo.com), every 30 minutes at most while a weather module is on screen. No account or key. Modules themselves have no network access.</string>
+    <string name="ui_media_for_modules">Media for modules</string>
+    <string name="ui_media_access_on">On: modules see the track and can pause or skip</string>
+    <string name="ui_media_access_off">Off. Android asks for notification access; HyprDroid only reads the media player, not notifications</string>
+    <string name="media_access_label">HyprDroid media</string>
 </resources>

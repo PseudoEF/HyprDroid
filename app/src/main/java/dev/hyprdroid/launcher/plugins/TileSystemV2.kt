@@ -12,7 +12,11 @@ internal data class TileSystemSnapshotV2(
     val language: String? = null,
     /** `system.weather`: cached Open-Meteo observation for the place chosen in Settings. */
     val weather: TileWeatherV2? = null,
+    /** `system.media`: the active media session, when the user granted notification access. */
+    val media: TileMediaV2? = null,
 )
+
+internal data class TileMediaV2(val title: String, val artist: String, val playing: Boolean)
 
 internal data class TileWeatherV2(val place: String, val temperature: Double, val code: Int, val updated: String)
 
@@ -29,6 +33,7 @@ internal fun tileSystemV2(
     readDevice: () -> TileDeviceV2 = { error("system.device was not requested") },
     readLanguage: () -> String = { "en" },
     readWeather: () -> TileWeatherV2? = { null },
+    readMedia: () -> TileMediaV2? = { null },
 ): TileSystemSnapshotV2 {
     val clock = if ("system.time" in permissions) readTime().takeIf {
         listOf(it.date, it.time24, it.time12).all { text -> text.isPluginText(32) }
@@ -41,7 +46,10 @@ internal fun tileSystemV2(
     val weather = if ("system.weather" in permissions) readWeather()?.takeIf {
         it.place.isPluginText(64) && it.temperature in -100.0..100.0 && it.code in 0..99 && it.updated.isPluginText(8)
     } else null
-    return TileSystemSnapshotV2(clock, battery?.level?.takeIf { it in 0..100 }, battery?.charging, device, language, weather)
+    val media = if ("system.media" in permissions) readMedia()?.takeIf {
+        it.title.isNotBlank() && it.title.isPluginText(128) && it.artist.isPluginText(128)
+    } else null
+    return TileSystemSnapshotV2(clock, battery?.level?.takeIf { it in 0..100 }, battery?.charging, device, language, weather, media)
 }
 
 /** Primary language subtag only: no region or script, so it says little about the device. */
