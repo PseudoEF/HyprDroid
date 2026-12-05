@@ -20,7 +20,7 @@ class PackageCommandsTest {
 
     @Test
     fun terminalRunsVerifiedInstallationAndReportsErrors() = runBlocking {
-        val assets = sequenceOf(File("src/main/assets/hypr-packages"), File("app/src/main/assets/hypr-packages"))
+        val assets = sequenceOf(File("src/trustedLua/assets/hypr-packages"), File("app/src/trustedLua/assets/hypr-packages"))
             .first { it.isDirectory }
         val root = temporaryFolder.newFolder()
         val manager = HyprPackageManager(

@@ -90,7 +90,7 @@
 - [x] Перенести DroidFetch на API v2 (`system.device`, только чтение; одобрено 2026-12-04).
 - [x] Опубликован DroidFetch (ревизия 3); в терминале `droidfetch` печатает карточку.
 - [x] Модули на языке интерфейса (`ui.language`, версии 1.1.0, ревизия 4); проверено на Pixel 9 (2026-12-05).
-- [ ] Физически вынести код и ассеты Lua v1-образца из публичного APK.
+- [x] Код и ассеты Lua v1-образца вынесены из публичного APK: LuaJ, `TrustedLuaRuntime`, `LuaPluginService` и образец DroidFetch v1 — только в Developer/Experimental-сборках (`src/trustedLua`).
 
 ## Workspace & Tiling UX
 

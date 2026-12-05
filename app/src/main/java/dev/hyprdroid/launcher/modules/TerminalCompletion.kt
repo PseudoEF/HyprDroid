@@ -21,7 +21,7 @@ internal class TerminalCompletion(input: String) {
     fun suggestions(catalog: List<String>, installed: List<String>, modules: List<String> = emptyList()): List<String> {
         if (prefix.isBlank() || '\n' in prefix || '\r' in prefix) return emptyList()
         val candidates = when {
-            !argument -> commands + modules.distinct().sorted()
+            !argument -> (commands + modules.sorted()).distinct()
             parts.size > 3 -> emptyList()
             parts[1].equals("repo", true) -> listOf("hypr repo list", "hypr repo update")
             parts[1].equals("list", true) -> listOf("hypr list --installed")

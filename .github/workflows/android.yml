@@ -30,7 +30,7 @@ jobs:
         run: |
           python3 scripts/test_versions.py
           bash scripts/check-tokens.sh
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:testDeveloperUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
       # PR builds are checks, never distributed with an ephemeral signing key.
   distribute:
     if: >-

@@ -140,18 +140,18 @@ private class PluginEffects(
         set("ui", LuaTable().apply {
             if (tile != null) {
                 expose("render", PluginPermission.UI_TILE, 1) { args ->
-                    root = TileUiCodec.fromLua(args.arg(1))
+                    root = TileUiLua.fromLua(args.arg(1))
                     LuaValue.NIL
                 }
                 expose("on", PluginPermission.UI_TILE, 2) { args ->
-                    val id = TileUiCodec.luaString(args.arg(1), 32)
+                    val id = TileUiLua.luaString(args.arg(1), 32)
                     require(tileEventId.matches(id) && id !in callbacks && callbacks.size < 32)
                     callbacks[id] = args.arg(2).checkfunction()
                     LuaValue.NIL
                 }
                 expose("getState", PluginPermission.UI_TILE, 0) { LuaValue.valueOf(tileState) }
                 expose("setState", PluginPermission.UI_TILE, 1) { args ->
-                    tileState = TileUiCodec.luaString(args.arg(1), TILE_STATE_LIMIT)
+                    tileState = TileUiLua.luaString(args.arg(1), TILE_STATE_LIMIT)
                     LuaValue.NIL
                 }
             }
