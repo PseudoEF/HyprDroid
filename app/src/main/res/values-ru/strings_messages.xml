@@ -253,4 +253,7 @@
     <string name="msg_none">нет</string>
     <string name="msg_help_open_module_tile">&lt;модуль&gt; — запустить установленный модуль здесь (todo, pomodoro…); с &amp; — в новом тайле</string>
     <string name="msg_droidfetch_install_hint">DroidFetch — это пакет: hypr install droidfetch-tile</string>
+    <string name="msg_hypr_internal_error">hypr: внутренняя ошибка — %1$s. HyprDroid продолжает работать; пожалуйста, сообщите о ней.</string>
+    <string name="msg_no_crash_recorded">Падений не записано.</string>
+    <string name="msg_crash_log_cleared">Журнал падений очищен.</string>
 </resources>

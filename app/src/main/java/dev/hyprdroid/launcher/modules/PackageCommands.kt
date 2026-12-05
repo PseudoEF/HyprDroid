@@ -90,6 +90,9 @@ internal class PackageCommands(
                         CommandOperationResult(listOf(tr(R.string.msg_hypr_error_could_not_download_read_or_sa)), failed = true)
                     } catch (_: SecurityException) {
                         CommandOperationResult(listOf(tr(R.string.msg_hypr_error_android_denied_storage_access)), failed = true)
+                    } catch (error: RuntimeException) {
+                        // Any other failure stays in the terminal instead of taking the launcher down.
+                        CommandOperationResult(listOf(tr(R.string.msg_hypr_internal_error, error.javaClass.simpleName + ": " + error.message.orEmpty())), failed = true)
                     }
                 }
             })

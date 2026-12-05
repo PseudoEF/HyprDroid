@@ -10,6 +10,7 @@ import dev.hyprdroid.launcher.ui.HyprStrings
 class HyprDroidApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         HyprStrings.init(this)
     }
 }

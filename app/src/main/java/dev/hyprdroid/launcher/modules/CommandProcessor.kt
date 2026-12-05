@@ -47,6 +47,8 @@ internal class CommandProcessor(
     private val installedTiles: () -> Set<String> = { emptySet() },
     /** Prints an installed package tile as text (public builds: `droidfetch` from droidfetch-tile). */
     private val printTile: (suspend (String) -> List<String>)? = null,
+    /** `crashlog` shows the last crash kept on this device; `crashlog clear` deletes it. */
+    private val crashLog: (Boolean) -> String? = { null },
 ) {
     private val whitespace = Regex("\\s+")
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss", Locale.getDefault())
@@ -112,6 +114,8 @@ internal class CommandProcessor(
                 )
             }
             "date" -> CommandResult.Output(now().format(dateFormat))
+            "crashlog" -> CommandResult.Output(crashLog(false) ?: tr(R.string.msg_no_crash_recorded))
+            "crashlog clear" -> { crashLog(true); CommandResult.Output(tr(R.string.msg_crash_log_cleared)) }
             "demo install" -> if (allowDemo) CommandResult.Stream(demoInstallEvents()) else unknown(raw)
             "demo" -> if (!allowDemo) unknown(raw) else CommandResult.Output(
                 tr(R.string.msg_usage_demo_install_simulated_streaming_i),

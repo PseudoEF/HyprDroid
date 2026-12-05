@@ -63,4 +63,14 @@ class ModuleShortcutCommandTest {
         assertEquals(listOf("todo", "todo-tile"), TerminalCompletion("to").suggestions(emptyList(), emptyList(), names))
         assertEquals(listOf("droidfetch", "droidfetch-tile"), TerminalCompletion("dr").suggestions(emptyList(), emptyList(), names))
     }
+
+    @Test
+    fun crashlogShowsAndClearsTheLastCrash() {
+        var stored: String? = "java.lang.IllegalStateException: boom"
+        val withLog = CommandProcessor(allowDemo = false, crashLog = { clear -> if (clear) { stored = null; null } else stored })
+        assertTrue((withLog.execute("crashlog") as CommandResult.Output).text.contains("boom"))
+        withLog.execute("crashlog clear")
+        assertEquals(null, stored)
+        assertFalse((withLog.execute("crashlog") as CommandResult.Output).text.contains("boom"))
+    }
 }
