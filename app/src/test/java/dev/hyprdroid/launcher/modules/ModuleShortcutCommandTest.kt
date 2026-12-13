@@ -75,6 +75,15 @@ class ModuleShortcutCommandTest {
     }
 
     @Test
+    fun lastOutputIsTheTextAfterTheLastCommand() {
+        val panel = CommandPanelState(WindowId("copy"))
+        val withLog = CommandProcessor(allowDemo = false, crashLog = { "line one\nline two" })
+        panel.updateInput("date"); panel.submit(CommandProcessor(allowDemo = false))
+        panel.updateInput("crashlog"); panel.submit(withLog)
+        assertEquals("line one\nline two", panel.lastOutput())
+    }
+
+    @Test
     fun aTerminalRestoredFromAModuleKeepsLineIdsUnique() {
         val window = WindowId("exec")
         val before = CommandPanelState(window)

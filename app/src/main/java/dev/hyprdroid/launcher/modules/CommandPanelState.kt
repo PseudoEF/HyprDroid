@@ -119,6 +119,12 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
      * result the echoed input line is added and the pre-computed events are returned for the UI to
      * play with [play]. Any asynchronous work happens during playback.
      */
+    /** Output of the last command (lines after its input line), for the terminal's copy button. */
+    fun lastOutput(): String {
+        val start = lines.indexOfLast { it.kind == CommandLineKind.INPUT }
+        return lines.drop(start + 1).joinToString("\n") { it.text }
+    }
+
     fun submit(processor: CommandProcessor): List<CommandEvent>? {
         val raw = input.trim()
         if (raw.isEmpty()) return null

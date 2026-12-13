@@ -537,4 +537,5 @@
     <string name="ui_media_access_on">On: modules see the track and can pause or skip</string>
     <string name="ui_media_access_off">Off. Android asks for notification access; HyprDroid only reads the media player, not notifications</string>
     <string name="media_access_label">HyprDroid media</string>
+    <string name="mod_copy_output">Copy the last output</string>
 </resources>
