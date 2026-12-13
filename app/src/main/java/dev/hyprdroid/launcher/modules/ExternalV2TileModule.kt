@@ -67,6 +67,13 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         val active = LocalExternalTileVisible.current && lifecycle.isAtLeast(Lifecycle.State.STARTED)
         key(state.windowId, generation, active) {
             if (active) ActiveTile(app, state.windowId, generation, modifier)
+            else TileFrameCache["$id|${state.windowId.value}|$generation"]?.let { cached ->
+                // While a workspace slides in the tile is not "visible" yet: show its last frame, inactive,
+                // instead of an empty tile; the worker runs once the tile is visible.
+                Column(modifier.clipToBounds().padding(6.dp)) {
+                    RenderTileTree(cached.tree, Modifier.fillMaxWidth().weight(1f, fill = false), enabled = false) {}
+                }
+            }
         }
     }
 
