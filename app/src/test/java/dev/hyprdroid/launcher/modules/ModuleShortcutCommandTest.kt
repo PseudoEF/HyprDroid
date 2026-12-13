@@ -73,4 +73,17 @@ class ModuleShortcutCommandTest {
         assertEquals(null, stored)
         assertFalse((withLog.execute("crashlog") as CommandResult.Output).text.contains("boom"))
     }
+
+    @Test
+    fun aTerminalRestoredFromAModuleKeepsLineIdsUnique() {
+        val window = WindowId("exec")
+        val before = CommandPanelState(window)
+        before.updateInput("date"); before.submit(CommandProcessor(allowDemo = false))
+        before.updateInput("pomodoro"); before.submit(processor)
+        TerminalExec.savedLogs[window] = before.lines
+        val after = CommandPanelState(window)
+        after.updateInput("date"); after.submit(CommandProcessor(allowDemo = false))
+        val ids = after.lines.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+    }
 }
