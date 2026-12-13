@@ -106,7 +106,9 @@ internal class CommandPanelState(windowId: WindowId) : ModuleState(windowId) {
     }
 
     private var playGeneration = 0
-    private var lineSequence = 0L
+    // Continues after a log restored from TerminalExec: LazyColumn keys are line ids and must stay unique,
+    // a repeated id crashed the launcher on the first command after returning from a module.
+    private var lineSequence = lines.maxOfOrNull { it.id } ?: 0L
 
     fun updateInput(value: String) {
         inputField.setTextAndPlaceCursorAtEnd(value)
