@@ -82,4 +82,17 @@ class ModuleShortcutCommandTest {
         panel.updateInput("crashlog"); panel.submit(withLog)
         assertEquals("line one\nline two", panel.lastOutput())
     }
+
+    @Test
+    fun aTerminalRestoredFromAModuleKeepsLineIdsUnique() {
+        val window = WindowId("exec")
+        val before = CommandPanelState(window)
+        before.updateInput("date"); before.submit(CommandProcessor(allowDemo = false))
+        before.updateInput("pomodoro"); before.submit(processor)
+        TerminalExec.savedLogs[window] = before.lines
+        val after = CommandPanelState(window)
+        after.updateInput("date"); after.submit(CommandProcessor(allowDemo = false))
+        val ids = after.lines.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+    }
 }
