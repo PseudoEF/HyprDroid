@@ -404,6 +404,12 @@ internal object CommandPanelModule : TileModule {
                                         commandState.inputField.edit { replace(selection.min, selection.max, it) }
                                     }
                                 }) { Text("⎘", fontFamily = Hypr.monoFamily, modifier = Modifier.semantics { contentDescription = tr(R.string.mod_paste) }) }
+                                // Copies the last command's output, e.g. `crashlog`, which the log cannot select.
+                                IconButton(enabled = commandState.lastOutput().isNotBlank(), onClick = {
+                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(commandState.lastOutput()))
+                                }, modifier = Modifier.testTag("module-command-copy-${state.windowId.value}")) {
+                                    Text("⧉", fontFamily = Hypr.monoFamily, modifier = Modifier.semantics { contentDescription = tr(R.string.mod_copy_output) })
+                                }
                             }
                         }
                     }

@@ -73,4 +73,13 @@ class ModuleShortcutCommandTest {
         assertEquals(null, stored)
         assertFalse((withLog.execute("crashlog") as CommandResult.Output).text.contains("boom"))
     }
+
+    @Test
+    fun lastOutputIsTheTextAfterTheLastCommand() {
+        val panel = CommandPanelState(WindowId("copy"))
+        val withLog = CommandProcessor(allowDemo = false, crashLog = { "line one\nline two" })
+        panel.updateInput("date"); panel.submit(CommandProcessor(allowDemo = false))
+        panel.updateInput("crashlog"); panel.submit(withLog)
+        assertEquals("line one\nline two", panel.lastOutput())
+    }
 }
