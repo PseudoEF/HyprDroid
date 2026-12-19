@@ -29,7 +29,13 @@ class QuickSettingsStateTest {
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         val controller = QuickSettingsController.get(context)
         val declared = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertFalse("Media controls must not request unrelated audio-routing access", Manifest.permission.MODIFY_AUDIO_SETTINGS in declared)
+        // The owner approved the audio visualizer (2026-12-19): Android's Visualizer on the output mix needs
+        // MODIFY_AUDIO_SETTINGS together with RECORD_AUDIO. Neither may appear for anything else, and recording
+        // stays denied until the user turns the visualizer on.
+        assertTrue("Audio settings access only for the visualizer",
+            Manifest.permission.MODIFY_AUDIO_SETTINGS !in declared || Manifest.permission.RECORD_AUDIO in declared)
+        assertFalse("Recording must stay denied until the user enables the visualizer",
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
         fun await(condition: () -> Boolean) {
             val deadline = SystemClock.uptimeMillis() + 8_000
             while (!condition() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
