@@ -532,4 +532,7 @@
     <string name="ui_media_access_off">Выключено. Android попросит доступ к уведомлениям; HyprDroid читает только плеер, не уведомления</string>
     <string name="media_access_label">HyprDroid · медиа</string>
     <string name="mod_copy_output">Скопировать последний вывод</string>
+    <string name="ui_media_visualizer">Визуализатор звука</string>
+    <string name="ui_media_visualizer_on">Включён: медиамодули рисуют спектр того, что играет. Нажмите, чтобы выключить</string>
+    <string name="ui_media_visualizer_off">Выключен. Android попросит разрешение на запись аудио: HyprDroid читает только спектр играющего звука, не микрофон</string>
 </resources>

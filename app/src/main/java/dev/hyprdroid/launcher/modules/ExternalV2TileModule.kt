@@ -91,6 +91,8 @@ internal class ExternalV2TileModule(override val id: String, override val title:
         val cacheKey = "$id|${window.value}|$generation"
         var frame by remember { mutableStateOf(TileFrameCache[cacheKey]) }
         var fresh by remember { mutableStateOf(false) }
+        // A media command changes the player a moment later: refresh then instead of on the next timer.
+        var mediaRefresh by remember { mutableLongStateOf(0) }
         var failed by remember { mutableStateOf(false) }
         var inputProblem by remember { mutableStateOf<String?>(null) }
         var busy by remember { mutableStateOf(false) }
@@ -143,7 +145,10 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                     fresh = true
                     TileFrameCache[cacheKey] = result
                     // Only a module holding system.media can produce an action (checked by the worker and the decoder).
-                    result.mediaAction?.let { action -> dev.hyprdroid.launcher.media.MediaAccess.control(app, action) }
+                    result.mediaAction?.let { action ->
+                        dev.hyprdroid.launcher.media.MediaAccess.control(app, action)
+                        mediaRefresh++
+                    }
                     failed = false
                     TileInputTrace.stage(trace, "published")
                     if (BuildConfig.V2_FIXTURE_LUA) {
@@ -188,6 +193,11 @@ internal class ExternalV2TileModule(override val id: String, override val title:
                 if (run(signal = TileSignal.Resume) || failed) return@LaunchedEffect
             }
             manager.externalAdmission.commit(generation) { if (!fresh) { frame = null; failed = true } }
+        }
+        LaunchedEffect(mediaRefresh) {
+            if (mediaRefresh == 0L) return@LaunchedEffect
+            delay(500)
+            run(signal = TileSignal.Resume)
         }
         LaunchedEffect(frame?.timers) {
             if (frame?.timers.isNullOrEmpty()) return@LaunchedEffect

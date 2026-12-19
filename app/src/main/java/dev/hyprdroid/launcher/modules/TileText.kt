@@ -18,7 +18,7 @@ internal fun tileAsText(root: TileNode): List<String> {
             }
             TileNode.Divider -> lines += DIVIDER
             is TileNode.Switch -> lines += if (node.value) "[on]" else "[off]"
-            is TileNode.Spacer, is TileNode.Button, is TileNode.TextInput, is TileNode.Icon -> Unit
+            is TileNode.Spacer, is TileNode.Button, is TileNode.TextInput, is TileNode.Icon, TileNode.MediaArt, TileNode.MediaBars -> Unit
             is TileNode.Group -> {
                 val texts = node.children.filterIsInstance<TileNode.Text>()
                 if (node.element == TileElement.ROW && texts.size == 2 && node.children.size == 2) {

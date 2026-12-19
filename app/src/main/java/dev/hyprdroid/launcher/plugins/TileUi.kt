@@ -9,6 +9,8 @@ internal enum class TileElement(val wire: String, val minimumApi: Int = 1) {
     TEXT("text"), BUTTON("button"), COLUMN("column"), ROW("row"), PROGRESS("progress"),
     SPACER("spacer"), CARD("card"), SCROLLABLE_COLUMN("scrollableColumn"),
     DIVIDER("divider", 2), SWITCH("switch", 2), TEXT_INPUT("textInput", 2), LIST("list", 2), ICON("icon", 2),
+    /** Drawn by Core from the active media session; allowed only with system.media. No payload. */
+    MEDIA_ART("mediaArt", 2), MEDIA_BARS("mediaBars", 2),
 }
 
 internal sealed interface TileNode {
@@ -20,6 +22,10 @@ internal sealed interface TileNode {
     data class Switch(val id: String, val value: Boolean) : TileNode
     data class TextInput(val id: String, val value: String) : TileNode
     data class Icon(val glyph: TileIcon) : TileNode
+    /** Album art of the active media session; the module never receives the image. */
+    data object MediaArt : TileNode
+    /** Spectrum bars of the playing audio (cava-like), drawn by Core. */
+    data object MediaBars : TileNode
     data class Group(val element: TileElement, val children: List<TileNode>) : TileNode
 }
 
@@ -56,6 +62,8 @@ internal object TileUiCodec {
                 is TileNode.Switch -> fields.addAll(listOf("switch", node.id, node.value.toString()))
                 is TileNode.TextInput -> fields.addAll(listOf("textInput", node.id, node.value))
                 is TileNode.Icon -> fields.addAll(listOf("icon", node.glyph.name))
+                TileNode.MediaArt -> fields += "mediaArt"
+                TileNode.MediaBars -> fields += "mediaBars"
                 is TileNode.Group -> {
                     fields.addAll(listOf(node.element.wire, node.children.size.toString()))
                     node.children.forEach(::walk)
@@ -95,6 +103,8 @@ internal object TileUiCodec {
                 TileElement.SWITCH -> TileNode.Switch(id(), requireNotNull(take().toBooleanStrictOrNull()))
                 TileElement.TEXT_INPUT -> TileNode.TextInput(id(), text().also { require(validTileInput(it)) })
                 TileElement.ICON -> TileNode.Icon(TileIcon.valueOf(take()))
+                TileElement.MEDIA_ART -> TileNode.MediaArt
+                TileElement.MEDIA_BARS -> TileNode.MediaBars
                 else -> {
                     val count = take()
                     require(count.length <= 2)
@@ -117,6 +127,12 @@ internal object TileUiCodec {
 
     internal fun element(name: String) = requireNotNull(TileElement.entries.firstOrNull { it.wire == name })
 
+}
+
+internal fun TileNode.usesMedia(): Boolean = when (this) {
+    TileNode.MediaArt, TileNode.MediaBars -> true
+    is TileNode.Group -> children.any { it.usesMedia() }
+    else -> false
 }
 
 internal fun TileNode.containsButton(id: String): Boolean = when (this) {

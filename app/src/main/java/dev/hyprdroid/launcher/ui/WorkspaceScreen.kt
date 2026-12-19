@@ -235,6 +235,13 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
     var weatherOpen by rememberSaveable { mutableStateOf(false) }
     val weatherContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val weatherPlace by remember(weatherContext) { dev.hyprdroid.launcher.weather.WeatherStore.place(weatherContext) }.collectAsState()
+    var visualizerOn by remember { mutableStateOf(dev.hyprdroid.launcher.media.MediaVisualizerSetting.enabled(weatherContext)) }
+    val audioPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        dev.hyprdroid.launcher.media.MediaVisualizerSetting.setEnabled(weatherContext, granted)
+        visualizerOn = granted
+    }
     var workspaceManagerOpen by rememberSaveable { mutableStateOf(false) }
     var workspaceMenuId by remember { mutableStateOf<Int?>(null) }
     var renameWorkspaceId by remember { mutableStateOf<Int?>(null) }
@@ -443,6 +450,15 @@ internal fun ShellHome(state: WorkspaceUiState, actions: ShellActions, onBackdro
             hint = if (dev.hyprdroid.launcher.media.MediaAccess.granted(weatherContext)) tr(R.string.ui_media_access_on) else tr(R.string.ui_media_access_off),
             glyph = SettingsGlyph.MEDIA) {
             runCatching { weatherContext.startActivity(dev.hyprdroid.launcher.media.MediaAccess.settingsIntent(weatherContext).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        })
+        add(AppMenuAction(tr(R.string.ui_media_visualizer), section = y,
+            hint = if (visualizerOn) tr(R.string.ui_media_visualizer_on) else tr(R.string.ui_media_visualizer_off),
+            glyph = SettingsGlyph.MEDIA) {
+            if (visualizerOn) {
+                dev.hyprdroid.launcher.media.MediaVisualizerSetting.setEnabled(weatherContext, false); visualizerOn = false
+            } else if (dev.hyprdroid.launcher.media.MediaVisualizerSetting.permitted(weatherContext)) {
+                dev.hyprdroid.launcher.media.MediaVisualizerSetting.setEnabled(weatherContext, true); visualizerOn = true
+            } else audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
         })
         add(AppMenuAction(tr(R.string.ui_power_menu), section = y, hint = tr(R.string.ui_power_off_and_restart_via_the_android_sy), glyph = SettingsGlyph.POWER, onClick = openPower))
         add(AppMenuAction(tr(R.string.ui_other_launcher), section = y, hint = tr(R.string.ui_choose_another_android_home_app), glyph = SettingsGlyph.HOME, onClick = actions.otherLauncher))

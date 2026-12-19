@@ -17,6 +17,7 @@ import dev.hyprdroid.launcher.plugins.TileClockV2
 import dev.hyprdroid.launcher.plugins.TileStateV2
 import dev.hyprdroid.launcher.plugins.TileStateValue
 import dev.hyprdroid.launcher.plugins.TileUiCodec
+import dev.hyprdroid.launcher.plugins.usesMedia
 import dev.hyprdroid.launcher.plugins.accepts
 import org.json.JSONArray
 import org.json.JSONObject
@@ -102,6 +103,15 @@ class PluginApiV2Test {
         assertEquals(TileSystemSnapshotV2(null, null, null), none)
         val battery = tileSystemV2(setOf("system.battery"), { error("time exposed") }, { TileBatteryV2(101, true) })
         assertEquals(TileSystemSnapshotV2(null, null, true), battery)
+    }
+
+    @Test
+    fun mediaNodesAreV2OnlyAndDetected() {
+        val tree = TileUiCodec.decode(listOf("column", "2", "mediaArt", "mediaBars"), 2)
+        assertTrue(tree.usesMedia())
+        assertEquals(listOf("column", "2", "mediaArt", "mediaBars"), TileUiCodec.encode(tree, 2))
+        assertThrows(IllegalArgumentException::class.java) { TileUiCodec.decode(listOf("mediaArt"), 1) }
+        assertEquals(false, TileUiCodec.decode(listOf("text", "x"), 2).usesMedia())
     }
 
     @Test

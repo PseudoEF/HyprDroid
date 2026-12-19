@@ -538,4 +538,7 @@
     <string name="ui_media_access_off">Off. Android asks for notification access; HyprDroid only reads the media player, not notifications</string>
     <string name="media_access_label">HyprDroid media</string>
     <string name="mod_copy_output">Copy the last output</string>
+    <string name="ui_media_visualizer">Audio visualizer</string>
+    <string name="ui_media_visualizer_on">On: media modules draw the spectrum of what plays. Tap to turn off</string>
+    <string name="ui_media_visualizer_off">Off. Android asks to record audio: HyprDroid reads only the spectrum of what plays, never the microphone</string>
 </resources>

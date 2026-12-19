@@ -150,6 +150,9 @@ static void node(lua_State *L, int table, unsigned depth) {
         lua_pop(L, 1);
     } else if (r->api == 2 && !strcmp(kind, "divider")) {
         /* Divider has no payload. */
+    } else if (r->api == 2 && (!strcmp(kind, "mediaArt") || !strcmp(kind, "mediaBars"))) {
+        /* Drawn by Core from the media session; no payload, only with system.media. */
+        if (!(r->capabilities & 32)) luaL_error(L, "media denied");
     } else if (r->api == 2 && !strcmp(kind, "icon")) {
         const char *name = field(L, table, "glyph", &n);
         token(L, name, n);
