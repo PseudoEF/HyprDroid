@@ -118,6 +118,7 @@ internal fun decodeFrameV2(bytes: ByteArray, capabilities: Int): TileFrameV2 {
     }
     buffer.limit(frameEnd)
     val tree = TileUiCodec.decode(fields, 2)
+    require(!tree.usesMedia() || capabilities and TILE_CAPABILITY_MEDIA != 0)
     val state = linkedMapOf<String, TileStateValue>()
     while (true) {
         val key = token()

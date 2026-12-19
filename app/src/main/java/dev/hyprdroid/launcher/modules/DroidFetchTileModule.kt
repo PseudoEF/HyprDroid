@@ -132,6 +132,8 @@ internal fun RenderTileTree(node: TileNode, modifier: Modifier, enabled: Boolean
         TileNode.Divider -> HorizontalDivider(modifier)
         is TileNode.Switch -> Switch(node.value, { onEvent(TileInteraction.Toggle(node.id, it)) }, modifier = modifier, enabled = enabled)
         is TileNode.TextInput -> TileTextInput(node, modifier, enabled, onEvent)
+        TileNode.MediaArt -> dev.hyprdroid.launcher.media.MediaArtView(modifier)
+        TileNode.MediaBars -> dev.hyprdroid.launcher.media.MediaBarsView(modifier)
         is TileNode.Icon -> Text(when (node.glyph.name) {
             "CLOCK" -> "◷"
             "BATTERY" -> "▰"

@@ -49,6 +49,17 @@ internal object MediaAccess {
         }
     }
 
+    /** Album art of the active session, scaled down; read by Core only, never passed to a module. */
+    fun art(context: Context): android.graphics.Bitmap? {
+        val metadata = session(context)?.metadata ?: return null
+        val bitmap = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            ?: return null
+        val side = 320
+        return if (bitmap.width <= side && bitmap.height <= side) bitmap
+        else android.graphics.Bitmap.createScaledBitmap(bitmap, side, side * bitmap.height / bitmap.width.coerceAtLeast(1), true)
+    }
+
     private fun component(context: Context) = ComponentName(context, MediaAccessService::class.java)
 
     private fun session(context: Context): MediaController? {
